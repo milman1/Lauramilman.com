@@ -14,6 +14,7 @@
   endif
   assign current_variant = product.selected_or_first_available_variant
   assign finished_ring_stock_size = ''
+  assign finished_ring_layout = false
   if product.variants.size == 1 and product.options_with_values.size == 1
     assign stock_option = product.options_with_values.first
     assign stock_option_name = stock_option.name | downcase
@@ -25,6 +26,17 @@
     if finished_collections contains 'finished-engagement-rings' and stock_option_name contains 'size'
       unless finished_ring_tags contains 'no-resize' or finished_ring_tags contains 'estate' or finished_ring_tags contains 'pre-owned' or finished_ring_type contains 'eternity'
         assign finished_ring_stock_size = current_variant.option1
+        assign finished_ring_layout = true
+        if made_to_order or finished_ring_tags contains 'final-sale' or finished_ring_tags contains 'final sale' or finished_ring_tags contains 'high-jewelry' or finished_ring_tags contains 'high jewelry'
+          assign finished_ring_layout = false
+        endif
+        for collection_handle in finished_collections
+          assign high_jewelry_prefix = collection_handle | slice: 0, 13
+          if collection_handle == 'high-jewelry' or high_jewelry_prefix == 'high-jewelry-'
+            assign finished_ring_layout = false
+            break
+          endif
+        endfor
       endunless
     endif
   endif
@@ -49,6 +61,10 @@
   endif
 -%}
 {%- capture is_watch -%}{% render 'product-is-watch', product: product %}{%- endcapture -%}
+{%- capture is_vintage -%}{% render 'product-is-vintage', product: product %}{%- endcapture -%}
+{%- if is_watch == 'true' or is_vintage == 'true' -%}
+  {%- assign finished_ring_layout = false -%}
+{%- endif -%}
 {%- liquid
 
   # ── Badge pills from tags ──
@@ -156,11 +172,13 @@
   endif
 
   assign spec_defs = 'brand:Brand,model:Model,reference:Reference,year:Year,diamond_shape:Diamond Shape,carat_weight:Carat Weight,case_size:Case Size,metal:Metal,metal_weight:Metal Weight,measurements:Measurements,dial:Dial,bezel:Bezel,bracelet:Bracelet,clarity:Clarity,color:Color,condition:Condition,condition_grade:Condition Grade,setting_style:Setting Style,length:Length,box:Box,papers:Papers,original_tag:Original Tag,link:Link,stock_number:Stock #' | split: ','
+  if finished_ring_layout and is_watch != 'true'
+    assign finished_specs = 'diamond_shape:Shape,carat_weight:Center Diamond,color:Color,clarity:Clarity,metal:Metal,setting_style:Setting' | split: ','
+    assign spec_defs = spec_defs | join: '|' | remove: 'diamond_shape:Diamond Shape|' | remove: 'carat_weight:Carat Weight|' | remove: 'setting_style:Setting Style|' | split: '|'
+    assign spec_defs = finished_specs | concat: spec_defs | uniq
+  endif
   # Condition only reads on vintage, estate and pre-owned pieces and watches;
   # new pieces keep custom.condition for search (structured data) but don't show it.
-  capture is_vintage
-    render 'product-is-vintage', product: product
-  endcapture
   # A product sold in several carat weights or metals shows them as options;
   # a fixed Specifications row would contradict the selected option
   # (2026-11-27: "Carat Weight 2.00" with 1.53 ct selected), so it is left out.
@@ -210,6 +228,11 @@
       assign v = 'Cushion, elongated cushion'
     endif
     if v != blank
+      if finished_ring_layout and def_parts[0] == 'carat_weight'
+        unless v contains 'ct'
+          assign v = v | append: ' ct'
+        endunless
+      endif
       capture spec_rows
         echo spec_rows
         echo '<div class="product-spec"><span class="product-spec__label">'
@@ -410,7 +433,13 @@
       {%- endif -%}
     </div>
 
-    <div class="product-info">
+    <div class="product-info{% if finished_ring_layout %} product-info--finished-ring{% endif %}">
+      {%- assign product_description = product.description -%}
+      {%- if finished_ring_layout -%}
+        {%- assign supplied_size_sentence = ' The ring is supplied in US size ' | append: finished_ring_stock_size | append: '.' -%}
+        {%- assign product_description = product_description | remove: supplied_size_sentence -%}
+        {%- assign stated_prose = stated_prose | remove: supplied_size_sentence -%}
+      {%- endif -%}
 
       {%- if section.settings.show_vendor and display_vendor != blank -%}
         <p class="product-vendor">{{ display_vendor }}</p>
@@ -441,12 +470,12 @@
           {{ form | payment_terms }}
         </div>
 
-        <!-- 5. Trust strip: one row, three items -->
+        {%- capture trust_strip -%}
         {%- if section.blocks.size > 0 -%}
           <div class="pdp-trust" role="list">
             {%- for block in section.blocks -%}
               {%- if block.type == 'trust_item' -%}
-                <div class="pdp-trust__item" role="listitem" {{ block.shopify_attributes }}>
+                <div class="pdp-trust__item" data-trust-icon="{{ block.settings.icon }}" role="listitem" {{ block.shopify_attributes }}>
                   <span class="pdp-trust__icon" aria-hidden="true">
                     {%- case block.settings.icon -%}
                       {%- when 'shipping' -%}
@@ -464,6 +493,8 @@
                   <span class="pdp-trust__label">
                     {%- if block.settings.icon == 'returns' and is_watch == 'true' -%}
                       Exchanges Only
+                    {%- elsif block.settings.icon == 'returns' and finished_ring_layout -%}
+                      <a href="{{ routes.root_url }}pages/shipping-returns#finished-ring-returns">30-day returns</a>
                     {%- elsif block.settings.icon == 'returns' -%}
                       {{ 'conversion.policy_link' | t }}
                     {%- else -%}
@@ -475,6 +506,9 @@
             {%- endfor -%}
           </div>
         {%- endif -%}
+
+        {%- endcapture -%}
+        {%- unless finished_ring_layout -%}{{ trust_strip }}{%- endunless -%}
 
         {%- render 'sale-offer-line', product: product -%}
         {%- render 'welcome-offer-line', product: product -%}
@@ -531,24 +565,29 @@
           is_watch: is_watch,
           enabled: section.settings.ring_fit_enabled,
           ask_size: section.settings.ring_fit_ask_size,
-          finished_ring_stock_size: finished_ring_stock_size
+          finished_ring_stock_size: finished_ring_stock_size,
+          finished_ring_layout: finished_ring_layout
         %}
 
+        {%- unless finished_ring_layout -%}
         <div class="pdp-purchase-guidance" style="font-size:12px;line-height:1.6;margin:12px 0 18px">
           <p>{% if made_to_order %}{{ 'conversion.delivery_custom' | t }}{% else %}{{ 'conversion.delivery_unknown' | t }}{% endif %}</p>
           <p>{% if is_watch == 'true' %}{{ 'conversion.returns_watch' | t }}{% else %}{{ 'conversion.returns_standard' | t }}{% endif %} <a href="{{ routes.root_url }}pages/shipping-returns">{{ 'conversion.policy_link' | t }}</a></p>
         </div>
 
+        {%- endunless -%}
         <!-- 7. Add to cart (sticky companion bar on mobile below) -->
         {%- if is_vintage == 'true' and is_watch != 'true' -%}
           {%- render 'vintage-buying-details', product: product, section_id: section.id -%}
         {%- endif -%}
         <div class="atc-row" id="PdpAtcRow">
+          {%- unless finished_ring_layout and current_variant.inventory_management and current_variant.inventory_policy == 'deny' and current_variant.inventory_quantity <= 1 -%}
           <div class="quantity-selector">
             <button type="button" class="qty-btn" data-action="minus" aria-label="Decrease quantity">−</button>
             <div class="qty-display" aria-live="polite">1</div>
             <button type="button" class="qty-btn" data-action="plus" aria-label="Increase quantity">+</button>
           </div>
+          {%- endunless -%}
           <input type="hidden" name="quantity" value="1">
 
           <button
@@ -567,7 +606,17 @@
 
       {%- endform -%}
 
-      {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title -%}
+      {%- if finished_ring_layout -%}
+        {{ trust_strip }}
+        <section class="finished-ring-help" aria-labelledby="FinishedRingHelp-{{ section.id }}">
+          <h2 id="FinishedRingHelp-{{ section.id }}">Meet Laura</h2>
+          <p>See the ring in Midtown or meet by video.</p>
+          {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title -%}
+          {% render 'product-inquiry', product: product, compact: true %}
+        </section>
+      {%- else -%}
+        {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title -%}
+      {%- endif -%}
 
       {% render 'ring-diamond-pairing',
         product: product,
@@ -592,7 +641,7 @@
         metal_hint: metal_pill,
         is_watch: is_watch
       %}
-      {% render 'product-inquiry', product: product %}
+      {%- unless finished_ring_layout -%}{% render 'product-inquiry', product: product %}{%- endunless -%}
 
       <!-- 8. Specifications — only rows with values; whole block hides when empty -->
       {%- if spec_rows != blank -%}
@@ -630,7 +679,7 @@
                 class="accordion-content rte"
                 id="PdpDescription"
                 {% if spec_rows != blank %}data-strip-duplicate-specs{% endif %}
-              >{%- if stated_prose != blank -%}<p>{{ stated_prose }}</p>{%- else -%}{{ product.description }}{%- endif -%}</div>
+              >{%- if stated_prose != blank -%}<p>{{ stated_prose }}</p>{%- else -%}{{ product_description }}{%- endif -%}</div>
               {%- if spec_rows != blank -%}
               <script>
                 (function () {
@@ -1070,6 +1119,47 @@
     }
   }
 
+
+  .product-info--finished-ring .atc-row { margin-bottom: 1rem; }
+  .product-info--finished-ring .atc-btn { background: var(--wine, #49172b); border-color: var(--wine, #49172b); }
+  .product-info--finished-ring .pdp-trust { border: 0; padding: 0; margin: 0 0 2rem; align-items: start; }
+  .product-info--finished-ring [data-trust-icon="warranty"] { order: 2; }
+  .product-info--finished-ring [data-trust-icon="returns"] { order: 1; }
+  .product-info--finished-ring .pdp-trust__label { text-transform: none; letter-spacing: 0; font-size: 0.75rem; }
+  .product-info--finished-ring .pdp-trust__label a { color: var(--wine, #49172b); text-decoration: underline; text-underline-offset: 0.19em; }
+  .finished-ring-help h2 {
+    margin: 0 0 0.25rem;
+    font: 500 1.75rem/1.15 var(--font-heading, Georgia, serif);
+  }
+  .finished-ring-help > p { margin-bottom: 0.2rem; }
+  .finished-ring-help .product-appointment-links { margin: 0; gap: 0 1.25rem; }
+  .finished-ring-help .product-appointment-links a,
+  .finished-ring-help .pdp-inquire__actions a,
+  .finished-ring-help .pdp-inquire__actions button {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--wine, #49172b);
+    font-size: 0.85rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .finished-ring-help .product-appointment-links a::after { content: '→' / ''; margin-inline-start: 0.35rem; }
+  .finished-ring-help .pdp-inquire { border: 0; margin: 0; padding: 0; }
+  .product-info--finished-ring .product-specs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.95rem 1.2rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .product-info--finished-ring .product-spec { border: 0; background: transparent; padding: 0; }
+  .product-info--finished-ring .pdp-specs { border-top: 1px solid var(--rule-light, #DDD5C5); padding-top: 1.4rem; }
 </style>
 
 <script>
