@@ -1961,12 +1961,13 @@
       const total = cfg.currency === 'USD' && Number.isFinite(diamondPrice) && diamondPrice > 0
         ? `<p class="quiet">With your diamond ${esc(money(design.price + diamondPrice, 'USD'))}</p>`
         : '';
-      return `<div class="price">${esc(money(design.price, 'USD'))} estimated setting</div>${total}`;
+      const currencyNote = cfg.currency === 'USD' ? '' : ' USD';
+      return `<div class="price">${esc(money(design.price, 'USD'))}${currencyNote} setting</div>${total || (diamond && currencyNote ? '<p class="quiet">See the total in your currency at Shopify checkout.</p>' : '')}`;
     }
     const madeToOrderSettingHandle = 'made-to-order-ring-setting';
     const madeToOrderSizes = Array.from({ length: 41 }, (_, i) => String(3 + i / 4));
     function designCheckoutControl(design, diamond, quote) {
-      if (!diamond || cfg.currency !== 'USD' || !Number.isFinite(design.price)) {
+      if (!diamond || !Number.isFinite(design.price)) {
         return `<a class="secondary" href="${esc(quote)}">Request a setting quote</a>`;
       }
       return `<details data-design-checkout><summary>Buy with this diamond</summary><form data-buy-design="${esc(design.reference)}"><label>US ring size<select name="size" required><option value="">Choose your size</option>${madeToOrderSizes.map(size => `<option value="${size}">${size}</option>`).join('')}</select></label><button type="submit" class="primary">Continue to Shopify checkout</button></form></details>`;
@@ -2428,7 +2429,7 @@
     async function buyMadeToOrderRing(design, size, form) {
       const selected = state.diamond;
       if (state.busy || !selected || !design || selected.shape !== design.shape ||
-          !madeToOrderSizes.includes(size) || cfg.currency !== 'USD') return;
+          !madeToOrderSizes.includes(size)) return;
       state.busy = true;
       notice(t('adding'));
       lockControls();
@@ -2448,7 +2449,7 @@
         const variant = setting.variants?.find(item => item.sku === 'LMNY-BUILDER-' + design.reference.toUpperCase());
         if (setting.handle !== madeToOrderSettingHandle || !variant?.available) throw new Error(t('unavailable'));
         if (stone.shape !== design.shape || stone.variant !== selected.variant) throw new Error(t('unavailable'));
-        if (Number(variant.price) !== design.price || stone.price !== selected.price) throw new Error(t('price_changed'));
+        if ((cfg.currency === 'USD' && Number(variant.price) !== design.price) || stone.price !== selected.price) throw new Error(t('price_changed'));
         expectedIds = [Number(variant.id), Number(stone.variant)];
         const current = await cart();
         const previousStone = (current.items || []).find(item => itemId(item) === expectedIds[1]);
