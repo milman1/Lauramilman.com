@@ -281,7 +281,8 @@
       const next = state.screen === 'review' ? reviewAction('dock-add') : both() ? button('review_ring', 'review') : button('choose_' + (state.setting ? 'diamond' : state.diamond ? 'setting' : state.kind), 'catalog', 'primary');
       const selections = ['setting', 'diamond'].map(k => `<span class="dock-selection" title="${esc(state[k]?.title || t('empty_selection'))}">${esc(t(k))}: ${esc(state[k]?.title || t('empty_selection'))}</span>`).join('');
       const quote = state.screen === 'catalog' && state.kind === 'setting' && state.diamond && settingQuote;
-      const dockAction = quote ? `<a class="primary" href="${esc(quote)}">Request a setting quote</a>` : next;
+      const designCheckout = state.screen === 'catalog' && state.kind === 'setting' && main.querySelector('[data-design-checkout]');
+      const dockAction = designCheckout ? button('Choose a setting to buy', 'open-design-checkout', 'primary') : quote ? `<a class="primary" href="${esc(quote)}">Request a setting quote</a>` : next;
       dock.innerHTML = `<div><span class="eyebrow">${esc(t(hasBands() ? 'order_subtotal' : both() ? 'subtotal' : 'selected_total'))}</span>${selections}<span class="total">${money(subtotal())}</span></div><div class="dock-action">${dockAction}</div>`;
       const purchase = main.querySelector('[data-review-purchase]');
       if (purchase) purchase.innerHTML = `<div class="row"><span>${esc(t(hasBands() ? 'order_subtotal' : 'subtotal'))}</span><strong class="total">${money(subtotal())}</strong></div>${reviewAction('review-add')}<p class="quiet">${esc(t('production_note'))} <a class="link" href="${esc(consultationLink())}">${esc(t('compare_with_laura'))}</a></p>`;
@@ -1962,6 +1963,14 @@
         : '';
       return `<div class="price">${esc(money(design.price, 'USD'))} estimated setting</div>${total}`;
     }
+    const madeToOrderSettingHandle = 'made-to-order-ring-setting';
+    const madeToOrderSizes = Array.from({ length: 41 }, (_, i) => String(3 + i / 4));
+    function designCheckoutControl(design, diamond, quote) {
+      if (!diamond || cfg.currency !== 'USD' || !Number.isFinite(design.price)) {
+        return `<a class="secondary" href="${esc(quote)}">Request a setting quote</a>`;
+      }
+      return `<details data-design-checkout><summary>Buy with this diamond</summary><form data-buy-design="${esc(design.reference)}"><label>US ring size<select name="size" required><option value="">Choose your size</option>${madeToOrderSizes.map(size => `<option value="${size}">${size}</option>`).join('')}</select></label><button type="submit" class="primary">Continue to Shopify checkout</button></form></details>`;
+    }
     function supplierDesignCards(diamond) {
       const bucket = Math.round(diamondCarats(diamond));
       const designs = diamond ? designsForDiamond(diamond) : supplierDesigns.filter(design => !state.filters.shape || design.shape === state.filters.shape);
@@ -1971,7 +1980,7 @@
       if (nearby) matches = designsForDiamond(diamond, true).filter(matchesFilters);
       const label = nearby ? 'Nearby design references' : 'Made-to-order ring designs';
       const intro = nearby
-        ? 'These designs are shown with the same diamond shape and a center within 2 ct of yours. We’ll confirm fit and pricing for your diamond.'
+        ? 'These designs are shown with the same diamond shape and a center within 2 ct of yours. The setting is made to order for your selected diamond.'
         : diamond ? `Designs for ${esc(diamond.shape.toLowerCase())} diamonds around ${bucket} ct.` : 'Choose a design to see matching diamonds.';
       state.totalPages = Math.max(1, Math.ceil(matches.length / designsPerPage));
       state.page = Math.max(1, Math.min(state.page, state.totalPages));
@@ -1995,7 +2004,7 @@
         const watch = video ? `<p><a class="link" href="${esc(video)}" target="_blank" rel="noopener">Watch design video</a></p>` : '';
         const finishedRing = !diamond && design.finishedHandle ? `<p><a class="link" href="${esc(route('products/' + design.finishedHandle))}">View finished ring</a></p>` : '';
         const note = design.genericPhoto ? 'Style reference photo' : `Shown with a ${design.center.toFixed(2)} ct center`;
-        return `<article class="product">${image(design.image, design.title)}<h3>${esc(design.title)}</h3><p class="quiet">${esc(design.metal)} · ${esc(note)}</p>${settingEstimate(design, diamond)}${watch}<a class="secondary" href="${esc(quote.href)}">${diamond || sourcingQuote ? "Request a quote" : "Choose a matching diamond"}</a>${finishedRing}</article>`;
+        return `<article class="product">${image(design.image, design.title)}<h3>${esc(design.title)}</h3><p class="quiet">${esc(design.metal)} · ${esc(note)}</p>${settingEstimate(design, diamond)}${watch}${diamond || sourcingQuote ? designCheckoutControl(design, diamond, quote.href) : `<a class="secondary" href="${esc(quote.href)}">Choose a matching diamond</a>`}${finishedRing}</article>`;
       }).join('')}</div></section>`;
     }
     function customSettingExamples(diamond) {
@@ -2023,9 +2032,9 @@
         const weight = diamondCarats(diamond);
         const description = [Number.isFinite(weight) && weight > 0 ? weight + ' ct' : '', diamond.shape].filter(Boolean).join(' ');
         const examples = references.length ? `<div class="products">${references.map(reference =>
-          `<article class="product">${image(reference.image, reference.title)}<h4>${esc(reference.title)}</h4><p class="quiet">${esc(reference.metal)} · Style example shown with a ${reference.center.toFixed(2)} ct center.</p>${settingEstimate(reference, diamond)}<a class="secondary" href="${esc(customSettingQuote(diamond, reference))}">Request this design for my diamond</a></article>`
+          `<article class="product">${image(reference.image, reference.title)}<h4>${esc(reference.title)}</h4><p class="quiet">${esc(reference.metal)} · Style example shown with a ${reference.center.toFixed(2)} ct center.</p>${settingEstimate(reference, diamond)}${designCheckoutControl(reference, diamond, customSettingQuote(diamond, reference))}</article>`
         ).join('')}</div>` : '';
-        const custom = `<section class="empty" aria-label="Custom setting"><h3>Request a custom setting</h3><p class="quiet">Ask Laura about a setting made for your ${esc(description)} diamond. After we confirm fit and pricing, we’ll email you a Shopify checkout link.</p><a class="secondary" href="${esc(settingQuote)}">Request a setting quote</a>${filtered ? button('Clear setting filters', 'clear-setting-filters', 'link') : ''}${examples}</section>`;
+        const custom = `<section class="empty" aria-label="Custom setting"><h3>Request a custom setting</h3><p class="quiet">For a design beyond the options shown, ask Laura about a custom setting for your ${esc(description)} diamond.</p><a class="secondary" href="${esc(settingQuote)}">Request a setting quote</a>${filtered ? button('Clear setting filters', 'clear-setting-filters', 'link') : ''}${examples}</section>`;
         results = cards + custom;
       }
       main.querySelector('[data-results]').innerHTML = results;
@@ -2416,6 +2425,67 @@
       const updates = Object.fromEntries(lines.map(item => [item.key, 0]));
       await request(route('cart/update.js'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ updates }) });
     }
+    async function buyMadeToOrderRing(design, size, form) {
+      const selected = state.diamond;
+      if (state.busy || !selected || !design || selected.shape !== design.shape ||
+          !madeToOrderSizes.includes(size) || cfg.currency !== 'USD') return;
+      state.busy = true;
+      notice(t('adding'));
+      lockControls();
+      const group = 'design-' + (globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random().toString(36).slice(2));
+      let addAttempted = false;
+      let expectedIds;
+      const checkout = () => { window.location.assign(route('checkout')); };
+      const ownLines = c => (c.items || []).filter(item => item.properties?._lm_design_order === group);
+      const itemId = item => Number(item.variant_id || item.id);
+      const complete = lines => expectedIds && lines.length === 2 &&
+        expectedIds.every(id => lines.some(line => itemId(line) === id && line.quantity === 1));
+      try {
+        const [stone, setting] = await Promise.all([
+          diamond(selected.handle, selected.spec),
+          request(route('products/' + madeToOrderSettingHandle + '.js'), { headers: { Accept: 'application/json' } })
+        ]);
+        const variant = setting.variants?.find(item => item.sku === 'LMNY-BUILDER-' + design.reference.toUpperCase());
+        if (setting.handle !== madeToOrderSettingHandle || !variant?.available) throw new Error(t('unavailable'));
+        if (stone.shape !== design.shape || stone.variant !== selected.variant) throw new Error(t('unavailable'));
+        if (Number(variant.price) !== design.price || stone.price !== selected.price) throw new Error(t('price_changed'));
+        expectedIds = [Number(variant.id), Number(stone.variant)];
+        const current = await cart();
+        const previousStone = (current.items || []).find(item => itemId(item) === expectedIds[1]);
+        if (previousStone) {
+          const existingGroup = previousStone.properties?._lm_design_order;
+          const existing = (current.items || []).filter(item => existingGroup && item.properties?._lm_design_order === existingGroup);
+          if (complete(existing) && previousStone.properties?.['Ring size'] === size) { checkout(); return; }
+          throw new Error('This diamond is already in your bag. Remove it there to choose a different setting or size.');
+        }
+        const properties = { _lm_design_order: group, 'Ring size': size };
+        const items = [
+          { id: expectedIds[0], quantity: 1, properties: { ...properties, Design: design.title, Metal: design.metal, Diamond: stone.title } },
+          { id: expectedIds[1], quantity: 1, properties: { ...properties, 'Set in': design.title + ' · ' + design.metal } }
+        ];
+        addAttempted = true;
+        await request(route('cart/add.js'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ items }) });
+        if (!complete(ownLines(await cart()))) throw new Error(t('cart_failed'));
+        checkout();
+      } catch (error) {
+        if (addAttempted) {
+          try {
+            const lines = ownLines(await cart());
+            if (complete(lines)) { checkout(); return; }
+            await removeGroup(lines);
+          } catch (_) { error = new Error(t('cart_uncertain')); }
+        }
+        state.busy = false;
+        render();
+        const checkoutForm = [...main.querySelectorAll('[data-buy-design]')].find(item => item.dataset.buyDesign === form.dataset.buyDesign);
+        if (checkoutForm) {
+          checkoutForm.closest('details').open = true;
+          checkoutForm.querySelector('select').value = size;
+        }
+        notice(error.message || t('cart_failed'), true);
+        reveal(status);
+      }
+    }
     async function addRing() {
       if (state.busy || !both() || !state.size || !optionsReady() || !pickedVariant() || !bandsValid()) return;
       const oldTotal = subtotal(), settingHandle = state.setting.handle, diamondHandle = state.diamond.handle;
@@ -2509,6 +2579,15 @@
       const el = event.target.closest('[data-action]');
       if (!el || el.disabled || state.busy) return;
       const action = el.dataset.action;
+      if (action === 'open-design-checkout') {
+        const details = main.querySelector('[data-design-checkout]');
+        if (details) {
+          details.open = true;
+          reveal(details);
+          details.querySelector('select')?.focus({ preventScroll: true });
+        }
+        return;
+      }
       if (action === 'clear-setting-filters') {
         Object.assign(state.filters, { design: '', style: '', metal: '' });
         state.page = 1;
@@ -2632,6 +2711,13 @@
       }
     });
     root.addEventListener('submit', event => {
+      if (event.target.matches('[data-buy-design]')) {
+        event.preventDefault();
+        const form = event.target;
+        const design = supplierDesigns.find(item => item.reference === form.dataset.buyDesign);
+        void buyMadeToOrderRing(design, new FormData(form).get('size'), form);
+        return;
+      }
       if (event.target.id === 'RingEmailForm') { if (both()) fillRingEmail(event.target); else event.preventDefault(); return; }
       if (!event.target.matches('[data-search-form]')) return;
       event.preventDefault();
