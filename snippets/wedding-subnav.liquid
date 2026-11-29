@@ -103,6 +103,7 @@
       endif
   endcase
 
+  assign er_finished = collections['finished-engagement-rings'].url
   assign er_all = collections['engagement-rings'].url
   assign er_lab = collections['lab-grown-engagement-rings'].url
   assign er_settings = collections['ring-settings'].url
@@ -174,6 +175,9 @@
   <div class="nav__group">
     <span class="nav__dropdown-label">Engagement rings</span>
     <a href="{{ er_all }}" class="nav__dropdown-link">All engagement rings</a>
+    {%- if er_finished != blank -%}
+      <a href="{{ er_finished }}" class="nav__dropdown-link">Finished engagement rings</a>
+    {%- endif -%}
     <a href="{{ er_solitaire }}" class="nav__dropdown-link">Solitaire</a>
     <a href="{{ er_halo }}" class="nav__dropdown-link">Halo</a>
     <a href="{{ er_hidden }}" class="nav__dropdown-link">Hidden halo</a>
