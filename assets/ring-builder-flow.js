@@ -282,7 +282,7 @@
       const selections = ['setting', 'diamond'].map(k => `<span class="dock-selection" title="${esc(state[k]?.title || t('empty_selection'))}">${esc(t(k))}: ${esc(state[k]?.title || t('empty_selection'))}</span>`).join('');
       const quote = state.screen === 'catalog' && state.kind === 'setting' && state.diamond && settingQuote;
       const designCheckout = state.screen === 'catalog' && state.kind === 'setting' && main.querySelector('[data-design-checkout]');
-      const dockAction = designCheckout ? button('Choose a setting to buy', 'open-design-checkout', 'primary') : quote ? `<a class="primary" href="${esc(quote)}">Request a setting quote</a>` : next;
+      const dockAction = designCheckout ? button('Browse settings', 'browse-settings', 'primary') : quote ? `<a class="primary" href="${esc(quote)}">Request a setting quote</a>` : next;
       dock.innerHTML = `<div><span class="eyebrow">${esc(t(hasBands() ? 'order_subtotal' : both() ? 'subtotal' : 'selected_total'))}</span>${selections}<span class="total">${money(subtotal())}</span></div><div class="dock-action">${dockAction}</div>`;
       const purchase = main.querySelector('[data-review-purchase]');
       if (purchase) purchase.innerHTML = `<div class="row"><span>${esc(t(hasBands() ? 'order_subtotal' : 'subtotal'))}</span><strong class="total">${money(subtotal())}</strong></div>${reviewAction('review-add')}<p class="quiet">${esc(t('production_note'))} <a class="link" href="${esc(consultationLink())}">${esc(t('compare_with_laura'))}</a></p>`;
@@ -307,14 +307,20 @@
     function filters() {
       const lock = state.kind === 'diamond' ? state.setting : state.diamond;
       const shape = lock?.shape || state.filters.shape;
-      const shapeOptions = shapes.filter(s => supplierDesigns.some(design => design.shape === s) || s === shape).map(s => [s, s]);
-      if (!lock) shapeOptions.unshift(['', t('all_shapes')]);
-      const metals = [...new Set(supplierDesigns.filter(design => (!shape || design.shape === shape) && (!state.filters.style || design.style === state.filters.style)).map(design => metalOf(design.metal)).filter(Boolean))];
-      const metalField = metals.length > 1 ? selectField('metal', 'metal', [['', t('all_metals')], ...metals.map(m => [m, metalName(m)])], state.filters.metal) : '';
-      const styles = [...new Set(supplierDesigns.filter(design => !shape || design.shape === shape).map(design => design.style))].sort();
-      const styleLabel = style => style.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join(' ');
-      const styleField = selectField('Style', 'style', [['', 'All styles'], ...styles.map(style => [style, styleLabel(style)])], state.filters.style);
-      if (state.kind === 'setting') return `<div class="filters">${selectField('shape', 'shape', shapeOptions, shape, !!lock)}${styleField}${metalField}</div>${lock ? `<p class="quiet">${esc(t('shape_locked', { shape }))} ${button('clear_diamond', 'clear-diamond', 'link')}</p>` : ''}`;
+      if (state.kind === 'setting') {
+        const shapeDesigns = supplierDesigns.filter(design => !shape || design.shape === shape);
+        const shapeOptions = shapes.filter(s => s === shape || supplierDesigns.some(design => design.shape === s)).map(s => [s, s]);
+        const metals = [...new Set(shapeDesigns.filter(design => !state.filters.style || design.style === state.filters.style).map(design => metalOf(design.metal)).filter(Boolean))];
+        const styles = [...new Set(shapeDesigns.map(design => design.style))].sort();
+        const styleButtons = ['', ...styles].map(style => {
+          const label = style ? style.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join('-') : 'All styles';
+          return `<button type="button" class="chip" data-action="setting-style" data-setting-style="${esc(style)}" aria-pressed="${style === state.filters.style && !state.filters.design}">${esc(label)}</button>`;
+        }).join('');
+        const shapeField = lock ? '' : selectField('shape', 'shape', [['', t('all_shapes')], ...shapeOptions], shape);
+        const metalField = metals.length > 1 ? selectField('metal', 'metal', [['', t('all_metals')], ...metals.map(m => [m, metalName(m)])], state.filters.metal) : '';
+        const diamondLabel = lock ? `<div class="setting-diamond">${image(lock.image, '', 'thumb')}<div><span class="eyebrow">Your center diamond</span><strong>${esc(lock.title)}</strong></div>${button('clear_diamond', 'clear-diamond', 'link')}</div>` : '';
+        return `${diamondLabel}<div class="setting-styles" role="group" aria-label="Setting style">${styleButtons}</div>${shapeField || metalField ? `<div class="filters setting-filters">${shapeField}${metalField}</div>` : ''}`;
+      }
       return root.querySelector('[data-diamond-filter-template]').innerHTML + (lock ? `<p class="quiet">${esc(t('shape_locked', { shape }))} ${button('clear_setting', 'clear-setting', 'link')}</p>` : '');
     }
     function paintDiamondFilters() {
@@ -441,7 +447,7 @@
 
     function catalogShell() {
       const k = state.kind;
-      main.innerHTML = `<div class="heading"><h2>${esc(t('choose_' + k))}.</h2>${button('back', 'back-step', 'link')}</div>${filters()}<div class="toolbar"><span class="quiet" data-count>${esc(t('loading'))}</span>${k === 'diamond' ? `<label>${esc(t('sort'))}<select data-sort>${['price_asc', 'price_desc', 'carat_asc', 'carat_desc'].map(s => `<option value="${s}" ${state.filters.sort === s ? 'selected' : ''}>${esc(t(s))}</option>`).join('')}</select></label>` : ''}</div><div data-results></div><div class="pager" data-pager></div><p class="quiet rule">${esc(t(k === 'diamond' ? 'unit_usd' : 'setting_only'))}</p>`;
+      main.innerHTML = `<div class="heading"><h2>${esc(t('choose_' + k))}.</h2>${button('back', 'back-step', 'link')}</div>${filters()}<div class="toolbar"><span class="quiet" data-count ${k === 'setting' ? 'aria-live="polite"' : ''}>${esc(t('loading'))}</span>${k === 'diamond' ? `<label>${esc(t('sort'))}<select data-sort>${['price_asc', 'price_desc', 'carat_asc', 'carat_desc'].map(s => `<option value="${s}" ${state.filters.sort === s ? 'selected' : ''}>${esc(t(s))}</option>`).join('')}</select></label>` : ''}</div><div data-results></div><div class="pager" data-pager></div><p class="quiet rule">${esc(t(k === 'diamond' ? 'unit_usd' : 'setting_only'))}</p>`;
       if (k === 'diamond') { decorateShapes(); decorateFilters(); paintDiamondFilters(); }
     }
     function empty(settings = false) {
@@ -1934,14 +1940,6 @@
     function diamondCarats(diamond) {
       return Number(diamond?.spec?.carat || diamond?.carat || /^\s*(\d+(?:\.\d+)?)\s*ct\b/i.exec(diamond?.title || '')?.[1]);
     }
-    function designsForDiamond(diamond, nearby = false) {
-      const weight = diamondCarats(diamond);
-      if (!Number.isFinite(weight) || weight <= 0) return [];
-      const bucket = Math.round(weight);
-      const matches = supplierDesigns.filter(design => design.shape === diamond.shape &&
-        (nearby ? Math.abs(design.center - weight) <= 2 : Math.round(design.center) === bucket));
-      return nearby ? matches.sort((a, b) => Math.abs(a.center - weight) - Math.abs(b.center - weight)) : matches;
-    }
     function customSettingQuote(diamond, reference) {
       const url = new URL(cfg.appointment, window.location.origin);
       const style = state.filters.style.replace(/-/g, ' ');
@@ -1955,11 +1953,11 @@
       url.searchParams.set('quote_diamond', [diamond.title || stoneTitle(diamond), diamond.handle].filter(Boolean).join(' · '));
       return url.href;
     }
-    function settingEstimate(design, diamond) {
+    function settingPrice(design, diamond) {
       if (!Number.isFinite(design.price)) return '<div class="price">Setting priced by quote</div>';
       const diamondPrice = Number(diamond?.price);
       const total = cfg.currency === 'USD' && Number.isFinite(diamondPrice) && diamondPrice > 0
-        ? `<p class="quiet">With your diamond ${esc(money(design.price + diamondPrice, 'USD'))}</p>`
+        ? `<p class="quiet"><strong>${esc(money(design.price + diamondPrice, 'USD'))}</strong> with your diamond</p>`
         : '';
       const currencyNote = cfg.currency === 'USD' ? '' : ' USD';
       return `<div class="price">${esc(money(design.price, 'USD'))}${currencyNote} setting</div>${total || (diamond && currencyNote ? '<p class="quiet">See the total in your currency at Shopify checkout.</p>' : '')}`;
@@ -1970,25 +1968,28 @@
       if (!diamond || !Number.isFinite(design.price)) {
         return `<a class="secondary" href="${esc(quote)}">Request a setting quote</a>`;
       }
-      return `<details data-design-checkout><summary>Buy with this diamond</summary><form data-buy-design="${esc(design.reference)}"><label>US ring size<select name="size" required><option value="">Choose your size</option>${madeToOrderSizes.map(size => `<option value="${size}">${size}</option>`).join('')}</select></label><button type="submit" class="primary">Continue to Shopify checkout</button></form></details>`;
+      return `<details data-design-checkout><summary>Choose this setting</summary><form data-buy-design="${esc(design.reference)}"><label>US ring size<select name="size" required><option value="">Choose your size</option>${madeToOrderSizes.map(size => `<option value="${size}">${size}</option>`).join('')}</select></label><button type="submit" class="primary">Continue to Shopify checkout</button></form></details>`;
     }
     function supplierDesignCards(diamond) {
-      const bucket = Math.round(diamondCarats(diamond));
-      const designs = diamond ? designsForDiamond(diamond) : supplierDesigns.filter(design => !state.filters.shape || design.shape === state.filters.shape);
-      const matchesFilters = design => (!state.filters.design || design.reference === state.filters.design) && (!state.filters.style || design.style === state.filters.style) && (!state.filters.metal || metalOf(design.metal) === state.filters.metal);
-      let matches = designs.filter(matchesFilters);
-      const nearby = Boolean(diamond && !matches.length);
-      if (nearby) matches = designsForDiamond(diamond, true).filter(matchesFilters);
-      const label = nearby ? 'Nearby design references' : 'Made-to-order ring designs';
-      const intro = nearby
-        ? 'These designs are shown with the same diamond shape and a center within 2 ct of yours. The setting is made to order for your selected diamond.'
-        : diamond ? `Designs for ${esc(diamond.shape.toLowerCase())} diamonds around ${bucket} ct.` : 'Choose a design to see matching diamonds.';
+      const shape = diamond?.shape || state.filters.shape;
+      const matches = supplierDesigns.filter(design =>
+        (!shape || design.shape === shape) &&
+        (!state.filters.design || design.reference === state.filters.design) &&
+        (!state.filters.style || design.style === state.filters.style) &&
+        (!state.filters.metal || metalOf(design.metal) === state.filters.metal)
+      );
+      const weight = diamondCarats(diamond);
+      if (Number.isFinite(weight) && weight > 0) {
+        matches.sort((a, b) => Math.abs(a.center - weight) - Math.abs(b.center - weight));
+      }
       state.totalPages = Math.max(1, Math.ceil(matches.length / designsPerPage));
       state.page = Math.max(1, Math.min(state.page, state.totalPages));
+      main.querySelector('[data-count]').textContent = matches.length + (matches.length === 1 ? ' setting' : ' settings');
       if (!matches.length) return '';
       const pageStart = (state.page - 1) * designsPerPage;
       const pageMatches = matches.slice(pageStart, pageStart + designsPerPage);
-      return `<section aria-label="${label}"><h3>${label}</h3><p class="quiet">${intro}</p><div class="products">${pageMatches.map(design => {
+      const intro = diamond ? 'Each setting is made to order for your diamond.' : 'Choose a design to see matching diamonds.';
+      return `<section aria-label="Made-to-order ring designs"><p class="quiet settings-intro">${intro}</p><div class="products setting-gallery">${pageMatches.map(design => {
         const sourcingQuote = !diamond && !shapes.includes(design.shape);
         const quote = new URL(diamond || sourcingQuote ? cfg.appointment : route('pages/ring-builder'), window.location.origin);
         if (diamond || sourcingQuote) {
@@ -2005,39 +2006,19 @@
         const watch = video ? `<p><a class="link" href="${esc(video)}" target="_blank" rel="noopener">Watch design video</a></p>` : '';
         const finishedRing = !diamond && design.finishedHandle ? `<p><a class="link" href="${esc(route('products/' + design.finishedHandle))}">View finished ring</a></p>` : '';
         const note = design.genericPhoto ? 'Style reference photo' : `Shown with a ${design.center.toFixed(2)} ct center`;
-        return `<article class="product">${image(design.image, design.title)}<h3>${esc(design.title)}</h3><p class="quiet">${esc(design.metal)} · ${esc(note)}</p>${settingEstimate(design, diamond)}${watch}${diamond || sourcingQuote ? designCheckoutControl(design, diamond, quote.href) : `<a class="secondary" href="${esc(quote.href)}">Choose a matching diamond</a>`}${finishedRing}</article>`;
+        return `<article class="product setting-card"><figure>${image(design.image, design.title)}<figcaption>${esc(note)}</figcaption></figure><div class="setting-card-body"><h3>${esc(design.title)}</h3><p class="quiet setting-metal">${esc(design.metal)}</p>${settingPrice(design, diamond)}${watch}<div class="setting-card-action">${diamond || sourcingQuote ? designCheckoutControl(design, diamond, quote.href) : `<a class="secondary" href="${esc(quote.href)}">Choose a matching diamond</a>`}</div>${finishedRing}</div></article>`;
       }).join('')}</div></section>`;
-    }
-    function customSettingExamples(diamond) {
-      const weight = diamondCarats(diamond);
-      const matchesMetal = design => !state.filters.metal || metalOf(design.metal) === state.filters.metal;
-      return supplierDesigns.filter(design => design.shape === diamond.shape && design.image &&
-        (!state.filters.style || design.style === state.filters.style) &&
-        (!state.filters.design || design.reference === state.filters.design))
-        .sort((a, b) => Number(matchesMetal(b)) - Number(matchesMetal(a)) ||
-          Math.abs(a.center - weight) - Math.abs(b.center - weight))
-        .slice(0, 3);
     }
     let settingQuote = '';
     function settingResults() {
       state.rows = [];
-      main.querySelector('[data-count]').textContent = '';
       const diamond = state.diamond;
       const cards = supplierDesignCards(diamond);
-      settingQuote = '';
-      let results = cards || empty(true);
-      if (diamond) {
-        const references = cards ? [] : customSettingExamples(diamond);
-        settingQuote = customSettingQuote(diamond);
-        const filtered = !cards && designsForDiamond(diamond, true).length > 0;
-        const weight = diamondCarats(diamond);
-        const description = [Number.isFinite(weight) && weight > 0 ? weight + ' ct' : '', diamond.shape].filter(Boolean).join(' ');
-        const examples = references.length ? `<div class="products">${references.map(reference =>
-          `<article class="product">${image(reference.image, reference.title)}<h4>${esc(reference.title)}</h4><p class="quiet">${esc(reference.metal)} · Style example shown with a ${reference.center.toFixed(2)} ct center.</p>${settingEstimate(reference, diamond)}${designCheckoutControl(reference, diamond, customSettingQuote(diamond, reference))}</article>`
-        ).join('')}</div>` : '';
-        const custom = `<section class="empty" aria-label="Custom setting"><h3>Request a custom setting</h3><p class="quiet">For a design beyond the options shown, ask Laura about a custom setting for your ${esc(description)} diamond.</p><a class="secondary" href="${esc(settingQuote)}">Request a setting quote</a>${filtered ? button('Clear setting filters', 'clear-setting-filters', 'link') : ''}${examples}</section>`;
-        results = cards + custom;
-      }
+      const filtered = state.filters.design || state.filters.style || state.filters.metal;
+      settingQuote = diamond && !cards ? customSettingQuote(diamond) : '';
+      const clear = !cards && filtered ? button('Show all styles', 'clear-setting-filters', 'secondary') : '';
+      const custom = diamond ? `<section class="setting-help" aria-label="Custom setting"><a class="link" href="${esc(customSettingQuote(diamond))}">Ask Laura about a different design</a></section>` : '';
+      const results = (cards || (clear ? `<div class="empty"><h3>No settings match these filters</h3>${clear}</div>` : diamond ? '' : empty(true))) + custom;
       main.querySelector('[data-results]').innerHTML = results;
       const pager = main.querySelector('[data-pager]');
       pager.innerHTML = state.totalPages > 1 ? `${button('previous', 'previous', 'secondary', state.page === 1 ? 'disabled' : '')} <span>${state.page} / ${state.totalPages}</span> ${button('next', 'next', 'secondary', state.page === state.totalPages ? 'disabled' : '')}` : '';
@@ -2580,20 +2561,18 @@
       const el = event.target.closest('[data-action]');
       if (!el || el.disabled || state.busy) return;
       const action = el.dataset.action;
-      if (action === 'open-design-checkout') {
-        const details = main.querySelector('[data-design-checkout]');
-        if (details) {
-          details.open = true;
-          reveal(details);
-          details.querySelector('select')?.focus({ preventScroll: true });
-        }
+      if (action === 'browse-settings') {
+        const gallery = main.querySelector('.setting-gallery');
+        reveal(gallery);
+        gallery?.querySelector('summary')?.focus({ preventScroll: true });
         return;
       }
-      if (action === 'clear-setting-filters') {
-        Object.assign(state.filters, { design: '', style: '', metal: '' });
+      if (action === 'setting-style' || action === 'clear-setting-filters') {
+        const style = el.dataset.settingStyle || '';
+        Object.assign(state.filters, { design: '', style, metal: '' });
         state.page = 1;
         render();
-        main.querySelector('[data-filter="style"]')?.focus();
+        main.querySelector('[data-setting-style="' + style + '"]')?.focus({ preventScroll: true });
         return;
       }
       if (!action.startsWith('photo-') && !action.startsWith('video-')) notice('');
@@ -2741,9 +2720,9 @@
         state.filters[el.dataset.filter] = el.value;
         if (state.kind === 'setting') {
           state.page = 1;
-          if (el.dataset.filter === 'shape' || el.dataset.filter === 'style') {
+          if (el.dataset.filter === 'shape') {
             state.filters.metal = '';
-            if (el.dataset.filter === 'shape') state.filters.style = '';
+            state.filters.style = '';
             state.filters.design = '';
             catalogShell();
             main.querySelector('[data-filter="' + el.dataset.filter + '"]')?.focus();
