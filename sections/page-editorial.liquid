@@ -26,7 +26,14 @@
             <h2 class="lm-editorial__heading" {{ block.shopify_attributes }}>{{ block.settings.text }}</h2>
 
           {%- when 'text' -%}
-            <div class="lm-editorial__text" {{ block.shopify_attributes }}>{{ block.settings.text }}</div>
+            <div class="lm-editorial__text" {{ block.shopify_attributes }}>
+              {{ block.settings.text }}
+              {%- if page.handle == 'shipping-returns' and block.id == 't-returns' -%}
+                {%- unless block.settings.text contains 'finished-ring-returns' -%}
+                  <p id="finished-ring-returns">Eligible finished engagement rings from our Finished Engagement Rings collection may be returned or exchanged within <strong>30 days of delivery</strong> if unworn and in original condition and packaging. This extended window excludes pre-owned and vintage pieces, watches, and high jewelry. Standard final-sale exclusions apply.</p>
+                {%- endunless -%}
+              {%- endif -%}
+            </div>
 
           {%- when 'image_text' -%}
             <div class="lm-editorial__split{% if block.settings.reverse %} lm-editorial__split--reverse{% endif %}" {{ block.shopify_attributes }}>
