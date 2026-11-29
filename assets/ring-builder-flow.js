@@ -1950,6 +1950,14 @@
       url.searchParams.set('quote_diamond', [diamond.title || stoneTitle(diamond), diamond.handle].filter(Boolean).join(' · '));
       return url.href;
     }
+    function settingEstimate(design, diamond) {
+      if (!Number.isFinite(design.price)) return '<div class="price">Setting priced by quote</div>';
+      const diamondPrice = Number(diamond?.price);
+      const total = cfg.currency === 'USD' && Number.isFinite(diamondPrice) && diamondPrice > 0
+        ? `<p class="quiet">With your diamond ${esc(money(design.price + diamondPrice, 'USD'))}</p>`
+        : '';
+      return `<div class="price">${esc(money(design.price, 'USD'))} estimated setting</div>${total}`;
+    }
     function supplierDesignCards(diamond) {
       const bucket = Math.round(diamondCarats(diamond));
       const designs = diamond ? designsForDiamond(diamond) : supplierDesigns.filter(design => !state.filters.shape || design.shape === state.filters.shape);
@@ -1982,11 +1990,7 @@
         const watch = video ? `<p><a class="link" href="${esc(video)}" target="_blank" rel="noopener">Watch design video</a></p>` : '';
         const finishedRing = !diamond && design.finishedHandle ? `<p><a class="link" href="${esc(route('products/' + design.finishedHandle))}">View finished ring</a></p>` : '';
         const note = design.genericPhoto ? 'Style reference photo' : `Shown with a ${design.center.toFixed(2)} ct center`;
-        const diamondPrice = Number(diamond?.price);
-        const separateTotal = !nearby && Number.isFinite(design.price) && cfg.currency === 'USD' && Number.isFinite(diamondPrice) && diamondPrice > 0
-          ? `<p class="quiet">With your diamond ${esc(money(design.price + diamondPrice, 'USD'))}</p>`
-          : '';
-        return `<article class="product">${image(design.image, design.title)}<h3>${esc(design.title)}</h3><p class="quiet">${esc(design.metal)} · ${esc(note)}</p><div class="price">${!nearby && Number.isFinite(design.price) ? `${esc(money(design.price, 'USD'))} estimated setting` : 'Setting priced by quote'}</div>${separateTotal}${watch}<a class="secondary" href="${esc(quote.href)}">${diamond || sourcingQuote ? "Request a quote" : "Choose a matching diamond"}</a>${finishedRing}</article>`;
+        return `<article class="product">${image(design.image, design.title)}<h3>${esc(design.title)}</h3><p class="quiet">${esc(design.metal)} · ${esc(note)}</p>${settingEstimate(design, diamond)}${watch}<a class="secondary" href="${esc(quote.href)}">${diamond || sourcingQuote ? "Request a quote" : "Choose a matching diamond"}</a>${finishedRing}</article>`;
       }).join('')}</div></section>`;
     }
     function customSettingExample(diamond) {
@@ -2010,7 +2014,10 @@
         const filtered = !cards && designsForDiamond(diamond, true).length > 0;
         const weight = diamondCarats(diamond);
         const description = [Number.isFinite(weight) && weight > 0 ? weight + ' ct' : '', diamond.shape].filter(Boolean).join(' ');
-        const example = reference ? `<div class="products"><article class="product">${image(reference.image, reference.title)}<h4>${esc(reference.title)}</h4><p class="quiet">Style example shown with a ${reference.center.toFixed(2)} ct center.</p></article></div>` : '';
+        const sameStyleAndMetal = reference &&
+          (!state.filters.style || reference.style === state.filters.style) &&
+          (!state.filters.metal || metalOf(reference.metal) === state.filters.metal);
+        const example = reference ? `<div class="products"><article class="product">${image(reference.image, reference.title)}<h4>${esc(reference.title)}</h4><p class="quiet">Style example shown with a ${reference.center.toFixed(2)} ct center.</p>${sameStyleAndMetal ? settingEstimate(reference, diamond) : ''}</article></div>` : '';
         const custom = `<section class="empty" aria-label="Custom setting"><h3>Request a custom setting</h3><p class="quiet">Ask Laura about a setting made for your ${esc(description)} diamond. We’ll confirm fit and pricing.</p><a class="secondary" href="${esc(settingQuote)}">Request a setting quote</a>${filtered ? button('Clear setting filters', 'clear-setting-filters', 'link') : ''}${example}</section>`;
         results = cards + custom;
       }
