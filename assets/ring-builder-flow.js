@@ -1946,7 +1946,11 @@
       const style = state.filters.style.replace(/-/g, ' ');
       const metal = state.filters.metal ? metalName(state.filters.metal) : '';
       url.searchParams.set('interest', 'ring');
-      url.searchParams.set('quote_design', ['Custom setting', style, metal, reference ? `Style example: ${reference.title} (${reference.center.toFixed(2)} ct shown)` : ''].filter(Boolean).join(' · '));
+      url.searchParams.set('shopify_checkout', '1');
+      const design = reference
+        ? [reference.title, reference.metal, reference.reference, reference.center.toFixed(2) + ' ct shown']
+        : ['Custom setting', style, metal];
+      url.searchParams.set('quote_design', design.filter(Boolean).join(' · '));
       url.searchParams.set('quote_diamond', [diamond.title || stoneTitle(diamond), diamond.handle].filter(Boolean).join(' · '));
       return url.href;
     }
@@ -1979,6 +1983,7 @@
         const quote = new URL(diamond || sourcingQuote ? cfg.appointment : route('pages/ring-builder'), window.location.origin);
         if (diamond || sourcingQuote) {
           quote.searchParams.set('interest', 'ring');
+          if (diamond) quote.searchParams.set('shopify_checkout', '1');
           quote.searchParams.set('quote_design', design.title + ' · ' + design.metal + ' · ' + design.center.toFixed(2) + ' ct reference');
           const stone = diamond ? [diamond.title || stoneTitle(diamond), diamond.handle].filter(Boolean).join(' · ') : 'Help sourcing a matching ' + design.shape.toLowerCase() + ' diamond';
           quote.searchParams.set('quote_diamond', stone);
@@ -1993,12 +1998,15 @@
         return `<article class="product">${image(design.image, design.title)}<h3>${esc(design.title)}</h3><p class="quiet">${esc(design.metal)} · ${esc(note)}</p>${settingEstimate(design, diamond)}${watch}<a class="secondary" href="${esc(quote.href)}">${diamond || sourcingQuote ? "Request a quote" : "Choose a matching diamond"}</a>${finishedRing}</article>`;
       }).join('')}</div></section>`;
     }
-    function customSettingExample(diamond) {
+    function customSettingExamples(diamond) {
       const weight = diamondCarats(diamond);
-      const preference = design => Number(!state.filters.style || design.style === state.filters.style) +
-        Number(!state.filters.metal || metalOf(design.metal) === state.filters.metal);
-      return supplierDesigns.filter(design => design.shape === diamond.shape && design.image)
-        .sort((a, b) => preference(b) - preference(a) || Math.abs(a.center - weight) - Math.abs(b.center - weight))[0];
+      const matchesMetal = design => !state.filters.metal || metalOf(design.metal) === state.filters.metal;
+      return supplierDesigns.filter(design => design.shape === diamond.shape && design.image &&
+        (!state.filters.style || design.style === state.filters.style) &&
+        (!state.filters.design || design.reference === state.filters.design))
+        .sort((a, b) => Number(matchesMetal(b)) - Number(matchesMetal(a)) ||
+          Math.abs(a.center - weight) - Math.abs(b.center - weight))
+        .slice(0, 3);
     }
     let settingQuote = '';
     function settingResults() {
@@ -2009,16 +2017,15 @@
       settingQuote = '';
       let results = cards || empty(true);
       if (diamond) {
-        const reference = cards ? undefined : customSettingExample(diamond);
-        settingQuote = customSettingQuote(diamond, reference);
+        const references = cards ? [] : customSettingExamples(diamond);
+        settingQuote = customSettingQuote(diamond);
         const filtered = !cards && designsForDiamond(diamond, true).length > 0;
         const weight = diamondCarats(diamond);
         const description = [Number.isFinite(weight) && weight > 0 ? weight + ' ct' : '', diamond.shape].filter(Boolean).join(' ');
-        const sameStyleAndMetal = reference &&
-          (!state.filters.style || reference.style === state.filters.style) &&
-          (!state.filters.metal || metalOf(reference.metal) === state.filters.metal);
-        const example = reference ? `<div class="products"><article class="product">${image(reference.image, reference.title)}<h4>${esc(reference.title)}</h4><p class="quiet">Style example shown with a ${reference.center.toFixed(2)} ct center.</p>${sameStyleAndMetal ? settingEstimate(reference, diamond) : ''}</article></div>` : '';
-        const custom = `<section class="empty" aria-label="Custom setting"><h3>Request a custom setting</h3><p class="quiet">Ask Laura about a setting made for your ${esc(description)} diamond. We’ll confirm fit and pricing.</p><a class="secondary" href="${esc(settingQuote)}">Request a setting quote</a>${filtered ? button('Clear setting filters', 'clear-setting-filters', 'link') : ''}${example}</section>`;
+        const examples = references.length ? `<div class="products">${references.map(reference =>
+          `<article class="product">${image(reference.image, reference.title)}<h4>${esc(reference.title)}</h4><p class="quiet">${esc(reference.metal)} · Style example shown with a ${reference.center.toFixed(2)} ct center.</p>${settingEstimate(reference, diamond)}<a class="secondary" href="${esc(customSettingQuote(diamond, reference))}">Request this design for my diamond</a></article>`
+        ).join('')}</div>` : '';
+        const custom = `<section class="empty" aria-label="Custom setting"><h3>Request a custom setting</h3><p class="quiet">Ask Laura about a setting made for your ${esc(description)} diamond. After we confirm fit and pricing, we’ll email you a Shopify checkout link.</p><a class="secondary" href="${esc(settingQuote)}">Request a setting quote</a>${filtered ? button('Clear setting filters', 'clear-setting-filters', 'link') : ''}${examples}</section>`;
         results = cards + custom;
       }
       main.querySelector('[data-results]').innerHTML = results;
