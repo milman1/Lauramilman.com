@@ -12,6 +12,11 @@
   if product.tags contains 'made-to-order' or product.tags contains 'custom-made' or product.tags contains 'ring-setting'
     assign made_to_order = true
   endif
+  assign product_type_normalized = product.type | downcase | strip
+  assign compact_purchase_layout = true
+  if template.suffix == 'diamond' or product_type_normalized == 'natural diamond' or product_type_normalized == 'lab-grown diamond' or product_type_normalized contains 'loose' or product_type_normalized == 'gemstone'
+    assign compact_purchase_layout = false
+  endif
   assign current_variant = product.selected_or_first_available_variant
   assign finished_ring_stock_size = ''
   assign finished_ring_layout = false
@@ -433,7 +438,7 @@
       {%- endif -%}
     </div>
 
-    <div class="product-info{% if finished_ring_layout %} product-info--finished-ring{% endif %}">
+    <div class="product-info{% if compact_purchase_layout %} product-info--compact-purchase{% endif %}">
       {%- assign product_description = product.description -%}
       {%- if finished_ring_layout -%}
         {%- assign supplied_size_sentence = ' The ring is supplied in US size ' | append: finished_ring_stock_size | append: '.' -%}
@@ -459,12 +464,16 @@
           </span>
         </div>
 
+        {%- capture private_viewing_link -%}
         {%- if show_private_viewing -%}
           {%- assign viewing_page = routes.root_url | append: '/pages/private-clients' | replace: '//', '/' -%}
           <div class="pdp-private-viewing">
             <a class="btn btn--wine" href="{{ viewing_page }}?interest={% if is_vintage == 'true' %}estate{% else %}jewelry{% endif %}&amp;piece={{ display_title | url_encode | escape }}#LmConsultContact">Request a Private Viewing</a>
           </div>
         {%- endif -%}
+
+        {%- endcapture -%}
+        {%- unless compact_purchase_layout -%}{{ private_viewing_link }}{%- endunless -%}
 
         <div class="pdp-installments">
           {{ form | payment_terms }}
@@ -495,6 +504,8 @@
                       Exchanges Only
                     {%- elsif block.settings.icon == 'returns' and finished_ring_layout -%}
                       <a href="{{ routes.root_url }}pages/shipping-returns#finished-ring-returns">30-day returns</a>
+                    {%- elsif block.settings.icon == 'returns' and compact_purchase_layout -%}
+                      <a href="{{ routes.root_url }}pages/shipping-returns">{{ 'conversion.policy_link' | t }}</a>
                     {%- elsif block.settings.icon == 'returns' -%}
                       {{ 'conversion.policy_link' | t }}
                     {%- else -%}
@@ -508,7 +519,7 @@
         {%- endif -%}
 
         {%- endcapture -%}
-        {%- unless finished_ring_layout -%}{{ trust_strip }}{%- endunless -%}
+        {%- unless compact_purchase_layout -%}{{ trust_strip }}{%- endunless -%}
 
         {%- render 'sale-offer-line', product: product -%}
         {%- render 'welcome-offer-line', product: product -%}
@@ -569,19 +580,20 @@
           finished_ring_layout: finished_ring_layout
         %}
 
-        {%- unless finished_ring_layout -%}
+        {%- capture purchase_guidance -%}
         <div class="pdp-purchase-guidance" style="font-size:12px;line-height:1.6;margin:12px 0 18px">
           <p>{% if made_to_order %}{{ 'conversion.delivery_custom' | t }}{% else %}{{ 'conversion.delivery_unknown' | t }}{% endif %}</p>
           <p>{% if is_watch == 'true' %}{{ 'conversion.returns_watch' | t }}{% else %}{{ 'conversion.returns_standard' | t }}{% endif %} <a href="{{ routes.root_url }}pages/shipping-returns">{{ 'conversion.policy_link' | t }}</a></p>
         </div>
 
-        {%- endunless -%}
+        {%- endcapture -%}
+        {%- unless compact_purchase_layout or finished_ring_layout -%}{{ purchase_guidance }}{%- endunless -%}
         <!-- 7. Add to cart (sticky companion bar on mobile below) -->
         {%- if is_vintage == 'true' and is_watch != 'true' -%}
           {%- render 'vintage-buying-details', product: product, section_id: section.id -%}
         {%- endif -%}
         <div class="atc-row" id="PdpAtcRow">
-          {%- unless finished_ring_layout and current_variant.inventory_management and current_variant.inventory_policy == 'deny' and current_variant.inventory_quantity <= 1 -%}
+          {%- unless compact_purchase_layout and product.variants.size == 1 and current_variant.inventory_management and current_variant.inventory_policy == 'deny' and current_variant.inventory_quantity <= 1 -%}
           <div class="quantity-selector">
             <button type="button" class="qty-btn" data-action="minus" aria-label="Decrease quantity">−</button>
             <div class="qty-display" aria-live="polite">1</div>
@@ -606,12 +618,19 @@
 
       {%- endform -%}
 
-      {%- if finished_ring_layout -%}
+      {%- if compact_purchase_layout -%}
         {{ trust_strip }}
-        <section class="finished-ring-help" aria-labelledby="FinishedRingHelp-{{ section.id }}">
-          <h2 id="FinishedRingHelp-{{ section.id }}">Meet Laura</h2>
-          <p>See the ring in Midtown or meet by video.</p>
+        {%- unless finished_ring_layout -%}
+          <details class="pdp-purchase-terms">
+            <summary>Delivery and return details</summary>
+            {{ purchase_guidance }}
+          </details>
+        {%- endunless -%}
+        <section class="pdp-client-help" aria-labelledby="PdpClientHelp-{{ section.id }}">
+          <h2 id="PdpClientHelp-{{ section.id }}">Meet Laura</h2>
+          <p>{% if finished_ring_layout %}See the ring in Midtown or meet by video.{% else %}See this piece in Midtown or meet by video.{% endif %}</p>
           {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title -%}
+          {{ private_viewing_link }}
           {% render 'product-inquiry', product: product, compact: true %}
         </section>
       {%- else -%}
@@ -641,7 +660,7 @@
         metal_hint: metal_pill,
         is_watch: is_watch
       %}
-      {%- unless finished_ring_layout -%}{% render 'product-inquiry', product: product %}{%- endunless -%}
+      {%- unless compact_purchase_layout -%}{% render 'product-inquiry', product: product %}{%- endunless -%}
 
       <!-- 8. Specifications — only rows with values; whole block hides when empty -->
       {%- if spec_rows != blank -%}
@@ -1120,22 +1139,26 @@
   }
 
 
-  .product-info--finished-ring .atc-row { margin-bottom: 1rem; }
-  .product-info--finished-ring .atc-btn { background: var(--wine, #49172b); border-color: var(--wine, #49172b); }
-  .product-info--finished-ring .pdp-trust { border: 0; padding: 0; margin: 0 0 2rem; align-items: start; }
-  .product-info--finished-ring [data-trust-icon="warranty"] { order: 2; }
-  .product-info--finished-ring [data-trust-icon="returns"] { order: 1; }
-  .product-info--finished-ring .pdp-trust__label { text-transform: none; letter-spacing: 0; font-size: 0.75rem; }
-  .product-info--finished-ring .pdp-trust__label a { color: var(--wine, #49172b); text-decoration: underline; text-underline-offset: 0.19em; }
-  .finished-ring-help h2 {
+  .product-info--compact-purchase .atc-row { margin-bottom: 1rem; }
+  .product-info--compact-purchase .atc-btn { background: var(--wine, #49172b); border-color: var(--wine, #49172b); }
+  .product-info--compact-purchase .pdp-trust { border: 0; padding: 0; margin: 0 0 1.1rem; align-items: start; }
+  .pdp-purchase-terms { margin: 0 0 1.5rem; color: var(--text-dark, #2C1810); font-size: 0.82rem; }
+  .pdp-purchase-terms summary { cursor: pointer; padding: 0.6rem 0; }
+  .pdp-client-help { margin-top: 1.4rem; }
+  .product-info--compact-purchase [data-trust-icon="warranty"] { order: 2; }
+  .product-info--compact-purchase [data-trust-icon="returns"] { order: 1; }
+  .product-info--compact-purchase .pdp-trust__label { text-transform: none; letter-spacing: 0; font-size: 0.75rem; }
+  .product-info--compact-purchase .pdp-trust__label a { color: var(--wine, #49172b); text-decoration: underline; text-underline-offset: 0.19em; }
+  .pdp-client-help h2 {
     margin: 0 0 0.25rem;
     font: 500 1.75rem/1.15 var(--font-heading, Georgia, serif);
   }
-  .finished-ring-help > p { margin-bottom: 0.2rem; }
-  .finished-ring-help .product-appointment-links { margin: 0; gap: 0 1.25rem; }
-  .finished-ring-help .product-appointment-links a,
-  .finished-ring-help .pdp-inquire__actions a,
-  .finished-ring-help .pdp-inquire__actions button {
+  .pdp-client-help > p { margin-bottom: 0.2rem; }
+  .pdp-client-help .product-appointment-links { margin: 0; gap: 0 1.25rem; }
+  .pdp-client-help .product-appointment-links a,
+  .pdp-client-help .pdp-private-viewing .btn,
+  .pdp-client-help .pdp-inquire__actions a,
+  .pdp-client-help .pdp-inquire__actions button {
     min-height: 44px;
     padding: 0;
     border: 0;
@@ -1148,9 +1171,10 @@
     text-decoration: underline;
     text-underline-offset: 0.2em;
   }
-  .finished-ring-help .product-appointment-links a::after { content: '→' / ''; margin-inline-start: 0.35rem; }
-  .finished-ring-help .pdp-inquire { border: 0; margin: 0; padding: 0; }
-  .product-info--finished-ring .product-specs {
+  .pdp-client-help .product-appointment-links a::after { content: '→' / ''; margin-inline-start: 0.35rem; }
+  .pdp-client-help .pdp-private-viewing,
+  .pdp-client-help .pdp-inquire { border: 0; margin: 0; padding: 0; }
+  .product-info--compact-purchase .product-specs {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.95rem 1.2rem;
@@ -1158,8 +1182,8 @@
     border-radius: 0;
     background: transparent;
   }
-  .product-info--finished-ring .product-spec { border: 0; background: transparent; padding: 0; }
-  .product-info--finished-ring .pdp-specs { border-top: 1px solid var(--rule-light, #DDD5C5); padding-top: 1.4rem; }
+  .product-info--compact-purchase .product-spec { border: 0; background: transparent; padding: 0; }
+  .product-info--compact-purchase .pdp-specs { border-top: 1px solid var(--rule-light, #DDD5C5); padding-top: 1.4rem; }
 </style>
 
 <script>
