@@ -13,6 +13,21 @@
     assign made_to_order = true
   endif
   assign current_variant = product.selected_or_first_available_variant
+  assign finished_ring_stock_size = ''
+  if product.variants.size == 1 and product.options_with_values.size == 1
+    assign stock_option = product.options_with_values.first
+    assign stock_option_name = stock_option.name | downcase
+    assign finished_collections = product.collections | map: 'handle'
+    assign finished_ring_tags = product.tags | join: ' ' | downcase
+    assign finished_ring_title = product.title | downcase
+    assign finished_ring_style = product.metafields.custom.setting_style.value | default: '' | downcase
+    assign finished_ring_type = finished_ring_title | append: ' ' | append: finished_ring_tags | append: ' ' | append: finished_ring_style
+    if finished_collections contains 'finished-engagement-rings' and stock_option_name contains 'size'
+      unless finished_ring_tags contains 'no-resize' or finished_ring_tags contains 'estate' or finished_ring_tags contains 'pre-owned' or finished_ring_type contains 'eternity'
+        assign finished_ring_stock_size = current_variant.option1
+      endunless
+    endif
+  endif
   assign product_form_id = 'product-form-' | append: section.id
   assign crumb_collection = collection | default: product.collections.first
   assign display_title = product.title | replace: 'Jacob & Company', 'Jacob & Co.' | replace: 'Jacob and Company', 'Jacob & Co.'
@@ -488,7 +503,7 @@
         </select>
 
         {%- comment -%} Variant options — never rendered for Default Title products {%- endcomment -%}
-        {%- unless product.has_only_default_variant -%}
+        {%- if product.has_only_default_variant == false and finished_ring_stock_size == blank -%}
           {%- for option in product.options_with_values -%}
             <div class="product-option-label">
               {{ option.name }} — <span aria-live="polite">{{ current_variant.options[forloop.index0] }}</span>
@@ -508,14 +523,15 @@
               {%- endfor -%}
             </div>
           {%- endfor -%}
-        {%- endunless -%}
+        {%- endif -%}
 
         {%- comment -%} Ring size help: guide dialog, resizing note, size fields (properties on this form) {%- endcomment -%}
         {% render 'ring-fit',
           product: product,
           is_watch: is_watch,
           enabled: section.settings.ring_fit_enabled,
-          ask_size: section.settings.ring_fit_ask_size
+          ask_size: section.settings.ring_fit_ask_size,
+          finished_ring_stock_size: finished_ring_stock_size
         %}
 
         <div class="pdp-purchase-guidance" style="font-size:12px;line-height:1.6;margin:12px 0 18px">
