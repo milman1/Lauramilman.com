@@ -108,3 +108,60 @@
   #lmny-ring-builder .review-images{grid-template-columns:minmax(0,1fr)}
   #lmny-ring-builder .fields{grid-template-columns:minmax(0,1fr)}
 }
+
+
+#lmny-ring-builder .setting-diamond {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: var(--sand);
+  margin: 10px 0 18px;
+}
+#lmny-ring-builder .setting-diamond .thumb { flex: 0 0 48px; }
+#lmny-ring-builder .setting-diamond div { flex: 1; min-width: 0; }
+#lmny-ring-builder .setting-diamond strong { display: block; font-size: 13px; }
+#lmny-ring-builder .setting-diamond button { flex: 0 1 135px; }
+#lmny-ring-builder .setting-styles { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+#lmny-ring-builder .setting-filters { max-width: 420px; margin: 8px 0; }
+#lmny-ring-builder .setting-filters select { margin-bottom: 0; }
+#lmny-ring-builder .settings-intro { margin-top: 0; }
+#lmny-ring-builder .setting-gallery { gap: 18px 14px; }
+#lmny-ring-builder .setting-card { border: 1px solid var(--line); background: var(--paper); }
+#lmny-ring-builder .setting-card img { background: #fff; object-fit: contain; }
+#lmny-ring-builder .setting-card figcaption {
+  background: var(--sand);
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 11px;
+}
+#lmny-ring-builder .setting-card-body { display: flex; flex: 1; flex-direction: column; padding: 10px; }
+#lmny-ring-builder .setting-card h3 { font-size: clamp(16px, 2vw, 21px); margin: 0 0 6px; }
+#lmny-ring-builder .setting-card p { margin: 0 0 8px; }
+#lmny-ring-builder .setting-card .price { font-weight: 600; padding-top: 6px; }
+#lmny-ring-builder .setting-card-action { margin-top: auto; }
+#lmny-ring-builder .setting-card-action summary,
+#lmny-ring-builder .setting-card-action > a {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  padding: 7px;
+  text-align: center;
+  font-size: 12px;
+}
+#lmny-ring-builder .setting-card-action summary {
+  cursor: pointer;
+  list-style: none;
+  background: var(--sand);
+  border: 1px solid var(--line);
+}
+#lmny-ring-builder .setting-card-action summary::-webkit-details-marker { display: none; }
+#lmny-ring-builder .setting-card-action summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+#lmny-ring-builder .setting-card-action form { margin-top: 10px; }
+#lmny-ring-builder .setting-card-action button.primary { margin: 0; padding: 10px 6px; }
+#lmny-ring-builder .setting-help { margin: 20px 0 0; }
+@media (max-width: 768px) {
+  #lmny-ring-builder .setting-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
