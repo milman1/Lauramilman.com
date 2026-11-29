@@ -406,8 +406,9 @@
     }
     var quoteDesign = (params.get('quote_design') || '').trim().slice(0, 120);
     var quoteDiamond = (params.get('quote_diamond') || '').trim().slice(0, 180);
+    var ringCheckout = interest === 'ring' && quoteDesign && quoteDiamond && params.get('shopify_checkout') === '1';
     if (interest === 'ring' && quoteDesign && quoteDiamond && message) {
-      document.getElementById('ConsultRequestType').value = 'Made-to-order ring quote';
+      document.getElementById('ConsultRequestType').value = ringCheckout ? 'Made-to-order ring · Shopify checkout requested' : 'Made-to-order ring quote';
       [['ConsultQuoteDesign', quoteDesign], ['ConsultQuoteDiamond', quoteDiamond]].forEach(function (entry) {
         var field = document.getElementById(entry[0]);
         field.value = entry[1];
@@ -427,6 +428,15 @@
     if (interest === 'ring') {
       document.querySelector('.lm-consult__title').textContent = {{ 'conversion.consult_ring_title' | t | json }};
       document.querySelector('.lm-consult__intro').textContent = {{ 'conversion.consult_ring_intro' | t | json }};
+      if (ringCheckout) {
+        document.querySelector('.lm-consult__title').textContent = 'Request your ring';
+        document.querySelector('.lm-consult__intro').textContent = 'Laura will confirm fit, price, and timing before emailing you a secure Shopify checkout link.';
+        document.querySelector('.lm-consult__form-title').textContent = 'Request a Shopify checkout link';
+        var meeting = document.getElementById('ConsultMeet');
+        document.querySelector('.lm-consult__submit').textContent = 'Send ring request';
+        meeting.disabled = true;
+        meeting.closest('.lm-consult__field').hidden = true;
+      }
     }
     function attachRingBuild() {
       var attachment = document.getElementById('ConsultRingBuild');
