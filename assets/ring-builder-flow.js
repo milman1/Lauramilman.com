@@ -1933,9 +1933,13 @@
     function diamondCarats(diamond) {
       return Number(diamond?.spec?.carat || diamond?.carat || /^\s*(\d+(?:\.\d+)?)\s*ct\b/i.exec(diamond?.title || '')?.[1]);
     }
-    function designsForDiamond(diamond) {
-      const bucket = Math.round(diamondCarats(diamond));
-      return supplierDesigns.filter(design => design.shape === diamond.shape && Math.round(design.center) === bucket);
+    function designsForDiamond(diamond, nearby = false) {
+      const weight = diamondCarats(diamond);
+      if (!Number.isFinite(weight) || weight <= 0) return [];
+      const bucket = Math.round(weight);
+      const matches = supplierDesigns.filter(design => design.shape === diamond.shape &&
+        (nearby ? Math.abs(design.center - weight) <= 2 : Math.round(design.center) === bucket));
+      return nearby ? matches.sort((a, b) => Math.abs(a.center - weight) - Math.abs(b.center - weight)) : matches;
     }
     function customSettingQuote(diamond) {
       const url = new URL(cfg.appointment, window.location.origin);
@@ -1949,14 +1953,20 @@
     function supplierDesignCards(diamond) {
       const bucket = Math.round(diamondCarats(diamond));
       const designs = diamond ? designsForDiamond(diamond) : supplierDesigns.filter(design => !state.filters.shape || design.shape === state.filters.shape);
-      const matches = designs.filter(design => (!state.filters.design || design.reference === state.filters.design) && (!state.filters.style || design.style === state.filters.style) && (!state.filters.metal || metalOf(design.metal) === state.filters.metal));
-      const label = "Made-to-order ring designs";
+      const matchesFilters = design => (!state.filters.design || design.reference === state.filters.design) && (!state.filters.style || design.style === state.filters.style) && (!state.filters.metal || metalOf(design.metal) === state.filters.metal);
+      let matches = designs.filter(matchesFilters);
+      const nearby = Boolean(diamond && !matches.length);
+      if (nearby) matches = designsForDiamond(diamond, true).filter(matchesFilters);
+      const label = nearby ? 'Nearby design references' : 'Made-to-order ring designs';
+      const intro = nearby
+        ? 'These designs are shown with the same diamond shape and a center within 2 ct of yours. We’ll confirm fit and pricing for your diamond.'
+        : diamond ? `Designs for ${esc(diamond.shape.toLowerCase())} diamonds around ${bucket} ct.` : 'Choose a design to see matching diamonds.';
       state.totalPages = Math.max(1, Math.ceil(matches.length / designsPerPage));
       state.page = Math.max(1, Math.min(state.page, state.totalPages));
       if (!matches.length) return '';
       const pageStart = (state.page - 1) * designsPerPage;
       const pageMatches = matches.slice(pageStart, pageStart + designsPerPage);
-      return `<section aria-label="${label}"><h3>${label}</h3><p class="quiet">${diamond ? `Designs for ${esc(diamond.shape.toLowerCase())} diamonds around ${bucket} ct.` : `Choose a design to see matching diamonds.`}</p><div class="products">${pageMatches.map(design => {
+      return `<section aria-label="${label}"><h3>${label}</h3><p class="quiet">${intro}</p><div class="products">${pageMatches.map(design => {
         const sourcingQuote = !diamond && !shapes.includes(design.shape);
         const quote = new URL(diamond || sourcingQuote ? cfg.appointment : route('pages/ring-builder'), window.location.origin);
         if (diamond || sourcingQuote) {
@@ -1973,10 +1983,10 @@
         const finishedRing = !diamond && design.finishedHandle ? `<p><a class="link" href="${esc(route('products/' + design.finishedHandle))}">View finished ring</a></p>` : '';
         const note = design.genericPhoto ? 'Style reference photo' : `Shown with a ${design.center.toFixed(2)} ct center`;
         const diamondPrice = Number(diamond?.price);
-        const separateTotal = Number.isFinite(design.price) && cfg.currency === 'USD' && Number.isFinite(diamondPrice) && diamondPrice > 0
+        const separateTotal = !nearby && Number.isFinite(design.price) && cfg.currency === 'USD' && Number.isFinite(diamondPrice) && diamondPrice > 0
           ? `<p class="quiet">With your diamond ${esc(money(design.price + diamondPrice, 'USD'))}</p>`
           : '';
-        return `<article class="product">${image(design.image, design.title)}<h3>${esc(design.title)}</h3><p class="quiet">${esc(design.metal)} · ${esc(note)}</p><div class="price">${Number.isFinite(design.price) ? `${esc(money(design.price, 'USD'))} estimated setting` : 'Setting priced by quote'}</div>${separateTotal}${watch}<a class="secondary" href="${esc(quote.href)}">${diamond || sourcingQuote ? "Request a quote" : "Choose a matching diamond"}</a>${finishedRing}</article>`;
+        return `<article class="product">${image(design.image, design.title)}<h3>${esc(design.title)}</h3><p class="quiet">${esc(design.metal)} · ${esc(note)}</p><div class="price">${!nearby && Number.isFinite(design.price) ? `${esc(money(design.price, 'USD'))} estimated setting` : 'Setting priced by quote'}</div>${separateTotal}${watch}<a class="secondary" href="${esc(quote.href)}">${diamond || sourcingQuote ? "Request a quote" : "Choose a matching diamond"}</a>${finishedRing}</article>`;
       }).join('')}</div></section>`;
     }
     let emptySettingQuote = '';
@@ -1988,7 +1998,7 @@
       emptySettingQuote = !cards && diamond ? customSettingQuote(diamond) : '';
       let results = cards || empty(true);
       if (emptySettingQuote) {
-        const filtered = designsForDiamond(diamond).length > 0;
+        const filtered = designsForDiamond(diamond, true).length > 0;
         const weight = diamondCarats(diamond);
         const description = [Number.isFinite(weight) && weight > 0 ? weight + ' ct' : '', diamond.shape].filter(Boolean).join(' ');
         results = `<div class="empty"><h3>${filtered ? 'No settings match these filters' : 'Request a custom setting'}</h3><p class="quiet">${filtered ? 'Clear the style and metal filters to see designs for your selected diamond.' : `Ask Laura about a setting made for your ${esc(description)} diamond. Your diamond stays selected.`}</p><a class="secondary" href="${esc(emptySettingQuote)}">Request a setting quote</a>${filtered ? button('Clear setting filters', 'clear-setting-filters', 'link') : ''}</div>`;
