@@ -1,6 +1,7 @@
 {% doc %}
   Renders the product email form and, for watches or vintage pieces, an offer form.
   @param {product} product - The product the inquiry is about.
+  @param {boolean} [compact] - Hide the standalone heading when grouped with appointments.
 {% enddoc %}
 
 {%- liquid
@@ -30,7 +31,7 @@
 -%}
 
 <div class="pdp-inquire" id="PdpInquire">
-  <p class="pdp-inquire__label">Questions about this piece?</p>
+  {%- unless compact -%}<p class="pdp-inquire__label">Questions about this piece?</p>{%- endunless -%}
   <div class="pdp-inquire__actions">
     <a
       href="mailto:hello@lauramilman.com?subject={{ display_title | url_encode | replace: '+', '%20' }}"
