@@ -9,6 +9,7 @@
   - is_watch: 'true' for watches (never shown)
   - enabled: section setting "Show ring size help"
   - ask_size: section setting "Ask for a size on one-size rings"
+  - finished_ring_stock_size: original size for a resizable finished ring
 
   What it shows:
   - "Find your size" opens a dialog with the US size chart, three
@@ -33,7 +34,8 @@
 {%- endcomment -%}
 
 {%- capture is_ring -%}{% render 'is-ring', product: product %}{%- endcapture -%}
-{%- if enabled and is_watch != 'true' and is_ring == 'true' -%}
+{%- if is_watch != 'true' -%}
+{%- if finished_ring_stock_size != blank or enabled and is_ring == 'true' -%}
   {%- liquid
     # Estate and pre-owned rings are one of a kind, in the size they come in.
     assign tags_l = product.tags | join: ' ' | downcase
@@ -138,7 +140,25 @@
       {%- endif -%}
     </div>
 
-    {%- if estate -%}
+    {%- if finished_ring_stock_size != blank -%}
+      <label class="pdp-fit__pick pdp-fit__finished-size">
+        <span class="product-option-label">US ring size</span>
+        <select name="properties[Requested US size]" required aria-describedby="{{ pick_id }}-stock">
+          <option value="">Choose your size</option>
+          {%- assign quarter_suffixes = '0,.25,.5,.75' | split: ',' -%}
+          {%- for quarter in (12..52) -%}
+            {%- assign whole_size = quarter | divided_by: 4 -%}
+            {%- assign remainder = quarter | modulo: 4 -%}
+            {%- assign size_value = whole_size | append: '' -%}
+            {%- if remainder > 0 -%}
+              {%- assign size_value = size_value | append: quarter_suffixes[remainder] -%}
+            {%- endif -%}
+            <option value="{{ size_value }}">{{ size_value }}</option>
+          {%- endfor -%}
+        </select>
+      </label>
+      <p class="pdp-fit__help" id="{{ pick_id }}-stock">In-stock size {{ finished_ring_stock_size | escape }}. Allow extra time for other sizes.</p>
+    {%- elsif estate -%}
       <p class="pdp-fit__help">
         {%- if estate_size != '' -%}
           Need a different size?
@@ -265,6 +285,20 @@
     }
     .pdp-fit__check input { margin-top: 0.15rem; accent-color: var(--gold-dark, #A88340); }
     .pdp-fit__pick { margin-top: 0.9rem; }
+    .pdp-fit__finished-size { display: block; }
+    .pdp-fit__finished-size select {
+      display: block;
+      width: 100%;
+      max-width: 18rem;
+      min-height: 44px;
+      padding: 0.6rem 0.75rem;
+      color: var(--text-dark, #2C1810);
+      background: var(--warm-white, #FDFAF6);
+      border: 1px solid var(--border-medium, #CFC7B8);
+      border-radius: var(--radius-sm, 4px);
+      font: inherit;
+      font-size: 1rem;
+    }
     .pdp-fit__sizes { margin-bottom: 0.4rem; }
     .pdp-fit__unsure { padding-inline: 16px; }
     .pdp-fit__error {
@@ -464,4 +498,5 @@
       });
     })();
   </script>
+{%- endif -%}
 {%- endif -%}
