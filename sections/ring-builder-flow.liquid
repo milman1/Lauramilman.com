@@ -10,6 +10,10 @@
   <div class="intro">
     <h1>{{ 'ring_flow.title' | t }}</h1>
     <p class="quiet">{{ 'ring_flow.intro' | t }}</p>
+    {%- assign finished_rings = collections['finished-engagement-rings'] -%}
+    {%- if finished_rings != blank -%}
+      <a class="link" href="{{ finished_rings.url }}">Shop finished engagement rings</a>
+    {%- endif -%}
     <p class="quiet" data-sale-live><strong>Black Friday:</strong> 20% off the setting with code LMNY20, through December 1. Loose diamonds are not included.</p>
     {%- render 'sale-window' -%}
     <nav aria-label="{{ 'ring_flow.title' | t | escape }}">
