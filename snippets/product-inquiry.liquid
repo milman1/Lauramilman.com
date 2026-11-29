@@ -30,7 +30,7 @@
   endif
 -%}
 
-<div class="pdp-inquire" id="PdpInquire">
+<div class="pdp-inquire"{% unless compact %} id="PdpInquire"{% endunless %}>
   {%- unless compact -%}<p class="pdp-inquire__label">Questions about this piece?</p>{%- endunless -%}
   <div class="pdp-inquire__actions">
     <a

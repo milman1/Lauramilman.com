@@ -1,0 +1,43 @@
+{% doc %}
+  Render supplier measurements as individual facts, keeping unlabeled notes intact.
+  @param {string} notes - The product's measurement text.
+  @param {string} existing_rows - Specification rows already rendered for the product.
+{% enddoc %}
+{%- liquid
+  assign known_labels = 'length,width,height,diameter,depth,thickness,approximate total weight,weight,ring size' | split: ','
+  assign entries = notes | split: ';'
+  assign seen = existing_rows | downcase
+  assign remainder = ''
+  for raw_entry in entries
+    assign entry = raw_entry | strip
+    if entry == blank
+      continue
+    endif
+    assign prefix = entry | split: ':' | first
+    assign key = prefix | strip | downcase
+    assign prefix = prefix | append: ':'
+    assign value = entry | remove_first: prefix | strip
+    if entry contains ':' and known_labels contains key and value != blank
+      capture row
+        echo '<div class="product-spec"><span class="product-spec__label">'
+        echo key | capitalize
+        echo '</span><span class="product-spec__value">'
+        echo value | escape
+        echo '</span></div>'
+      endcapture
+      assign signature = row | downcase
+      unless seen contains signature
+        echo row
+        assign seen = seen | append: signature
+      endunless
+    else
+      if remainder != blank
+        assign remainder = remainder | append: '; '
+      endif
+      assign remainder = remainder | append: entry
+    endif
+  endfor
+-%}
+{%- if remainder != blank -%}
+  <div class="product-spec"><span class="product-spec__label">Measurements</span><span class="product-spec__value">{{ remainder | escape }}</span></div>
+{%- endif -%}
