@@ -189,6 +189,7 @@
   # (2026-11-27: "Carat Weight 2.00" with 1.53 ct selected), so it is left out.
   assign option_names = product.options | join: '|' | downcase
   assign spec_rows = ''
+  assign measurement_notes = ''
   for def in spec_defs
     assign def_parts = def | split: ':'
     if def_parts[0] == 'carat_weight' and option_names contains 'carat'
@@ -232,6 +233,10 @@
     if def_parts[0] == 'diamond_shape' and v == 'Cushion' and product.title contains 'Elongated Cushion'
       assign v = 'Cushion, elongated cushion'
     endif
+    if compact_purchase_layout and def_parts[0] == 'measurements'
+      assign measurement_notes = v
+      continue
+    endif
     if v != blank
       if finished_ring_layout and def_parts[0] == 'carat_weight'
         unless v contains 'ct'
@@ -253,8 +258,16 @@
   if jewelry_specs != blank
     if jewelry_specs.replace
       assign spec_rows = ''
+      assign measurement_notes = ''
     endif
     for fact in jewelry_specs.rows
+      assign fact_key = fact.label | strip | downcase
+      if compact_purchase_layout and fact_key == 'measurements'
+        if measurement_notes == blank
+          assign measurement_notes = fact.value
+        endif
+        continue
+      endif
       capture label_markup
         echo 'product-spec__label">'
         echo fact.label
@@ -271,6 +284,12 @@
         endcapture
       endunless
     endfor
+  endif
+  if measurement_notes != blank
+    capture measurement_rows
+      render 'product-measurement-rows', notes: measurement_notes, existing_rows: spec_rows
+    endcapture
+    assign spec_rows = spec_rows | append: measurement_rows | strip
   endif
 
 -%}
@@ -629,9 +648,11 @@
         <section class="pdp-client-help" aria-labelledby="PdpClientHelp-{{ section.id }}">
           <h2 id="PdpClientHelp-{{ section.id }}">Meet Laura</h2>
           <p>{% if finished_ring_layout %}See the ring in Midtown or meet by video.{% else %}See this piece in Midtown or meet by video.{% endif %}</p>
-          {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title -%}
-          {{ private_viewing_link }}
-          {% render 'product-inquiry', product: product, compact: true %}
+          <div class="pdp-client-actions" id="PdpInquire">
+            {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title -%}
+            {{ private_viewing_link }}
+            {% render 'product-inquiry', product: product, compact: true %}
+          </div>
         </section>
       {%- else -%}
         {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title -%}
@@ -688,12 +709,16 @@
       <!-- 9. Description (collapsible) -->
       {%- if product.description != blank -%}
         <div class="pdp-desc{% if description_has_video %} is-pending-video-hoist{% endif %}" data-pdp-description>
-          <div class="accordion-item" data-open>
-            <button type="button" class="accordion-trigger" aria-expanded="true">
-              Description
-              <span class="accordion-icon" aria-hidden="true">+</span>
-            </button>
-            <div class="accordion-body">
+          {%- if compact_purchase_layout -%}
+            <h2 class="pdp-specs__title">Description</h2>
+          {%- else -%}
+            <div class="accordion-item" data-open>
+              <button type="button" class="accordion-trigger" aria-expanded="true">
+                Description
+                <span class="accordion-icon" aria-hidden="true">+</span>
+              </button>
+              <div class="accordion-body">
+          {%- endif -%}
               <div
                 class="accordion-content rte"
                 id="PdpDescription"
@@ -727,8 +752,10 @@
                 })();
               </script>
               {%- endif -%}
+          {%- unless compact_purchase_layout -%}
+              </div>
             </div>
-          </div>
+          {%- endunless -%}
         </div>
       {%- endif -%}
 
@@ -1153,36 +1180,48 @@
     margin: 0 0 0.25rem;
     font: 500 1.75rem/1.15 var(--font-heading, Georgia, serif);
   }
-  .pdp-client-help > p { margin-bottom: 0.2rem; }
-  .pdp-client-help .product-appointment-links { margin: 0; gap: 0 1.25rem; }
-  .pdp-client-help .product-appointment-links a,
-  .pdp-client-help .pdp-private-viewing .btn,
-  .pdp-client-help .pdp-inquire__actions a,
-  .pdp-client-help .pdp-inquire__actions button {
-    min-height: 44px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--wine, #49172b);
-    font-size: 0.85rem;
-    font-weight: 500;
-    letter-spacing: 0;
-    text-transform: none;
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-  .pdp-client-help .product-appointment-links a::after { content: '→' / ''; margin-inline-start: 0.35rem; }
-  .pdp-client-help .pdp-private-viewing,
-  .pdp-client-help .pdp-inquire { border: 0; margin: 0; padding: 0; }
-  .product-info--compact-purchase .product-specs {
+  .pdp-client-help > p { margin-bottom: 0.85rem; }
+  .pdp-client-actions {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.95rem 1.2rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.75rem), 1fr));
+    gap: 0.55rem;
+  }
+  .pdp-client-actions :is(.product-appointment-links, .pdp-private-viewing, .pdp-inquire, .pdp-inquire__actions) { display: contents; }
+  .pdp-client-actions :is(.product-appointment-links a, .pdp-private-viewing .btn, .pdp-inquire__actions > *) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    padding: 0.6rem 0.8rem;
+    border: 1px solid #ad8949;
+    border-radius: 4px;
+    background: var(--cream, #faf6f0);
+    color: var(--text-dark, #2c1810);
+    font: 400 1.15rem/1.25 var(--font-heading, Georgia, serif);
+    text-align: center;
+    letter-spacing: normal;
+    text-transform: none;
+    text-decoration: none;
+  }
+  .pdp-client-actions .product-appointment-links a:first-child { color: #fff9ef; background: #481729; border-color: #481729; }
+  .pdp-client-actions :is(a, button):hover { box-shadow: inset 0 0 0 1px currentColor; }
+  .pdp-client-actions :is(a, button):focus-visible { outline: 2px solid #805f30; outline-offset: 2px; }
+  .pdp-client-actions .pdp-offer { grid-column: 1 / -1; }
+  @media (max-width: 749px) {
+    .pdp-client-actions { grid-template-columns: 1fr; }
+  }
+  .product-info--compact-purchase .product-specs { display: block; border: 0; }
+  .product-info--compact-purchase .product-spec {
+    display: grid;
+    grid-template-columns: minmax(6rem, 2fr) minmax(0, 3fr);
+    align-items: baseline;
+    gap: 1rem;
+    padding: 0.45rem 0;
     border: 0;
-    border-radius: 0;
     background: transparent;
   }
-  .product-info--compact-purchase .product-spec { border: 0; background: transparent; padding: 0; }
+  .product-info--compact-purchase .product-spec__label { font-size: 0.85rem; letter-spacing: normal; text-transform: none; }
+  .product-info--compact-purchase .product-spec__value { overflow-wrap: anywhere; }
   .product-info--compact-purchase .pdp-specs { border-top: 1px solid var(--rule-light, #DDD5C5); padding-top: 1.4rem; }
 </style>
 
