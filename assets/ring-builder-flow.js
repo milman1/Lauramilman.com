@@ -280,7 +280,9 @@
       const dock = root.querySelector('[data-flow-dock]');
       const next = state.screen === 'review' ? reviewAction('dock-add') : both() ? button('review_ring', 'review') : button('choose_' + (state.setting ? 'diamond' : state.diamond ? 'setting' : state.kind), 'catalog', 'primary');
       const selections = ['setting', 'diamond'].map(k => `<span class="dock-selection" title="${esc(state[k]?.title || t('empty_selection'))}">${esc(t(k))}: ${esc(state[k]?.title || t('empty_selection'))}</span>`).join('');
-      dock.innerHTML = `<div><span class="eyebrow">${esc(t(hasBands() ? 'order_subtotal' : both() ? 'subtotal' : 'selected_total'))}</span>${selections}<span class="total">${money(subtotal())}</span></div><div class="dock-action">${next}</div>`;
+      const quote = state.screen === 'catalog' && state.kind === 'setting' && state.diamond && emptySettingQuote;
+      const dockAction = quote ? `<a class="primary" href="${esc(quote)}">Request a setting quote</a>` : next;
+      dock.innerHTML = `<div><span class="eyebrow">${esc(t(hasBands() ? 'order_subtotal' : both() ? 'subtotal' : 'selected_total'))}</span>${selections}<span class="total">${money(subtotal())}</span></div><div class="dock-action">${dockAction}</div>`;
       const purchase = main.querySelector('[data-review-purchase]');
       if (purchase) purchase.innerHTML = `<div class="row"><span>${esc(t(hasBands() ? 'order_subtotal' : 'subtotal'))}</span><strong class="total">${money(subtotal())}</strong></div>${reviewAction('review-add')}<p class="quiet">${esc(t('production_note'))} <a class="link" href="${esc(consultationLink())}">${esc(t('compare_with_laura'))}</a></p>`;
       if (state.busy) lockControls();
@@ -1928,10 +1930,26 @@
     ];
 
     const designsPerPage = 12;
+    function diamondCarats(diamond) {
+      return Number(diamond?.spec?.carat || diamond?.carat || /^\s*(\d+(?:\.\d+)?)\s*ct\b/i.exec(diamond?.title || '')?.[1]);
+    }
+    function designsForDiamond(diamond) {
+      const bucket = Math.round(diamondCarats(diamond));
+      return supplierDesigns.filter(design => design.shape === diamond.shape && Math.round(design.center) === bucket);
+    }
+    function customSettingQuote(diamond) {
+      const url = new URL(cfg.appointment, window.location.origin);
+      const style = state.filters.style.replace(/-/g, ' ');
+      const metal = state.filters.metal ? metalName(state.filters.metal) : '';
+      url.searchParams.set('interest', 'ring');
+      url.searchParams.set('quote_design', ['Custom setting', style, metal].filter(Boolean).join(' · '));
+      url.searchParams.set('quote_diamond', [diamond.title || stoneTitle(diamond), diamond.handle].filter(Boolean).join(' · '));
+      return url.href;
+    }
     function supplierDesignCards(diamond) {
-      const weight = Number(diamond?.spec?.carat || diamond?.carat || /^\s*(\d+(?:\.\d+)?)\s*ct\b/i.exec(diamond?.title || '')?.[1]);
-      const bucket = Math.round(weight);
-      const matches = supplierDesigns.filter(design => (diamond ? design.shape === diamond.shape && Math.round(design.center) === bucket : (!state.filters.shape || design.shape === state.filters.shape)) && (!state.filters.design || design.reference === state.filters.design) && (!state.filters.style || design.style === state.filters.style) && (!state.filters.metal || metalOf(design.metal) === state.filters.metal));
+      const bucket = Math.round(diamondCarats(diamond));
+      const designs = diamond ? designsForDiamond(diamond) : supplierDesigns.filter(design => !state.filters.shape || design.shape === state.filters.shape);
+      const matches = designs.filter(design => (!state.filters.design || design.reference === state.filters.design) && (!state.filters.style || design.style === state.filters.style) && (!state.filters.metal || metalOf(design.metal) === state.filters.metal));
       const label = "Made-to-order ring designs";
       state.totalPages = Math.max(1, Math.ceil(matches.length / designsPerPage));
       state.page = Math.max(1, Math.min(state.page, state.totalPages));
@@ -1961,10 +1979,21 @@
         return `<article class="product">${image(design.image, design.title)}<h3>${esc(design.title)}</h3><p class="quiet">${esc(design.metal)} · ${esc(note)}</p><div class="price">${Number.isFinite(design.price) ? `${esc(money(design.price, 'USD'))} estimated setting` : 'Setting priced by quote'}</div>${separateTotal}${watch}<a class="secondary" href="${esc(quote.href)}">${diamond || sourcingQuote ? "Request a quote" : "Choose a matching diamond"}</a>${finishedRing}</article>`;
       }).join('')}</div></section>`;
     }
+    let emptySettingQuote = '';
     function settingResults() {
       state.rows = [];
       main.querySelector('[data-count]').textContent = '';
-      main.querySelector('[data-results]').innerHTML = supplierDesignCards(state.diamond) || empty(true);
+      const diamond = state.diamond;
+      const cards = supplierDesignCards(diamond);
+      emptySettingQuote = !cards && diamond ? customSettingQuote(diamond) : '';
+      let results = cards || empty(true);
+      if (emptySettingQuote) {
+        const filtered = designsForDiamond(diamond).length > 0;
+        const weight = diamondCarats(diamond);
+        const description = [Number.isFinite(weight) && weight > 0 ? weight + ' ct' : '', diamond.shape].filter(Boolean).join(' ');
+        results = `<div class="empty"><h3>${filtered ? 'No settings match these filters' : 'Request a custom setting'}</h3><p class="quiet">${filtered ? 'Clear the style and metal filters to see designs for your selected diamond.' : `Ask Laura about a setting made for your ${esc(description)} diamond. Your diamond stays selected.`}</p><a class="secondary" href="${esc(emptySettingQuote)}">Request a setting quote</a>${filtered ? button('Clear setting filters', 'clear-setting-filters', 'link') : ''}</div>`;
+      }
+      main.querySelector('[data-results]').innerHTML = results;
       const pager = main.querySelector('[data-pager]');
       pager.innerHTML = state.totalPages > 1 ? `${button('previous', 'previous', 'secondary', state.page === 1 ? 'disabled' : '')} <span>${state.page} / ${state.totalPages}</span> ${button('next', 'next', 'secondary', state.page === state.totalPages ? 'disabled' : '')}` : '';
     }
@@ -2445,6 +2474,13 @@
       const el = event.target.closest('[data-action]');
       if (!el || el.disabled || state.busy) return;
       const action = el.dataset.action;
+      if (action === 'clear-setting-filters') {
+        Object.assign(state.filters, { design: '', style: '', metal: '' });
+        state.page = 1;
+        render();
+        main.querySelector('[data-filter="style"]')?.focus();
+        return;
+      }
       if (!action.startsWith('photo-') && !action.startsWith('video-')) notice('');
       if (action.startsWith('band-category-')) { state.bandCategory = action.slice(14); state.bandMetal = ''; state.bandStyle = ''; render(); return; }
       if (action === 'reopen-bands') { state.bandsCollapsed = false; render(); const target = main.querySelector('.band-slots button'); reveal(main.querySelector('.band-upsell')); target?.focus({ preventScroll: true }); return; }
@@ -2590,7 +2626,7 @@
             catalogShell();
             main.querySelector('[data-filter="' + el.dataset.filter + '"]')?.focus();
           }
-          settingResults(); persist();
+          settingResults(); summary(); persist();
         }
       } else if (el.hasAttribute('data-sort')) { state.filters.sort = el.value; state.page = 1; search(); persist(); }
       else if (el.hasAttribute('data-option')) { state.options[Number(el.dataset.option)] = el.value; state.group = ''; render(); }
