@@ -8,7 +8,17 @@
 {% endcomment %}
 
 {%- liquid
-  assign pc_tags = product.tags | join: '|||' | downcase
+  # data-tags is public page HTML. Internal tags (supplier and import
+  # markers, review flags) stay out of it: no supplier is ever named on a
+  # public page. The client filters only read style and metal words.
+  assign pc_tags = ''
+  for pc_tag in product.tags
+    assign pc_t = pc_tag | downcase
+    if pc_t contains 'alyce' or pc_t contains 'backvault' or pc_t contains 'back-vault' or pc_t contains 'belgium' or pc_t contains 'lgd' or pc_t contains 'namdar' or pc_t contains 'eric-originals' or pc_t contains 'royal-chain' or pc_t contains 'supplier' or pc_t contains 'source-product' or pc_t contains '-import' or pc_t contains '-feed' or pc_t contains '-review'
+      continue
+    endif
+    assign pc_tags = pc_tags | append: pc_t | append: '|||'
+  endfor
   assign pc_metal = product.metafields.custom.metal_type.value | default: '' | downcase
   if product.tags contains 'Diamond Rings'
     assign pc_metal = product.metafields.custom.metal.value | default: product.metafields.custom.metal_type.value | default: '' | downcase
