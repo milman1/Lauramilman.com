@@ -19,4 +19,4 @@ export function normalizeRow(r: Record<string, unknown>): { stone?: Stone; reaso
 export function normalizeFeed(rows: Record<string, unknown>[]): { stones: Stone[]; holds: Record<string, number> };
 export function payloadFor(s: Record<string, unknown>, existing?: unknown, status?: string, locationId?: string): any;
 export function snapshotHash(value: unknown): string;
-export function fetchInventory(key: string | undefined, fetcher?: typeof fetch): Promise<Record<string, unknown>[]>;
+export function fetchInventory(key: string | undefined, fetcher?: typeof fetch, type?: 'certified_color' | 'certified'): Promise<Record<string, unknown>[]>;

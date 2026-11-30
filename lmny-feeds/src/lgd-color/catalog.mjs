@@ -146,12 +146,13 @@ export function supplierFetchError(err) {
   error.safeToLog = true;
   return error;
 }
-export async function fetchInventory(key, fetcher = fetch) {
+/** type: 'certified_color' (colored sync) or 'certified' (white lab stones, main sync). */
+export async function fetchInventory(key, fetcher = fetch, type = 'certified_color') {
   if (!key) throw new Error('LGD_API_KEY is not set');
   const rows = []; let totalPages, totalResults;
   for (let page=1; page<=100; page++) {
     const u = new URL('https://api.lgdusallc.net/api/v1/inventory/diamond');
-    u.search = new URLSearchParams({type:'certified_color',page:String(page),key}).toString();
+    u.search = new URLSearchParams({type,page:String(page),key}).toString();
     let response;
     try { response = await fetcher(u, {headers:{Accept:'application/json'},signal:AbortSignal.timeout(60000),redirect:'error'}); }
     catch (err) { throw supplierFetchError(err); }

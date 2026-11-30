@@ -705,6 +705,11 @@ artifact. Needs `ANTHROPIC_API_KEY` alongside the usual Shopify secrets.
   *is* the dry-run report).
 - **workflow_dispatch** → `dry_run` input, default `true`; untick for live.
 - **schedule** (hourly at :17) → live when `LMNY_SYNC_LIVE=true`.
+- **LGD white lab stones** → add `lgd-lab` to `SYNC_FEEDS` (needs the
+  `LGD_API_KEY` secret). Same lab tiers; handle `lg-lu-`, SKU `LU-<stock>`,
+  admin-only supplier `LGD`; only Available rows. A stone both suppliers offer
+  (same IGI report) is listed once, from the cheaper one (`src/certDedup.ts`).
+  LGD stones are their own segment: a failed LGD fetch archives none of them.
 - **Supplier label** → every product the sync writes gets the admin-only
   `$app.supplier` field (`Belgium Dia`), pinned on the Admin product page and
   never on the storefront. Existing products are filled in 2,500 per run

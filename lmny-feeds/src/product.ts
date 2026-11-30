@@ -283,8 +283,8 @@ export function metafieldsFor(item: FeedItem, priced: Priced, hash: string, sync
     { namespace: ns, key: 'content_hash', type: 'single_line_text_field', value: hash },
     { namespace: ns, key: 'synced_at', type: 'date_time', value: syncedAt },
     { namespace: APP_NAMESPACE, key: 'cost_cents', type: 'number_integer', value: String(Math.round(item.costUsd * 100)) },
-    // Every item in this sync comes from the Belgium Dia feed.
-    { namespace: APP_NAMESPACE, key: SUPPLIER_KEY, type: 'single_line_text_field', value: BELGIUM_DIA_SUPPLIER },
+    // Belgium Dia unless the item says otherwise (LGD white lab stones).
+    { namespace: APP_NAMESPACE, key: SUPPLIER_KEY, type: 'single_line_text_field', value: (item.kind !== 'watch' && item.supplier) || BELGIUM_DIA_SUPPLIER },
   ];
   if (item.kind !== 'watch') {
     // Preserve Google attributes on normal productSet updates of the pilot.

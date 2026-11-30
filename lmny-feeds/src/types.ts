@@ -32,6 +32,8 @@ export interface StoneItem {
   rapPriceUsd?: number;
   imageUrls: string[];
   videoUrls: string[];
+  /** Admin-only $app.supplier value. Unset means Belgium Dia. */
+  supplier?: string;
 }
 
 export interface WatchItem {
