@@ -1068,25 +1068,57 @@
       }
     },
     "estate-edit": {
-      "type": "lmh-product-row",
+      "type": "lmh-split-tiles",
+      "blocks": {
+        "cartier": {
+          "type": "tile",
+          "settings": {
+            "title": "Cartier",
+            "collection": "cartier"
+          }
+        },
+        "van-cleef-arpels": {
+          "type": "tile",
+          "settings": {
+            "title": "Van Cleef & Arpels",
+            "collection": "van-cleef-arpels"
+          }
+        },
+        "tiffany": {
+          "type": "tile",
+          "settings": {
+            "title": "Tiffany & Co.",
+            "collection": "tiffany"
+          }
+        },
+        "david-webb": {
+          "type": "tile",
+          "settings": {
+            "title": "David Webb",
+            "collection": "david-webb"
+          }
+        },
+        "bvlgari": {
+          "type": "tile",
+          "settings": {
+            "title": "Bvlgari",
+            "collection": "bvlgari"
+          }
+        }
+      },
+      "block_order": [
+        "cartier",
+        "van-cleef-arpels",
+        "tiffany",
+        "david-webb",
+        "bvlgari"
+      ],
       "settings": {
-        "style": "cream",
-        "columns": "4",
-        "more_row": false,
-        "scroll_row": false,
-        "mobile_grid": true,
-        "jewelry_only": true,
-        "ratio": "1",
-        "eyebrow": "VINTAGE & PRE-OWNED JEWELRY",
-        "title": "A past.",
-        "title_emphasis": "A new chapter.",
-        "text": "Discover pre-owned jewelry from Cartier, Van Cleef & Arpels, Tiffany & Co., David Webb and more.",
-        "button_1_text": "Shop all vintage & pre-owned",
-        "button_1_url": "/collections/estate-jewelry",
-        "collection": "estate-jewelry",
-        "collection_limit": 12,
-        "mobile_button_text": "Shop all vintage & pre-owned",
-        "mobile_button_url": "/collections/estate-jewelry"
+        "title": "Vintage & pre-owned jewelry",
+        "style": "warm",
+        "layout": "designer-grid",
+        "footer_text": "Shop all vintage & pre-owned",
+        "footer_url": "/collections/estate-jewelry"
       }
     }
   },

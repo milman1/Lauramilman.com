@@ -1,19 +1,32 @@
 {%- comment -%}
-  "Rings, your way.": a heading over up to three photo tiles, each with a
-  serif title and a link beneath. Colors come from the brand palette
-  (warm white by default; navy or espresso optional). Stacks on phones.
+  Homepage photo tiles with optional collection links and imagery.
+  The designer grid fits five tiles across on larger screens.
 {%- endcomment -%}
 {{ 'lmny-home.css' | asset_url | stylesheet_tag }}
 
-<section class="lmh lmh-split lmh-split--{{ section.settings.style | default: 'warm' }}" aria-labelledby="LmhSplit-{{ section.id }}">
+{%- assign tile_sizes = '(max-width: 749px) 100vw, 33vw' -%}
+{%- if section.settings.layout == 'designer-grid' -%}
+  {%- assign tile_sizes = '(max-width: 749px) 50vw, (max-width: 1199px) 33vw, 20vw' -%}
+{%- endif -%}
+
+<section class="lmh lmh-split lmh-split--{{ section.settings.style | default: 'warm' }}{% if section.settings.layout == 'designer-grid' %} lmh-split--designers{% endif %}" aria-labelledby="LmhSplit-{{ section.id }}">
   <h2 class="lmh-h2 lmh-split__title" id="LmhSplit-{{ section.id }}">{{ section.settings.title | escape }}</h2>
   <div class="lmh-split__grid">
     {%- for block in section.blocks -%}
-      <a class="lmh-split__tile" href="{{ block.settings.url | default: '#' }}" {{ block.shopify_attributes }}>
+      {%- liquid
+        assign tile_collection = block.settings.collection
+        assign tile_url = block.settings.url | default: tile_collection.url | default: '#'
+        assign tile_title = block.settings.title | default: tile_collection.title
+        assign tile_image = block.settings.image
+        if tile_image == blank and block.settings.image_asset == blank
+          assign tile_image = tile_collection.image | default: tile_collection.featured_image
+        endif
+      -%}
+      <a class="lmh-split__tile" href="{{ tile_url }}" {{ block.shopify_attributes }}>
         <span class="lmh-split__media"{% if block.settings.position != blank %} style="--pos: {{ block.settings.position }}"{% endif %}>
-          {%- render 'lmh-img', img: block.settings.image, asset: block.settings.image_asset, alt: block.settings.image_alt, sizes: '(max-width: 749px) 100vw, 33vw' -%}
+          {%- render 'lmh-img', img: tile_image, asset: block.settings.image_asset, alt: block.settings.image_alt, sizes: tile_sizes -%}
         </span>
-        {%- if block.settings.title != blank -%}<span class="lmh-split__label">{{ block.settings.title | escape }}</span>{%- endif -%}
+        {%- if tile_title != blank -%}<span class="lmh-split__label">{{ tile_title | escape }}</span>{%- endif -%}
         {%- if block.settings.link_text != blank -%}<span class="lmh-split__link">{{ block.settings.link_text | escape }} {% render 'lmh-arrow' %}</span>{%- endif -%}
       </a>
     {%- endfor -%}
@@ -30,6 +43,7 @@
   "settings": [
     { "type": "text", "id": "title", "label": "Heading", "default": "Rings, your way." },
     { "type": "select", "id": "style", "label": "Color", "default": "warm", "options": [ { "value": "warm", "label": "Warm white (matches the page)" }, { "value": "navy", "label": "Navy" }, { "value": "espresso", "label": "Espresso" } ] },
+    { "type": "select", "id": "layout", "label": "Tile layout", "default": "standard", "options": [ { "value": "standard", "label": "Standard" }, { "value": "designer-grid", "label": "Designer grid" } ] },
     { "type": "text", "id": "footer_text", "label": "Link under the tiles" },
     { "type": "url", "id": "footer_url", "label": "Link under the tiles, URL" }
   ],
@@ -41,6 +55,7 @@
         { "type": "text", "id": "title", "label": "Title under the photo" },
         { "type": "text", "id": "link_text", "label": "Link text" },
         { "type": "url", "id": "url", "label": "Link" },
+        { "type": "collection", "id": "collection", "label": "Collection for default link and image" },
         { "type": "image_picker", "id": "image", "label": "Image" },
         { "type": "text", "id": "image_asset", "label": "Theme asset image" },
         { "type": "text", "id": "image_alt", "label": "Image alt text" },
@@ -48,7 +63,7 @@
       ]
     }
   ],
-  "max_blocks": 3,
+  "max_blocks": 5,
   "presets": [{ "name": "LM split tiles" }]
 }
 {% endschema %}
