@@ -586,7 +586,13 @@
         </div>
       {%- endif -%}
 
-      {%- if product.tags contains 'backvault-feed' and is_watch != 'true' -%}
+      {%- liquid
+        assign is_estate_feed = false
+        if product.tags contains 'estate-feed' or product.tags contains 'backvault-feed'
+          assign is_estate_feed = true
+        endif
+      -%}
+      {%- if is_estate_feed and is_watch != 'true' -%}
         <div class="pdp-estate-clarity">
           {%- if product.metafields.custom.box == blank or product.metafields.custom.papers == blank -%}
             <p>

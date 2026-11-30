@@ -7,7 +7,7 @@
 {%- endcomment -%}
 {%- liquid
   assign er = false
-  unless product.tags contains 'backvault-feed'
+  unless product.tags contains 'backvault-feed' or product.tags contains 'estate-feed'
     for c in product.collections
       if c.handle == 'engagement-rings' or c.handle == 'lab-grown-engagement-rings'
         assign er = true

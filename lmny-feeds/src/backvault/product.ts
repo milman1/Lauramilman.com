@@ -9,8 +9,16 @@ import { buildJewelryListing, conditionMetafield } from './listing.js';
 import type { BackVaultItem } from './types.js';
 import { videoMetafields, type VideoRecord } from './video.js';
 
-/** Tag every synced product carries — scopes catalog reads/diff/archive to this feed only. */
-export const FEED_TAG = 'backvault-feed';
+/**
+ * Tag every synced product carries — scopes catalog reads/diff/archive to this
+ * feed only. Neutral on purpose: tags are public (/products/<handle>.js).
+ * LEGACY_FEED_TAG named the supplier; it is still read until the rename job
+ * (scripts/supplier-privacy-migrate.ts) has moved every product over.
+ */
+export const FEED_TAG = 'estate-feed';
+export const LEGACY_FEED_TAG = 'backvault-feed';
+/** Admin-only supplier label ($app.supplier, read-only on the Admin product page). */
+export const BACKVAULT_SUPPLIER = 'The Back Vault';
 export const CUSTOM_NAMESPACE = 'custom';
 export const METAFIELD_NAMESPACE = 'backvault_feed';
 
@@ -154,6 +162,13 @@ export interface ExistingProduct {
   imageCount: number;
   /** The remembered supplier video lookup, carried through so productSet does not delete it. */
   video?: VideoRecord;
+  /**
+   * The product still has LEGACY_FEED_TAG. productSet replaces the whole tag
+   * list, so it is kept until the rename job removes it: smart collections
+   * switch from the old tag to the new one in between, and a product must
+   * never be on neither.
+   */
+  hasLegacyTag?: boolean;
 }
 
 /**
@@ -192,7 +207,8 @@ export function buildProductSetInput(
   const hasImages = item.imageUrls.length > 0;
   // A piece without photos is written DRAFT and must never reach a
   // marketplace: drop the ebay tag along with adding media-missing.
-  const finalTags = hasImages ? tags : [...tags.filter((t) => t !== 'ebay'), 'media-missing'].sort();
+  const baseTags = hasImages ? tags : [...tags.filter((t) => t !== 'ebay'), 'media-missing'];
+  const finalTags = [...new Set(existing?.hasLegacyTag ? [...baseTags, LEGACY_FEED_TAG] : baseTags)].sort();
 
   const input: Record<string, unknown> = {
     handle,
@@ -203,7 +219,13 @@ export function buildProductSetInput(
     category: taxonomyGidForProductType(listing.productType),
     status: hasImages ? 'ACTIVE' : 'DRAFT',
     tags: finalTags,
-    metafields: [...metafieldsFor(item, hash, syncedAt), ...videoMetafields(existing?.video)],
+    // productSet deletes omitted metafields, so the admin-only supplier label
+    // is written on every rewrite. It is app-owned: never on the storefront.
+    metafields: [
+      ...metafieldsFor(item, hash, syncedAt),
+      ...videoMetafields(existing?.video),
+      { namespace: '$app', key: 'supplier', type: 'single_line_text_field', value: BACKVAULT_SUPPLIER },
+    ],
     seo: { title: listing.seoTitle, description: listing.seoDescription },
     productOptions: [{ name: 'Title', values: [{ name: 'Default Title' }] }],
     variants: [

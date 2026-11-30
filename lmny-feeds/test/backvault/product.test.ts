@@ -31,7 +31,8 @@ describe('handleFor', () => {
 describe('tagsFor', () => {
   it('always includes the feed tag and vendor', () => {
     const tags = tagsFor(item());
-    expect(tags).toContain('backvault-feed');
+    expect(tags).toContain('estate-feed');
+    expect(tags).not.toContain('backvault-feed');
     expect(tags).toContain('ebay');
     expect(tags).toContain('Cartier');
     expect(tags).toContain('antique-estate');
@@ -213,5 +214,17 @@ describe('the remembered competitor comparison', () => {
     expect(contentHashFor(monday)).toBe(contentHashFor(friday));
     // The price itself IS in the hash, so a new comparison does reprice.
     expect(contentHashFor(item({ competitorPriceUsd: 70000 }))).not.toBe(contentHashFor(monday));
+  });
+});
+
+describe('supplier privacy rename', () => {
+  it('keeps the legacy tag only on products that still carry it, and labels the supplier admin-only', () => {
+    const fresh = buildProductSetInput(item(), '2026-11-30T00:00:00Z');
+    expect(fresh.tags as string[]).toContain('estate-feed');
+    expect(fresh.tags as string[]).not.toContain('backvault-feed');
+    const kept = buildProductSetInput(item(), '2026-11-30T00:00:00Z', { id: 'gid://shopify/Product/1', imageCount: 9, hasLegacyTag: true });
+    expect(kept.tags as string[]).toEqual(expect.arrayContaining(['estate-feed', 'backvault-feed']));
+    const supplier = (fresh.metafields as Array<{ namespace: string; key: string; value: string }>).find((m) => m.namespace === '$app' && m.key === 'supplier');
+    expect(supplier?.value).toBe('The Back Vault');
   });
 });

@@ -82,6 +82,7 @@ function round2(n: number): number {
 /** Products of ours that belong to this vendor: its import tag, or a legacy SKU. */
 export function belongsToVendor(p: OurProduct, vendor: VendorCatalogConfig): boolean {
   if (p.tags.includes(vendor.importTag)) return true;
+  if ((vendor.legacyImportTags ?? []).some((t) => p.tags.includes(t))) return true;
   const legacy = new Set(vendor.legacySkus ?? []);
   return legacy.size > 0 && p.variants.some((v) => v.sku !== null && legacy.has(v.sku));
 }
@@ -130,10 +131,13 @@ export function planVendor(
       continue;
     }
 
+    const prefixes = [vendor.skuPrefix, ...(vendor.legacySkuPrefixes ?? [])].filter((x): x is string => !!x);
+    const prefixOf = (sku: string) => prefixes.find((x) => sku.startsWith(x));
     const resolveVariant = (v: OurVariant) => {
       const sku = v.sku?.trim() ?? '';
-      if (vendor.skuPrefix && sku.startsWith(vendor.skuPrefix)) {
-        return variantById.get(sku.slice(vendor.skuPrefix.length)) ?? null;
+      const prefix = prefixOf(sku);
+      if (prefix) {
+        return variantById.get(sku.slice(prefix.length)) ?? null;
       }
       return sku ? variantBySku.get(sku) ?? null : null;
     };
@@ -141,7 +145,7 @@ export function planVendor(
     // Two vendor variants share this SKU: never guess, and never draft on it.
     const ambiguous = p.variants.some((v) => {
       const sku = v.sku?.trim() ?? '';
-      return !(vendor.skuPrefix && sku.startsWith(vendor.skuPrefix)) && variantBySku.get(sku) === null;
+      return !prefixOf(sku) && variantBySku.get(sku) === null;
     });
     if (ambiguous) {
       plan.skipped.push({ handle: p.handle, reason: 'SKU appears on more than one vendor variant' });

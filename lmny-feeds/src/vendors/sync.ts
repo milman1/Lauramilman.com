@@ -62,7 +62,9 @@ async function resolveToken(): Promise<{ domain: string; token: string }> {
 }
 
 function searchFor(vendor: VendorCatalogConfig): string {
-  return [`tag:${vendor.importTag}`, ...(vendor.legacySkus ?? []).map((s) => `sku:${s}`)].join(' OR ');
+  return [vendor.importTag, ...(vendor.legacyImportTags ?? [])].map((t) => `tag:${t}`)
+    .concat((vendor.legacySkus ?? []).map((s) => `sku:${s}`))
+    .join(' OR ');
 }
 
 async function readOurProducts(client: ShopifyClient, query: string): Promise<OurProduct[]> {

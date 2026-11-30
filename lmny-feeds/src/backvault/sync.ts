@@ -502,7 +502,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
         item,
         syncedAt,
         existingEntry
-          ? { id: existingEntry.id, imageCount: existingEntry.imageCount, video: existingEntry.video }
+          ? { id: existingEntry.id, imageCount: existingEntry.imageCount, video: existingEntry.video, hasLegacyTag: existingEntry.hasLegacyTag }
           : undefined,
         locationId ?? undefined,
       );

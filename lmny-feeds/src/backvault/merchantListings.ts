@@ -118,7 +118,7 @@ export async function fetchMerchantListings(client: ShopifyClient): Promise<Merc
       products: { pageInfo: { hasNextPage: boolean; endCursor: string | null }; nodes: MerchantListing[] };
     } = await client.gql(
       `query MerchantListings($after: String) {
-        products(first: 100, after: $after, query: "tag:'Pre-Owned' AND -tag:'backvault-feed'") {
+        products(first: 100, after: $after, query: "tag:'Pre-Owned' AND -tag:'backvault-feed' AND -tag:'estate-feed'") {
           pageInfo { hasNextPage endCursor }
           nodes { id handle status }
         }

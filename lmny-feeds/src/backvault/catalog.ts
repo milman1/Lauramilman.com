@@ -1,6 +1,6 @@
 import { channelsFor, publicationMatchesChannel } from '../../config/channels.js';
 import type { ShopifyClient } from '../shopify.js';
-import { FEED_TAG, METAFIELD_NAMESPACE } from './product.js';
+import { FEED_TAG, LEGACY_FEED_TAG, METAFIELD_NAMESPACE } from './product.js';
 import type { VideoRecord } from './video.js';
 
 /** The five channels every estate piece belongs on (config/channels.ts). */
@@ -44,6 +44,8 @@ export interface BackVaultCatalogEntry {
   handle: string;
   status: string;
   contentHash: string | null;
+  /** Still carries LEGACY_FEED_TAG (before the supplier-privacy rename finished). */
+  hasLegacyTag?: boolean;
   imageCount: number;
   /**
    * True when the product is published to every channel in
@@ -98,6 +100,7 @@ export async function fetchBackVaultCatalog(
           id: string;
           handle: string;
           status: string;
+          tags?: string[];
           contentHash: { value: string } | null;
           competitorPrice: { value: string } | null;
           competitorPriceAt: { value: string } | null;
@@ -122,6 +125,7 @@ export async function fetchBackVaultCatalog(
             id
             handle
             status
+            tags
             contentHash: metafield(namespace: "${METAFIELD_NAMESPACE}", key: "content_hash") { value }
             competitorPrice: metafield(namespace: "${METAFIELD_NAMESPACE}", key: "competitor_price") { value }
             competitorPriceAt: metafield(namespace: "${METAFIELD_NAMESPACE}", key: "competitor_price_at") { value }
@@ -134,7 +138,7 @@ export async function fetchBackVaultCatalog(
           }
         }
       }`,
-      { cursor, q: `tag:'${FEED_TAG}'` },
+      { cursor, q: `tag:'${FEED_TAG}' OR tag:'${LEGACY_FEED_TAG}'` },
     );
     for (const node of data.products.nodes) {
       const imageCount = node.media.edges.filter(
@@ -158,6 +162,7 @@ export async function fetchBackVaultCatalog(
         handle: node.handle,
         status: node.status,
         contentHash: node.contentHash?.value ?? null,
+        hasLegacyTag: (node.tags ?? []).includes(LEGACY_FEED_TAG),
         imageCount,
         published,
         missingChannels,

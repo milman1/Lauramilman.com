@@ -272,9 +272,9 @@ async function main() {
   const dupeRows: string[] = [];
   for (const g of dupes) {
     for (const p of g.products) {
-      const isBv = p.handle.startsWith('bv-') || (p.tags ?? []).includes('backvault-feed');
+      const isBv = p.handle.startsWith('bv-') || (p.tags ?? []).includes('backvault-feed') || (p.tags ?? []).includes('estate-feed');
       const groupHasBv = g.products.some(
-        (x) => x.handle.startsWith('bv-') || (x.tags ?? []).includes('backvault-feed'),
+        (x) => x.handle.startsWith('bv-') || (x.tags ?? []).includes('backvault-feed') || (x.tags ?? []).includes('estate-feed'),
       );
       const keep = isBv ? 'skip-on-ebay (backvault copy)' : groupHasBv ? 'keep' : 'review — same SKU, no bv- pair';
       dupeRows.push(
