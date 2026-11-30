@@ -119,8 +119,8 @@ const MONTHS: Record<string, string> = {
   DEC: 'December',
 };
 
-/** Watch SEO closer. The theme's watch policy is exchanges only, not refunds. */
-const WATCH_SEO_CLOSER = 'Exchanges only within 7 days of delivery.';
+/** Watch SEO closer. Watches are final sale. */
+const WATCH_SEO_CLOSER = 'Final sale.';
 
 /** "2014" -> "2014". "FEB-2016" / "SEPT-2021" -> "February 2016" / "September 2021". */
 function normalizeYear(year: string | null | undefined): string | null {

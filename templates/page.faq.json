@@ -37,7 +37,7 @@
           "type": "qa",
           "settings": {
             "question": "What is your return policy?",
-            "answer": "<p>Unworn jewelry in original condition may be returned or exchanged within 14 days of delivery, and loose diamonds may be returned within 30 days of delivery when unset and returned with their certificate. Eligible finished engagement rings from our Finished Engagement Rings collection also have a 30-day return window. The extended ring window excludes pre-owned and vintage pieces, watches, and high jewelry. Watches and timepieces are exchanges only — no refunds — within 7 days of delivery, with box, papers, and tags. Bespoke commissions and specially sourced stones are final sale.</p>"
+            "answer": "<p>Eligible unworn stones and jewelry in original condition and packaging may be returned or exchanged within 30 days of delivery. Vintage, high jewelry, and watches are final sale and may not be returned. Engraved pieces are final sale.</p>"
           }
         },
         "qa-sizing": {

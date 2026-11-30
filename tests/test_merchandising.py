@@ -404,10 +404,10 @@ def test_product_schema_carries_offers_shipping_returns_and_specs() -> None:
     assert "for variant in product.variants" in snippet
     assert '"shippingDetails"' in snippet
     assert "MerchantReturnFiniteReturnWindow" in snippet
-    assert "MerchantReturnNotPermitted" in snippet  # watches: exchange only
+    assert "MerchantReturnNotPermitted" in snippet  # watches, vintage, high jewelry
+    assert "product-is-high-jewelry" in snippet
+    assert '"merchantReturnDays": 30' in snippet
     assert '"additionalProperty"' in snippet
-    # Loose diamonds can be final sale, so they get no return policy.
-    assert "schema_is_loose == false" in snippet
 
 
 def test_organization_schema_names_the_founder_and_address() -> None:
@@ -558,7 +558,7 @@ def test_wedding_subcategories_have_pages_and_seo_limits() -> None:
     descriptions = [
         line.split("%}", 1)[1].strip()
         for line in nav.splitlines()
-        if "Free insured shipping and 14-day returns." in line and "%}" in line
+        if "Free insured shipping and 30-day returns." in line and "%}" in line
     ]
     assert titles, "expected wedding SEO titles"
     assert descriptions, "expected wedding SEO descriptions"

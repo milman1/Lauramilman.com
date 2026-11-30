@@ -27,7 +27,7 @@
           "type": "trust_item",
           "settings": {
             "icon": "returns",
-            "label": "14-Day Returns"
+            "label": "30-Day Returns"
           }
         }
       },
@@ -127,8 +127,8 @@
         "watch-3": {
           "type": "watch_point",
           "settings": {
-            "title": "Exchanges on Watches",
-            "text": "Watches can be exchanged rather than returned for a refund. Every order ships free and fully insured."
+            "title": "Watches Are Final Sale",
+            "text": "Watches and timepieces are final sale and may not be returned or exchanged. Every order ships free and fully insured."
           }
         }
       },

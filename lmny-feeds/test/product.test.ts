@@ -110,7 +110,7 @@ describe('SEO formulas', () => {
       'Rolex Submariner 126610LN Pre-Owned 41mm Watch',
     );
     expect(seoDescriptionFor(watch())).toContain(
-      'Exchanges only within 7 days of delivery.',
+      'Final sale.',
     );
     expect(seoDescriptionFor(watch())).not.toMatch(/return/i);
   });
@@ -497,7 +497,7 @@ describe('updates target the existing product by id', () => {
     expect(String(input.descriptionHtml)).not.toContain('<strong>');
     expect(input.seo).toEqual({
       title: 'Rolex Submariner 126610LN Pre-Owned 41mm Watch',
-      description: expect.stringContaining('Exchanges only within 7 days of delivery.'),
+      description: expect.stringContaining('Final sale.'),
     });
   });
 

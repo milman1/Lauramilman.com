@@ -35,7 +35,7 @@
         "trust-2": {
           "type": "item",
           "settings": {
-            "text": "14-Day Returns"
+            "text": "30-Day Returns"
           }
         },
         "trust-3": {
@@ -53,7 +53,7 @@
         "trust-5": {
           "type": "item",
           "settings": {
-            "text": "Watches: Exchanges Only"
+            "text": "Watches: Final Sale"
           }
         }
       },
@@ -256,7 +256,7 @@
         "eyebrow": "Pre-Owned Timepieces",
         "title": "Watches, Authenticated",
         "description": "Rolex, Cartier, Jacob & Co., and other houses — sourced and examined in New York. Pre-owned timepieces, with the same standard we hold for jewelry.",
-        "trust_line": "Authenticated in New York · Watches: Exchanges Only",
+        "trust_line": "Authenticated in New York · Watches: Final Sale",
         "cta_text": "Shop All Timepieces",
         "cta_url": "/collections/time-pieces"
       }
@@ -397,7 +397,7 @@
         "primary_cta_url": "/pages/private-clients",
         "secondary_cta_text": "Email Us",
         "secondary_cta_url": "/pages/contact",
-        "trust_line": "14-day returns · Watches: exchanges only"
+        "trust_line": "30-day returns · Watches: final sale"
       }
     }
   },

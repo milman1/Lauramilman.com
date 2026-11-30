@@ -12,7 +12,10 @@ type Offer = {
   hasMerchantReturnPolicy?: { returnPolicyCategory: string; merchantReturnDays?: number };
 };
 
-async function offerFor(type: string): Promise<Offer> {
+async function offerFor(
+  type: string,
+  extra: { tags?: string[]; collections?: Array<{ handle: string }> } = {},
+): Promise<Offer> {
   const liquid = new Liquid({ root: fileURLToPath(new URL('../../snippets/', import.meta.url)), extname: '.liquid' });
   liquid.registerFilter('json', (value) => JSON.stringify(value ?? null));
   const variant = { sku: 'TEST-1', url: '/products/sample?variant=1', price: 150000, available: true };
@@ -21,7 +24,16 @@ async function offerFor(type: string): Promise<Offer> {
     canonical_url: 'https://example.com/products/sample',
     shop: { url: 'https://example.com', name: 'LMNY', currency: 'USD' },
     current_variant: variant,
-    product: { title: 'Sample', description: 'Test', images: [], type, tags: [], collections: [], variants: [variant], metafields: {} },
+    product: {
+      title: 'Sample',
+      description: 'Test',
+      images: [],
+      type,
+      tags: extra.tags ?? [],
+      collections: extra.collections ?? [],
+      variants: [variant],
+      metafields: {},
+    },
   });
   const block = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
   return JSON.parse(block?.[1] ?? '').offers[0];
@@ -36,10 +48,22 @@ describe('loose diamond structured data matches the pages and refund policy', ()
     expect([t.handlingTime.minValue, t.handlingTime.maxValue, t.transitTime.minValue, t.transitTime.maxValue]).toEqual([0, 0, 1, 2]);
   });
 
-  it('gives jewelry the same returns but no delivery promise', async () => {
+  it('gives eligible jewelry 30-day returns and no delivery promise', async () => {
     const offer = await offerFor('Rings');
-    expect(offer.hasMerchantReturnPolicy?.merchantReturnDays).toBe(14);
+    expect(offer.hasMerchantReturnPolicy?.returnPolicyCategory).toBe('https://schema.org/MerchantReturnFiniteReturnWindow');
+    expect(offer.hasMerchantReturnPolicy?.merchantReturnDays).toBe(30);
     expect(offer.shippingDetails.deliveryTime).toBeUndefined();
+  });
+
+  it.each<[string, { tags?: string[]; collections?: Array<{ handle: string }> }]>([
+    ['Watch', {}],
+    ['Rings', { tags: ['Vintage'] }],
+    ['Rings', { tags: ['high-jewelry'] }],
+    ['Rings', { collections: [{ handle: 'high-jewelry' }] }],
+  ])('marks %s excluded pieces not returnable', async (type, extra) => {
+    const offer = await offerFor(type, extra);
+    expect(offer.hasMerchantReturnPolicy?.returnPolicyCategory).toBe('https://schema.org/MerchantReturnNotPermitted');
+    expect(offer.hasMerchantReturnPolicy?.merchantReturnDays).toBeUndefined();
   });
 
   it('agrees with the copy shoppers read', () => {
