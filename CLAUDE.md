@@ -1,6 +1,10 @@
 # Laura Milman New York
 
-Read `ORCHESTRATION.md` first (how work is chosen and finished), then
+For social media work, read the
+[social media guidelines](docs/marketing/social-media-guidelines.md)
+before starting. Then follow the repository reading order below.
+
+Read `ORCHESTRATION.md` (how work is chosen and finished), then
 `AGENTS.md` (store facts: safety rules, pricing, system map). Process
 conflicts: `ORCHESTRATION.md` wins. Safety and pricing conflicts:
 `AGENTS.md` wins. Keep both vendor-neutral when editing.

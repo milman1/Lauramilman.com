@@ -1,5 +1,9 @@
 # Orchestration
 
+For social media work, read the
+[LMNY social media guidelines](docs/marketing/social-media-guidelines.md)
+first, then use this file and `AGENTS.md` for execution and store facts.
+
 This file governs how AI-assisted work is chosen and finished for Laura
 Milman New York. Copy it into other repos (including Lazrbeam) as the
 shared operating doc. Project-specific facts stay in that repo’s
@@ -14,7 +18,7 @@ If this file and `AGENTS.md` disagree on **how work is done**, this file
 wins. If they disagree on **store safety, pricing, or catalog facts**,
 `AGENTS.md` wins.
 
-Read this file first, then `AGENTS.md`.
+For other work, read this file first, then `AGENTS.md`.
 
 ---
 

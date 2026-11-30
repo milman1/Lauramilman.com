@@ -1,6 +1,11 @@
 # LMNY Facts Playbook
 
-Read `ORCHESTRATION.md` first. That file is how work is chosen and
+For any social media work, every agent must read the
+[social media guidelines](docs/marketing/social-media-guidelines.md)
+first, before planning, briefing, drafting, designing, scheduling,
+publishing, or replying. This applies to delegated work as well.
+
+For other work, read `ORCHESTRATION.md` first. That file is how work is chosen and
 finished. This file is the store encyclopedia: system map, rules that
 are never broken, pricing by source, environment facts, and existing
 pipelines.
