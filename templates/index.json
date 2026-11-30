@@ -416,6 +416,58 @@
         "link_url": "/pages/about"
       }
     },
+    "finished-engagement-rings": {
+      "type": "lmh-catalog-carousel",
+      "blocks": {
+        "ring-round": {
+          "type": "product",
+          "settings": {
+            "product": "round-lab-grown-diamond-hidden-halo-ring-1-56-ct-14k-white-gold-rg8897",
+            "title": "Round Hidden Halo",
+            "subtitle": "1.56 ct · 14K white gold"
+          }
+        },
+        "ring-oval": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-hidden-halo-ring-2-12-ct-14k-yellow-gold-rg9067",
+            "title": "Oval Hidden Halo",
+            "subtitle": "2.12 ct · 14K yellow gold"
+          }
+        },
+        "ring-emerald": {
+          "type": "product",
+          "settings": {
+            "product": "emerald-lab-grown-diamond-solitaire-ring-2-57-ct-14k-white-gold-rg8885",
+            "title": "Emerald Solitaire",
+            "subtitle": "2.57 ct · 14K white gold"
+          }
+        },
+        "ring-radiant": {
+          "type": "product",
+          "settings": {
+            "product": "radiant-lab-grown-diamond-solitaire-ring-3-53-ct-14k-white-gold-rg8530",
+            "title": "Radiant Solitaire",
+            "subtitle": "3.53 ct · 14K white gold"
+          }
+        }
+      },
+      "block_order": [
+        "ring-round",
+        "ring-oval",
+        "ring-emerald",
+        "ring-radiant"
+      ],
+      "settings": {
+        "eyebrow": "",
+        "title": "Finished engagement rings",
+        "title_emphasis": "",
+        "text": "Lab-grown center diamond included.",
+        "featured_layout": true,
+        "link_text": "View all rings",
+        "link_url": "/collections/finished-engagement-rings"
+      }
+    },
     "reviews": {
       "type": "lmh-reviews",
       "settings": {
@@ -1044,6 +1096,7 @@
     "trust-strip",
     "ring-builder",
     "meet-laura",
+    "finished-engagement-rings",
     "gold",
     "reviews",
     "rings-your-way",

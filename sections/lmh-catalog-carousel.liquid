@@ -6,7 +6,13 @@
 {%- endcomment -%}
 {{ 'lmny-home.css' | asset_url | stylesheet_tag }}
 
-<section class="lmh lmh-shelf lmh-carousel" aria-labelledby="LmhCarousel-{{ section.id }}" data-lmh-carousel>
+{%- assign featured_layout = section.settings.featured_layout -%}
+{%- assign card_sizes = '(max-width: 749px) 168px, 20vw' -%}
+{%- if featured_layout -%}
+  {%- assign card_sizes = '(max-width: 749px) 50vw, 33vw' -%}
+{%- endif -%}
+
+<section class="lmh lmh-shelf lmh-carousel{% if featured_layout %} lmh-carousel--featured{% endif %}" aria-labelledby="LmhCarousel-{{ section.id }}" data-lmh-carousel>
   <div class="lmh-shelf__head">
     <div>
       {%- if section.settings.eyebrow != blank -%}<p class="lmh-eyebrow">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
@@ -16,6 +22,9 @@
       </h2>
       {%- if section.settings.text != blank -%}<p class="lmh-lede">{{ section.settings.text | escape }}</p>{%- endif -%}
     </div>
+    {%- if featured_layout and section.settings.link_text != blank and section.settings.link_url != blank -%}
+      <a class="lmh-carousel__link" href="{{ section.settings.link_url }}">{{ section.settings.link_text | escape }}</a>
+    {%- endif -%}
     <div class="lmh-shelf__arrows">
       <button type="button" class="lmh-shelf__arrow" data-carousel-prev aria-label="Previous">&#8592;</button>
       <button type="button" class="lmh-shelf__arrow" data-carousel-next aria-label="Next">&#8594;</button>
@@ -29,7 +38,7 @@
         {%- assign mark = product.id | prepend: '|' | append: '|' -%}
         {%- unless seen contains mark -%}
           {%- assign seen = seen | append: product.id | append: '|' -%}
-          <li class="lmh-shelf__item">{%- render 'lmh-card', card_product: product, card_title: '', card_sub: '', sizes: '(max-width: 749px) 168px, 20vw' -%}</li>
+          <li class="lmh-shelf__item">{%- render 'lmh-card', card_product: product, card_title: '', card_sub: '', sizes: card_sizes -%}</li>
         {%- endunless -%}
       {%- endfor -%}
     {%- endif -%}
@@ -38,7 +47,7 @@
         {%- assign mark = product.id | prepend: '|' | append: '|' -%}
         {%- unless seen contains mark -%}
           {%- assign seen = seen | append: product.id | append: '|' -%}
-          <li class="lmh-shelf__item">{%- render 'lmh-card', card_product: product, card_title: '', card_sub: '', sizes: '(max-width: 749px) 168px, 20vw' -%}</li>
+          <li class="lmh-shelf__item">{%- render 'lmh-card', card_product: product, card_title: '', card_sub: '', sizes: card_sizes -%}</li>
         {%- endunless -%}
       {%- endfor -%}
     {%- endif -%}
@@ -47,11 +56,11 @@
         {%- assign mark = block.settings.product.id | prepend: '|' | append: '|' -%}
         {%- unless seen contains mark -%}
           {%- assign seen = seen | append: block.settings.product.id | append: '|' -%}
-          <li class="lmh-shelf__item" {{ block.shopify_attributes }}>{%- render 'lmh-card', card_product: block.settings.product, card_title: block.settings.title, card_sub: block.settings.subtitle, sizes: '(max-width: 749px) 168px, 20vw' -%}</li>
+          <li class="lmh-shelf__item" {{ block.shopify_attributes }}>{%- render 'lmh-card', card_product: block.settings.product, card_title: block.settings.title, card_sub: block.settings.subtitle, sizes: card_sizes -%}</li>
         {%- endunless -%}
       {%- endif -%}
     {%- endfor -%}
-    {%- if section.settings.link_text != blank and section.settings.link_url != blank -%}
+    {%- if featured_layout != true and section.settings.link_text != blank and section.settings.link_url != blank -%}
       <li class="lmh-shelf__item lmh-shelf__item--all"><a class="lmh-shelf__all" href="{{ section.settings.link_url }}">{{ section.settings.link_text | escape }} {% render 'lmh-arrow' %}</a></li>
     {%- endif -%}
   </ul>
@@ -63,11 +72,28 @@
     if (!root || !root.hasAttribute('data-lmh-carousel')) return;
     var track = root.querySelector('[data-lmh-track]');
     if (!track) return;
-    function move(dir) {
-      track.scrollBy({ left: dir * Math.max(track.clientWidth * 0.8, 200), behavior: 'smooth' });
-    }
     var prev = root.querySelector('[data-carousel-prev]');
     var next = root.querySelector('[data-carousel-next]');
+    var featured = root.classList.contains('lmh-carousel--featured');
+
+    function move(dir) {
+      var distance = Math.max(track.clientWidth * 0.8, 200);
+      if (featured && track.children.length > 1) {
+        distance = track.children[1].offsetLeft - track.children[0].offsetLeft;
+      }
+      var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      track.scrollBy({ left: dir * distance, behavior: reducedMotion ? 'instant' : 'smooth' });
+    }
+
+    if (featured && prev && next) {
+      function updateControls() {
+        prev.disabled = track.scrollLeft <= 1;
+        next.disabled = track.scrollWidth - track.clientWidth - track.scrollLeft <= 1;
+      }
+      track.addEventListener('scroll', updateControls, { passive: true });
+      new ResizeObserver(updateControls).observe(track);
+      updateControls();
+    }
     if (prev) prev.addEventListener('click', function () { move(-1); });
     if (next) next.addEventListener('click', function () { move(1); });
   })();
@@ -82,6 +108,7 @@
     { "type": "text", "id": "title", "label": "Heading", "default": "Chains and bands," },
     { "type": "text", "id": "title_emphasis", "label": "Heading, italic end", "default": "every one." },
     { "type": "textarea", "id": "text", "label": "Text" },
+    { "type": "checkbox", "id": "featured_layout", "label": "Show a featured row with the collection link above", "default": false },
     { "type": "collection", "id": "collection", "label": "Collection", "info": "Every product in this collection, in its own order. Shopify returns at most 50." },
     { "type": "collection", "id": "collection_2", "label": "Second collection", "info": "Added after the first. A product already shown is skipped." },
     { "type": "text", "id": "link_text", "label": "Last card text", "default": "Shop all" },
