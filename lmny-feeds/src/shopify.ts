@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { publicationMatchesChannel } from '../config/channels.js';
-import { APP_NAMESPACE, CUSTOM_NAMESPACE, FEED_TAG, MEDIA_MISSING_TAG, METAFIELD_NAMESPACE, OTHER_WATCH_BRAND_TAG, OTHER_WATCH_BRANDS_COLLECTION, PRODUCT_TYPES } from './product.js';
+import { APP_NAMESPACE, CUSTOM_NAMESPACE, SUPPLIER_KEY, FEED_TAG, MEDIA_MISSING_TAG, METAFIELD_NAMESPACE, OTHER_WATCH_BRAND_TAG, OTHER_WATCH_BRANDS_COLLECTION, PRODUCT_TYPES } from './product.js';
 import type { BrokenMedia, CatalogEntry } from './types.js';
 import {
   isUploadifyNamespace,
@@ -170,6 +170,7 @@ export function parseFeedCatalogRows(lines: unknown[]): CatalogEntry[] {
         uploadifyMetafields,
         uploadifyActive,
         uploadifyVendorSku: vendorSku || null,
+        supplier: (r.supplier as { value?: string } | null | undefined)?.value ?? null,
       });
       order.push(id);
       continue;
@@ -423,6 +424,8 @@ export class ShopifyClient {
       { namespace: METAFIELD_NAMESPACE, key: 'video_url', name: '360° video URL', type: 'url' },
       { namespace: METAFIELD_NAMESPACE, key: 'video_urls', name: '360° video URLs', type: 'list.url' },
       { namespace: APP_NAMESPACE, key: 'cost_cents', name: 'Cost (cents)', type: 'number_integer' },
+      // Admin-only (app-owned, storefront NONE); pinned so it sits on the product page.
+      { namespace: APP_NAMESPACE, key: SUPPLIER_KEY, name: 'Supplier', type: 'single_line_text_field', pin: true },
       { namespace: CUSTOM_NAMESPACE, key: 'diamond_shape', name: 'Diamond shape', type: 'single_line_text_field', storefront: 'PUBLIC_READ' },
       { namespace: CUSTOM_NAMESPACE, key: 'carat_weight', name: 'Carat weight', type: 'number_decimal', storefront: 'PUBLIC_READ' },
       { namespace: CUSTOM_NAMESPACE, key: 'color', name: 'Color', type: 'single_line_text_field', storefront: 'PUBLIC_READ' },
@@ -654,6 +657,7 @@ export class ShopifyClient {
             status
             tags
             metafield(namespace: "${METAFIELD_NAMESPACE}", key: "content_hash") { value }
+            supplier: metafield(namespace: "${APP_NAMESPACE}", key: "${SUPPLIER_KEY}") { value }
             uploadifyActive: metafield(namespace: "uploadify_product", key: "${UPLOADIFY_ACTIVE_KEY}") { id namespace key value }
             uploadifyVendorSku: metafield(namespace: "uploadify_product", key: "${UPLOADIFY_VENDOR_SKU_KEY}") { value }
             metafields { edges { node { id namespace key } } }

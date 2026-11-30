@@ -4,6 +4,8 @@ export interface ColoredProduct { id?: string; handle: string; tags: string[]; s
 export const FEED_TAG: string;
 export const PREFIX: string;
 export const BELGIUM_TAG: string;
+export const LGD_SUPPLIER: string;
+export const BELGIUM_SUPPLIER: string;
 export const BELGIUM_PREFIX: string;
 export const COLORS: Set<string>;
 export const INTENSITIES: Set<string>;

@@ -3,6 +3,8 @@
 This integration owns only products tagged `colored-stone-feed` with handles
 starting `lg-color-`. It never writes Belgium-feed products, jewelry, or watches.
 The supplier name and wholesale cost never appear in storefront copy or tags.
+The one place the supplier is named is the admin-only `$app.supplier` field
+(`LGD` or `Belgium Dia`), shown read-only on the Shopify Admin product page.
 
 Requirements: LGD certified-color endpoint; Available status; IGI report link
 with a recoverable report number; recognized loose-diamond shape, color and

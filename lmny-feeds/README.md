@@ -705,6 +705,10 @@ artifact. Needs `ANTHROPIC_API_KEY` alongside the usual Shopify secrets.
   *is* the dry-run report).
 - **workflow_dispatch** → `dry_run` input, default `true`; untick for live.
 - **schedule** (hourly at :17) → live when `LMNY_SYNC_LIVE=true`.
+- **Supplier label** → every product the sync writes gets the admin-only
+  `$app.supplier` field (`Belgium Dia`), pinned on the Admin product page and
+  never on the storefront. Existing products are filled in 2,500 per run
+  (`src/supplierBackfill.ts`) rather than rewritten.
 - **Cloudflare timer** → the feed-cache Worker's `17 * * * *` cron
   (`cloudflare-worker/sync-dispatch.js`) starts a `workflow_dispatch` with
   `scheduled=true`, which follows the same `LMNY_SYNC_LIVE` rule. GitHub's

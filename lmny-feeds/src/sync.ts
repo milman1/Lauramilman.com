@@ -10,6 +10,7 @@
  * upserted into public.stones (dual-write).
  */
 
+import { supplierBackfillWrites } from './supplierBackfill.js';
 import { assertSafeDiamondRemovals } from './feedSafety.js';
 import { reconcileArchiveRedirects } from './archiveRedirects.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
@@ -437,6 +438,12 @@ async function main() {
     notes.push(flags.dryRun ? `${jewelryMsg} (dry run — not written)` : jewelryMsg);
     console.log(jewelryMsg);
   }
+  if (flags.dryRun) {
+    const supplierPlan = supplierBackfillWrites(catalog, new Set());
+    if (supplierPlan.writes.length > 0) {
+      notes.push(`would set the admin-only supplier label on ${supplierPlan.writes.length} existing product(s) (dry run — not written); ${supplierPlan.remaining} more after that`);
+    }
+  }
 
   const desired = publishable.map((p) => ({
     handle: handleFor(p.item),
@@ -820,6 +827,13 @@ async function main() {
       const metafieldErrors = await shopify.setMetafields(uploadifyVendorSkuLive.writes);
       writeErrors.push(...metafieldErrors.map((e) => `uploadify vendor_sku: ${e}`));
       notes.push(`set uploadify vendor_sku on ${uploadifyVendorSkuLive.writes.length} watch(es)`);
+    }
+    const supplierLive = supplierBackfillWrites(catalog, productSetHandles);
+    if (supplierLive.writes.length > 0) {
+      console.log(`Setting the admin-only supplier label on ${supplierLive.writes.length} existing product(s)`);
+      const metafieldErrors = await shopify.setMetafields(supplierLive.writes);
+      writeErrors.push(...metafieldErrors.map((e) => `supplier label: ${e}`));
+      notes.push(`set the admin-only supplier label on ${supplierLive.writes.length} existing product(s); ${supplierLive.remaining} left for later runs`);
     }
     if (uploadifyVendorSkuLive.missingOwner > 0) {
       notes.push(

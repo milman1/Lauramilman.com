@@ -147,6 +147,19 @@ describe('Belgium Dia colored lab stones', () => {
     expect(p.variants[0].price).toBe('675.00');
   });
 
+  it('labels the supplier in an admin-only field, never in tags, title or copy', () => {
+    const supplierOf = (p: { metafields: Array<{ namespace: string; key: string; value: string }> }) =>
+      p.metafields.find((m) => m.namespace === '$app' && m.key === 'supplier')?.value;
+    const belgium = payloadFor(normalizeBelgiumRow(row()).stone!, undefined, 'DRAFT');
+    expect(supplierOf(belgium)).toBe('Belgium Dia');
+    const lgd = payloadFor(normalizeRow({ Stock_No: 'L1', Shape: 'OVAL', Color: 'BLUE', Fancy_Color_Intensity: 'Fancy', Clarity: 'VS1', Weight: '1', Buy_Price: '200', Buy_Price_Total: '200', Diamond_Type: 'Lab Grown', Lab: 'IGI', Availability: 'Available', ImageLink: 'https://e.com/a.jpg', Video_HTML: 'https://e.com/a.mp4', CertificateLink: 'https://e.com/LG99999999.pdf' }).stone!, undefined, 'DRAFT');
+    expect(supplierOf(lgd)).toBe('LGD');
+    for (const p of [belgium, lgd]) {
+      const visible = JSON.stringify([p.title, p.tags, p.descriptionHtml, p.seo, p.handle]);
+      expect(visible).not.toMatch(/belgium dia|\blgd\b/i);
+    }
+  });
+
   it('listing copy meets the SEO/GEO guide for loose diamonds', () => {
     const scrubbed = (v: string) => !/belgium|lgd|supplier|stunning|must-have|breathtaking|ethical|sustainable/i.test(v);
     for (const over of [{}, { Shape: 'CUSHION BRILLIANT', Color: 'YELLOW', Fancy_Color_Intensity: 'Fancy Intense', Clarity: 'VVS2', Weight: '12.34', Measurements: '12.01x10.55x7.30' }]) {

@@ -33,7 +33,7 @@ import { pathToFileURL } from 'node:url';
 import { LAB_GUARDS, coloredLabRetailFromCost } from '../../config/pricing.js';
 import { fetchBelgiumDiaFeed } from '../feeds/belgiumdia.js';
 import { certNumberFromUrl, collectUrls, normalizeUrl, pick, resolveStoneCost } from '../normalize.js';
-import { BELGIUM_PREFIX, BELGIUM_TAG, CLARITIES, COLORS, INTENSITIES, SHAPES, ownsBelgium, titleCase } from './catalog.mjs';
+import { BELGIUM_PREFIX, BELGIUM_SUPPLIER, BELGIUM_TAG, CLARITIES, COLORS, INTENSITIES, SHAPES, ownsBelgium, titleCase } from './catalog.mjs';
 import { SafeError, currentStage, main } from './sync.mjs';
 
 type Raw = Record<string, unknown>;
@@ -239,6 +239,7 @@ export function normalizeBelgiumRow(raw: Raw): { stone?: Record<string, unknown>
     table: number(raw, ['table_per', 'table_pct', 'table_percent', 'table']),
     depth: number(raw, ['depth_per', 'depth_pct', 'depth_percent', 'depth']),
     sourceTag: BELGIUM_TAG,
+    supplier: BELGIUM_SUPPLIER,
     retail,
   };
   return { stone };
