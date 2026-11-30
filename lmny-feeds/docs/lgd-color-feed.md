@@ -67,7 +67,7 @@ as `color_below_floor`; `src/lgd-color/belgium.ts` picks them up instead.
   `payloadFor`, `planFor` and `main` in `sync.mjs` price, write, media-check,
   verify and withdraw it. Price is `coloredLabRetailFromCost` on the cost
   `resolveStoneCost` gives the white lab sync, with the white lab $/ct floor.
-- Ownership: tags `colored-stone-feed` and `belgium-color-feed`, handle
+- Ownership: tags `colored-stone-feed` and `colored-stone-feed-b`, handle
   `lg-color-bd-<stock>`. `ownsLgd` and `ownsBelgium` keep each source's
   withdrawals to its own stones. The storefront treats both the same.
 - A stone whose IGI report is already listed (by LGD or any lab-grown product)

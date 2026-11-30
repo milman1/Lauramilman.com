@@ -11,7 +11,7 @@
  * - price: `coloredLabRetailFromCost` (the white loose lab-grown tiers) on
  *   the Belgium Dia cost the white lab sync already trusts (`resolveStoneCost`),
  *   with the same $/ct floor that catches a per-carat price read as a total;
- * - ownership: tag `belgium-color-feed` and handle prefix `lg-color-bd-`, so
+ * - ownership: tag `colored-stone-feed-b` and handle prefix `lg-color-bd-`, so
  *   this source only ever withdraws its own stones and LGD's run never
  *   withdraws these;
  * - duplicates: a stone whose IGI report is already listed (LGD or any other

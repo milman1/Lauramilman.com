@@ -8,7 +8,8 @@ export const PREFIX = 'lg-color-';
 // 2026-11-20). They share FEED_TAG, so the storefront treats them the same,
 // but carry their own tag and handle prefix so each source withdraws only
 // its own stones (src/lgd-color/belgium.ts).
-export const BELGIUM_TAG = 'belgium-color-feed';
+// Neutral on purpose: tags are public (/products/<handle>.js). Never name a supplier in a tag.
+export const BELGIUM_TAG = 'colored-stone-feed-b';
 export const BELGIUM_PREFIX = 'lg-color-bd-';
 // Admin-only supplier label ($app.supplier, merchant decision 2026-11-30):
 // read-only on the Shopify Admin product page, never on the storefront. It is
