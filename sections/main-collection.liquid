@@ -255,8 +255,14 @@
       </nav>
     {%- endif -%}
 
+    {%- liquid
+      assign show_shop_by_chips = true
+      if template.suffix == 'estate' and collection.handle != 'estate-jewelry' and collection.handle != 'vintage-jewelry'
+        assign show_shop_by_chips = false
+      endif
+    -%}
     <!-- Shop-by chips -->
-    {%- if jewelry_only == false and gold_page == false and hj_page == false and section.blocks.size > 0 -%}
+    {%- if show_shop_by_chips and jewelry_only == false and gold_page == false and hj_page == false and section.blocks.size > 0 -%}
       <nav class="lm-collection__chips" aria-label="Shop by">
         {%- if section.settings.chips_label != blank -%}
           <span class="lm-collection__chips-label">{{ section.settings.chips_label }}</span>
