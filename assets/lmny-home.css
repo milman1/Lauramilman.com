@@ -660,6 +660,30 @@
   .lmh-carousel .lmh-shelf__arrows { display: none; }
 }
 
+/* Featured ring cards beneath the founder section */
+.lmh-carousel--featured .lmh-shelf__head { gap: 16px; }
+.lmh-carousel--featured .lmh-carousel__link {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  color: var(--wine, #4A1428);
+  font-size: 14px;
+  text-underline-offset: 4px;
+}
+.lmh-carousel--featured .lmh-shelf__arrows { display: flex; }
+.lmh-carousel--featured .lmh-shelf__arrow {
+  border-color: var(--lmh-bronze);
+  border-radius: 4px;
+}
+.lmh-carousel--featured .lmh-shelf__arrow:disabled { opacity: 0.45; cursor: default; }
+.lmh-carousel--featured .lmh-shelf__item { flex-basis: calc((100% - 48px) / 3); }
+@media (max-width: 749px) {
+  .lmh-carousel--featured .lmh-shelf__head { flex-wrap: wrap; align-items: center; gap: 12px; }
+  .lmh-carousel--featured .lmh-shelf__head > div:first-child { flex-basis: 100%; }
+  .lmh-carousel--featured .lmh-carousel__link { margin-inline: 0 auto; }
+  .lmh-carousel--featured .lmh-shelf__track { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0; }
+  .lmh-carousel--featured .lmh-shelf__item { flex-basis: calc((100% - 12px) / 2); }
+}
+
 /* warm variants: espresso is kept for the banner and the footer */
 .lmh-wear--light { background: var(--lmh-cream); color: var(--lmh-ink); }
 .lmh-wear--light .lmh-h2 { color: var(--lmh-espresso); }
