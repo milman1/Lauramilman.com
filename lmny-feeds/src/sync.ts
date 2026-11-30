@@ -10,12 +10,15 @@
  * upserted into public.stones (dual-write).
  */
 
+import { supplierBackfillWrites } from './supplierBackfill.js';
 import { assertSafeDiamondRemovals } from './feedSafety.js';
 import { reconcileArchiveRedirects } from './archiveRedirects.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fetchBelgiumDiaFeed } from './feeds/belgiumdia.js';
+import { fetchLgdLabRows, isLgdHandle, lgdLabEnabled, normalizeLgdLab } from './feeds/lgd.js';
+import { dedupeByCert } from './certDedup.js';
 import { fetchAllowedWatchStocks, fetchTlvWatchStocks } from './feeds/watchPartners.js';
 import { FEED_FETCH_ORDER, parseEnabledFeeds } from './feeds-config.js';
 import { channelsFor } from '../config/channels.js';
@@ -259,6 +262,31 @@ async function main() {
     }
   }
 
+  // 1b. LGD white lab stones (src/feeds/lgd.ts). Their own segment: unless
+  //     this fetch succeeds, no lg-lu- product is archived.
+  let lgdOk = false;
+  if (lgdLabEnabled()) {
+    if (!process.env.LGD_API_KEY) {
+      notes.push('lgd-lab is in SYNC_FEEDS but LGD_API_KEY is not set: LGD stones skipped, existing ones protected');
+    } else {
+      try {
+        let rows = await fetchLgdLabRows();
+        if (flags.limit) rows = rows.slice(0, flags.limit);
+        const result = normalizeLgdLab(rows);
+        items.push(...result.items);
+        holds.push(...result.holds);
+        lgdOk = true;
+        const msg = `LGD white lab: ${rows.length} rows, ${result.items.length} past gates`;
+        console.log(msg);
+        notes.push(msg);
+      } catch (err) {
+        const msg = `LGD white lab feed failed (${err instanceof Error ? err.message : String(err)}): its listings are protected, not archived`;
+        console.error(msg);
+        notes.push(msg);
+      }
+    }
+  }
+
   // 2. Price. Watches: cost-tier markup (watchPricing.ts). No Hours mid.
   //    Aftermarket already held out at normalize. Missing cost → pricing
   //    review (no auto price write).
@@ -437,6 +465,22 @@ async function main() {
     notes.push(flags.dryRun ? `${jewelryMsg} (dry run — not written)` : jewelryMsg);
     console.log(jewelryMsg);
   }
+  if (flags.dryRun) {
+    const supplierPlan = supplierBackfillWrites(catalog, new Set());
+    if (supplierPlan.writes.length > 0) {
+      notes.push(`would set the admin-only supplier label on ${supplierPlan.writes.length} existing product(s) (dry run — not written); ${supplierPlan.remaining} more after that`);
+    }
+  }
+
+  // One listing per IGI report across Belgium Dia and LGD: the cheaper one.
+  const dedup = dedupeByCert(publishable, new Set(catalog.filter((c) => c.status === 'ACTIVE').map((c) => c.handle)));
+  if (dedup.holds.length > 0) {
+    publishable.splice(0, publishable.length, ...dedup.kept);
+    holds.push(...dedup.holds);
+    const msg = `${dedup.holds.length} stone(s) offered by both suppliers: listed once, from the cheaper one`;
+    console.log(msg);
+    notes.push(msg);
+  }
 
   const desired = publishable.map((p) => ({
     handle: handleFor(p.item),
@@ -452,6 +496,11 @@ async function main() {
     ...holds.filter((h) => h.stockRef !== '(unknown)').map((h) => handleForRef(h.kind, h.stockRef)),
   ]);
   const decisions: Decision[] = diffCatalog(desired, catalog, fetchedKinds, presentHandles);
+  if (!lgdOk) {
+    for (const d of decisions) {
+      if (d.action === 'archive' && isLgdHandle(d.handle)) Object.assign(d, { action: 'skip', reason: 'feed_unavailable' });
+    }
+  }
   // Per-row review holds must NOT archive or overwrite an existing watch.
   // Valid rows in the same feed continue normally.
   const pricingReviewHolds = holds.filter((h) => PRICING_REVIEW_HOLD_REASONS.has(h.reason));
@@ -820,6 +869,13 @@ async function main() {
       const metafieldErrors = await shopify.setMetafields(uploadifyVendorSkuLive.writes);
       writeErrors.push(...metafieldErrors.map((e) => `uploadify vendor_sku: ${e}`));
       notes.push(`set uploadify vendor_sku on ${uploadifyVendorSkuLive.writes.length} watch(es)`);
+    }
+    const supplierLive = supplierBackfillWrites(catalog, productSetHandles);
+    if (supplierLive.writes.length > 0) {
+      console.log(`Setting the admin-only supplier label on ${supplierLive.writes.length} existing product(s)`);
+      const metafieldErrors = await shopify.setMetafields(supplierLive.writes);
+      writeErrors.push(...metafieldErrors.map((e) => `supplier label: ${e}`));
+      notes.push(`set the admin-only supplier label on ${supplierLive.writes.length} existing product(s); ${supplierLive.remaining} left for later runs`);
     }
     if (uploadifyVendorSkuLive.missingOwner > 0) {
       notes.push(

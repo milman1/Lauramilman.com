@@ -1,7 +1,7 @@
 # Belgium Dia colored loose lab-grown diamonds, listed alongside LGD's
 # (merchant decision 2026-11-20). src/lgd-color/belgium.ts feeds the same
 # colored-stone pipeline as LGD (catalog.mjs, sync.mjs): same pricing tiers,
-# titles, tags and media checks. These stones carry `belgium-color-feed` and
+# titles, tags and media checks. These stones carry `colored-stone-feed-b` and
 # handles starting `lg-color-bd-`, so each source withdraws only its own.
 #
 # New stones are created as DRAFT. They go live only through the `activate`

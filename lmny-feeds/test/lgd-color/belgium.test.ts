@@ -24,6 +24,24 @@ describe('Belgium Dia colored lab stones', () => {
     expect(stone).toMatchObject({ cost: 300, retail: 675, handle: 'lg-color-bd-bx100', color: 'Pink', intensity: 'Fancy Intense', certificate: 'LG612345678', sourceTag: BELGIUM_TAG });
   });
 
+  it('names the scope check and value that refused each stone, without prices', () => {
+    const feed = normalizeBelgiumFeed([
+      row({ Stock_No: 'A1', Shape: 'OV' }),
+      row({ Stock_No: 'A2', Shape: 'OV' }),
+      row({ Stock_No: 'A3', Color: 'FY', Fancy_Color_Intensity: '' }),
+      row({ Stock_No: 'A4', Diamond_Type: 'Natural' }),
+      row({ Stock_No: 'A5' }),
+    ]);
+    expect(feed.holds.scope).toBe(4);
+    expect(feed.scopeMisses).toEqual({
+      shape: { OV: 2 },
+      color: { 'FY / (blank)': 1 },
+      diamond_type: { Natural: 1 },
+    });
+    expect(JSON.stringify(feed.scopeMisses)).not.toMatch(/150|300|675/);
+    expect(normalizeBelgiumFeed([row()]).scopeMisses).toBeUndefined();
+  });
+
   it('reads intensity from the Color value when the intensity field is blank', () => {
     expect(parseColor('FANCY VIVID GREEN', '')).toEqual({ color: 'GREEN', intensity: 'Fancy Vivid' });
     expect(parseColor('BLUE', 'FANCY')).toEqual({ color: 'BLUE', intensity: 'Fancy' });
@@ -127,6 +145,19 @@ describe('Belgium Dia colored lab stones', () => {
     expect(p.tags).toEqual(expect.arrayContaining([FEED_TAG, BELGIUM_TAG, 'Colored Lab-Grown Diamond', 'Pink', 'Fancy Intense']));
     expect(p.title).toBe('2.00ct Oval Lab-Grown Diamond — Fancy Intense Pink VS1, IGI Certified');
     expect(p.variants[0].price).toBe('675.00');
+  });
+
+  it('labels the supplier in an admin-only field, never in tags, title or copy', () => {
+    const supplierOf = (p: { metafields: Array<{ namespace: string; key: string; value: string }> }) =>
+      p.metafields.find((m) => m.namespace === '$app' && m.key === 'supplier')?.value;
+    const belgium = payloadFor(normalizeBelgiumRow(row()).stone!, undefined, 'DRAFT');
+    expect(supplierOf(belgium)).toBe('Belgium Dia');
+    const lgd = payloadFor(normalizeRow({ Stock_No: 'L1', Shape: 'OVAL', Color: 'BLUE', Fancy_Color_Intensity: 'Fancy', Clarity: 'VS1', Weight: '1', Buy_Price: '200', Buy_Price_Total: '200', Diamond_Type: 'Lab Grown', Lab: 'IGI', Availability: 'Available', ImageLink: 'https://e.com/a.jpg', Video_HTML: 'https://e.com/a.mp4', CertificateLink: 'https://e.com/LG99999999.pdf' }).stone!, undefined, 'DRAFT');
+    expect(supplierOf(lgd)).toBe('LGD');
+    for (const p of [belgium, lgd]) {
+      const visible = JSON.stringify([p.title, p.tags, p.descriptionHtml, p.seo, p.handle]);
+      expect(visible).not.toMatch(/belgium dia|\blgd\b/i);
+    }
   });
 
   it('listing copy meets the SEO/GEO guide for loose diamonds', () => {

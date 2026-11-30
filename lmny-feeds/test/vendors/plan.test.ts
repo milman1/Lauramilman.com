@@ -33,6 +33,21 @@ describe('vendor catalog sync plan', () => {
     expect(plan.drafts).toEqual([]);
   });
 
+  it('matches the same pieces after the neutral rename (tag vendor-a-import, SKU VA-)', () => {
+    const renamed = ours({
+      tags: ['vendor-a-import', 'source-product-101'],
+      variants: [
+        { id: 'gid://shopify/ProductVariant/11', sku: 'VA-9001', price: '3935.00' },
+        { id: 'gid://shopify/ProductVariant/12', sku: 'VA-9002', price: '3920.00' },
+      ],
+    });
+    const plan = planVendor(alyce, [ring], [renamed]);
+    expect(plan.matched).toBe(1);
+    expect(plan.priceUpdates).toEqual([expect.objectContaining({ variantId: 'gid://shopify/ProductVariant/11', to: 3140 })]);
+    expect(alyce.importTag).not.toMatch(/alyce/i);
+    expect(alyce.skuPrefix).not.toMatch(/alyce/i);
+  });
+
   it('drafts an active piece the vendor no longer lists or has sold out', () => {
     const gone = planVendor(alyce, [{ ...ring, id: 999 }], [ours({ tags: ['alyce-import', 'source-product-101'], variants: [{ id: 'v', sku: 'ALYCE-1', price: '10' }] })]);
     expect(gone.drafts).toEqual([expect.objectContaining({ reason: 'not_in_vendor_catalog' })]);

@@ -8,8 +8,15 @@ export const PREFIX = 'lg-color-';
 // 2026-11-20). They share FEED_TAG, so the storefront treats them the same,
 // but carry their own tag and handle prefix so each source withdraws only
 // its own stones (src/lgd-color/belgium.ts).
-export const BELGIUM_TAG = 'belgium-color-feed';
+// Neutral on purpose: tags are public (/products/<handle>.js). Never name a supplier in a tag.
+export const BELGIUM_TAG = 'colored-stone-feed-b';
 export const BELGIUM_PREFIX = 'lg-color-bd-';
+// Admin-only supplier label ($app.supplier, merchant decision 2026-11-30):
+// read-only on the Shopify Admin product page, never on the storefront. It is
+// part of each stone, so the snapshot hash changes and existing listings pick
+// it up on their next rewrite.
+export const LGD_SUPPLIER = 'LGD';
+export const BELGIUM_SUPPLIER = 'Belgium Dia';
 export function ownsLgd(p) { return p.tags.includes(FEED_TAG) && p.handle.startsWith(PREFIX) && !p.handle.startsWith(BELGIUM_PREFIX) && !p.tags.includes(BELGIUM_TAG); }
 export function ownsBelgium(p) { return p.tags.includes(FEED_TAG) && p.tags.includes(BELGIUM_TAG) && p.handle.startsWith(BELGIUM_PREFIX); }
 export const COLORS = new Set(['BLUE', 'BROWN', 'GREEN', 'ORANGE', 'PINK', 'YELLOW']);
@@ -60,7 +67,7 @@ export function normalizeRow(r) {
   const image = safeUrl(r.ImageLink, /\.(jpg|jpeg|png|webp)$/i);
   const video = safeUrl(r.Video_HTML, /\.(mp4|webm)$/i) || safeUrl(r.VideoLink, /\.(mp4|webm)$/i);
   if (!image || !video) return { reason: 'photo_or_video' };
-  const stone = { stock, handle: PREFIX + stock.toLowerCase(), shape, color: titleCase(color), intensity, clarity, carat, cost, certificate, certUrl: safeUrl(r.CertificateLink, /\.pdf$/i), image,
+  const stone = { stock, supplier: LGD_SUPPLIER, handle: PREFIX + stock.toLowerCase(), shape, color: titleCase(color), intensity, clarity, carat, cost, certificate, certUrl: safeUrl(r.CertificateLink, /\.pdf$/i), image,
     video, measurements: text(r.Measurements), polish: text(r.Polish), symmetry: text(r.Symmetry), fluorescence: text(r.Fluorescence_Intensity), table: number(r.TABLE_PER), depth: number(r.DEPTH_PER) };
   stone.retail = coloredLabRetailFromCost(cost);
   return { stone };
@@ -116,6 +123,7 @@ export function payloadFor(s, existing, status = 'DRAFT', locationId) {
     ['custom','color','single_line_text_field',color],['custom','clarity','single_line_text_field',s.clarity],['custom','carat_weight','number_decimal',String(s.carat)],
     ['lmny_feed','video_url','url',s.video],['lmny_feed','table_pct','number_decimal',s.table > 0 ? String(s.table) : ''],['lmny_feed','depth_pct','number_decimal',s.depth > 0 ? String(s.depth) : ''],
   ].filter(f => f[3]).map(([namespace,key,type,value]) => ({namespace,key,type,value}));
+  if (s.supplier) metafields.push({namespace:'$app',key:'supplier',type:'single_line_text_field',value:s.supplier});
   metafields.push({namespace:'colored_feed',key:'content_hash',type:'single_line_text_field',value:snapshotHash(s)});
   const input = { handle:s.handle, title, vendor:'Laura Milman New York', productType:'Lab-Grown Diamond', category:'gid://shopify/TaxonomyCategory/aa-6', templateSuffix:'diamond', status,
     descriptionHtml, tags:[FEED_TAG,...(s.sourceTag?[s.sourceTag]:[]),'Colored Lab-Grown Diamond',s.shape,s.color,s.intensity,s.clarity,'IGI'],
@@ -138,12 +146,13 @@ export function supplierFetchError(err) {
   error.safeToLog = true;
   return error;
 }
-export async function fetchInventory(key, fetcher = fetch) {
+/** type: 'certified_color' (colored sync) or 'certified' (white lab stones, main sync). */
+export async function fetchInventory(key, fetcher = fetch, type = 'certified_color') {
   if (!key) throw new Error('LGD_API_KEY is not set');
   const rows = []; let totalPages, totalResults;
   for (let page=1; page<=100; page++) {
-    const u = new URL('https://api.lgdusallc.com/api/v1/inventory/diamond');
-    u.search = new URLSearchParams({type:'certified_color',page:String(page),key}).toString();
+    const u = new URL('https://api.lgdusallc.net/api/v1/inventory/diamond');
+    u.search = new URLSearchParams({type,page:String(page),key}).toString();
     let response;
     try { response = await fetcher(u, {headers:{Accept:'application/json'},signal:AbortSignal.timeout(60000),redirect:'error'}); }
     catch (err) { throw supplierFetchError(err); }

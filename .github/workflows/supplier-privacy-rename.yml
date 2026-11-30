@@ -1,0 +1,71 @@
+# One-time supplier privacy rename (lmny-feeds/src/supplierPrivacy.ts).
+#
+# Moves products off tags and SKUs that name a supplier, because Shopify
+# publishes tags and SKUs to anyone (/products/<handle>.js):
+#   backvault-feed → estate-feed; alyce-import → vendor-a-import; ALYCE- → VA-
+# and records the supplier in the admin-only $app.supplier field. Smart
+# collections that select by the old tags are switched in the same run, in an
+# order that never leaves a product out of a collection.
+#
+# Run by hand only. Leave "apply" unticked first: that is a dry run that writes
+# nothing and lists every change in the run summary. Tick it to write.
+# Safe to re-run: products already moved over are skipped.
+name: Supplier privacy rename (one-time)
+
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Write the changes (leave unticked for a dry run)'
+        type: boolean
+        default: false
+
+concurrency:
+  # The estate and vendor syncs read these tags; never run beside them.
+  group: supplier-privacy-rename
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  rename:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: lmny-feeds
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: lmny-feeds/package-lock.json
+      - run: npm ci
+      - run: npx vitest run test/supplierPrivacy.test.ts test/vendors test/backvault
+      - name: Rename
+        env:
+          SHOPIFY_STORE_DOMAIN: ${{ secrets.SHOPIFY_STORE_DOMAIN }}
+          SHOPIFY_ADMIN_TOKEN: ${{ secrets.SHOPIFY_ADMIN_TOKEN }}
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+          APPLY: ${{ inputs.apply }}
+        run: |
+          if [ "$APPLY" = "true" ]; then
+            echo "Mode: APPLY"
+            npx tsx scripts/supplier-privacy-migrate.ts --apply
+          else
+            echo "Mode: dry run"
+            npx tsx scripts/supplier-privacy-migrate.ts
+          fi
+      - name: Publish run summary
+        if: always()
+        run: cat out/supplier-privacy-report.md >> "$GITHUB_STEP_SUMMARY" || echo "No report generated" >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload report artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: supplier-privacy-report-${{ github.run_id }}
+          path: lmny-feeds/out/supplier-privacy-report.*
+          if-no-files-found: ignore

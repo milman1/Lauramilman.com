@@ -32,6 +32,8 @@ export interface StoneItem {
   rapPriceUsd?: number;
   imageUrls: string[];
   videoUrls: string[];
+  /** Admin-only $app.supplier value. Unset means Belgium Dia. */
+  supplier?: string;
 }
 
 export interface WatchItem {
@@ -131,6 +133,8 @@ export interface CatalogEntry {
   uploadifyVendorSku?: string | null;
   /** First variant SKU from the catalog bulk file. */
   variantSku?: string | null;
+  /** Admin-only `$app.supplier`. Null when the product has none yet. */
+  supplier?: string | null;
 }
 
 export interface DesiredEntry {

@@ -7,7 +7,7 @@ export function emptySnapshotAction(source: ColoredSource, normalized: { stones?
 export interface ColoredSource {
   name: string;
   fetchRows: () => Promise<Record<string, unknown>[]>;
-  normalize: (rows: Record<string, unknown>[]) => { stones: Record<string, unknown>[]; holds: Record<string, number>; colored?: number; availability?: Record<string, number> };
+  normalize: (rows: Record<string, unknown>[]) => { stones: Record<string, unknown>[]; holds: Record<string, number>; colored?: number; availability?: Record<string, number>; scopeMisses?: Record<string, Record<string, number>> };
   owns: (p: ColoredProduct) => boolean;
   reportPath: string;
   /** `warn` exits cleanly when every colored row is a recognized unavailable status. */

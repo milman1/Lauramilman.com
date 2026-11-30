@@ -961,7 +961,7 @@ export const PRODUCT_SEGMENTS: Array<{ segment: string; query: string }> = [
   { segment: 'watch', query: `${LIVE_FILTER} AND (product_type:Watch OR product_type:Watches)` },
   {
     segment: 'estate',
-    query: `${LIVE_FILTER} AND (tag:backvault-feed OR tag:antique-estate OR tag:designer-jewelry)`,
+    query: `${LIVE_FILTER} AND (tag:estate-feed OR tag:backvault-feed OR tag:antique-estate OR tag:designer-jewelry)`,
   },
   { segment: 'lab-grown', query: `${LIVE_FILTER} AND tag:lab-grown` },
   {

@@ -28,6 +28,14 @@ export const METAFIELD_NAMESPACE = 'lmny_feed';
 /** App-reserved namespace: private to the sync app, invisible to theme/Storefront API. */
 export const APP_NAMESPACE = '$app';
 /**
+ * Admin-only supplier label ($app.supplier). App-owned, so it shows read-only
+ * on the product page in Shopify Admin and never reaches the theme or the
+ * Storefront API. Merchant decision 2026-11-30: every synced stone says which
+ * supplier it came from there, never in titles, tags, handles or copy.
+ */
+export const SUPPLIER_KEY = 'supplier';
+export const BELGIUM_DIA_SUPPLIER = 'Belgium Dia';
+/**
  * Merchant-owned namespace the storefront can read. These power the collection
  * filters (shape / carat / colour / clarity / cut) and are the same definitions
  * the estate catalogue already uses, so filtering is consistent store-wide.
@@ -275,6 +283,8 @@ export function metafieldsFor(item: FeedItem, priced: Priced, hash: string, sync
     { namespace: ns, key: 'content_hash', type: 'single_line_text_field', value: hash },
     { namespace: ns, key: 'synced_at', type: 'date_time', value: syncedAt },
     { namespace: APP_NAMESPACE, key: 'cost_cents', type: 'number_integer', value: String(Math.round(item.costUsd * 100)) },
+    // Belgium Dia unless the item says otherwise (LGD white lab stones).
+    { namespace: APP_NAMESPACE, key: SUPPLIER_KEY, type: 'single_line_text_field', value: (item.kind !== 'watch' && item.supplier) || BELGIUM_DIA_SUPPLIER },
   ];
   if (item.kind !== 'watch') {
     // Preserve Google attributes on normal productSet updates of the pilot.

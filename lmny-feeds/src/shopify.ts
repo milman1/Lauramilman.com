@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { publicationMatchesChannel } from '../config/channels.js';
-import { APP_NAMESPACE, CUSTOM_NAMESPACE, FEED_TAG, MEDIA_MISSING_TAG, METAFIELD_NAMESPACE, OTHER_WATCH_BRAND_TAG, OTHER_WATCH_BRANDS_COLLECTION, PRODUCT_TYPES } from './product.js';
+import { APP_NAMESPACE, CUSTOM_NAMESPACE, SUPPLIER_KEY, FEED_TAG, MEDIA_MISSING_TAG, METAFIELD_NAMESPACE, OTHER_WATCH_BRAND_TAG, OTHER_WATCH_BRANDS_COLLECTION, PRODUCT_TYPES } from './product.js';
 import type { BrokenMedia, CatalogEntry } from './types.js';
 import {
   isUploadifyNamespace,
@@ -170,6 +170,7 @@ export function parseFeedCatalogRows(lines: unknown[]): CatalogEntry[] {
         uploadifyMetafields,
         uploadifyActive,
         uploadifyVendorSku: vendorSku || null,
+        supplier: (r.supplier as { value?: string } | null | undefined)?.value ?? null,
       });
       order.push(id);
       continue;
@@ -396,6 +397,8 @@ export class ShopifyClient {
       name: string;
       type: string;
       storefront?: 'NONE' | 'PUBLIC_READ';
+      /** App-owned ($app) definitions only. Default: read-only in Admin. */
+      admin?: 'MERCHANT_READ' | 'MERCHANT_READ_WRITE';
       pin?: boolean;
     }> = [
       { namespace: METAFIELD_NAMESPACE, key: 'stock_ref', name: 'Stock ref', type: 'single_line_text_field' },
@@ -423,6 +426,9 @@ export class ShopifyClient {
       { namespace: METAFIELD_NAMESPACE, key: 'video_url', name: '360° video URL', type: 'url' },
       { namespace: METAFIELD_NAMESPACE, key: 'video_urls', name: '360° video URLs', type: 'list.url' },
       { namespace: APP_NAMESPACE, key: 'cost_cents', name: 'Cost (cents)', type: 'number_integer' },
+      // Admin-only (app-owned, storefront NONE); pinned so it sits on the product
+      // page, and editable there so the merchant can label pieces no sync knows.
+      { namespace: APP_NAMESPACE, key: SUPPLIER_KEY, name: 'Supplier', type: 'single_line_text_field', admin: 'MERCHANT_READ_WRITE', pin: true },
       { namespace: CUSTOM_NAMESPACE, key: 'diamond_shape', name: 'Diamond shape', type: 'single_line_text_field', storefront: 'PUBLIC_READ' },
       { namespace: CUSTOM_NAMESPACE, key: 'carat_weight', name: 'Carat weight', type: 'number_decimal', storefront: 'PUBLIC_READ' },
       { namespace: CUSTOM_NAMESPACE, key: 'color', name: 'Color', type: 'single_line_text_field', storefront: 'PUBLIC_READ' },
@@ -472,14 +478,14 @@ export class ShopifyClient {
         userErrors { code message }
       }
     }`;
-    for (const { storefront = 'NONE', ...def } of definitions) {
+    for (const { storefront = 'NONE', admin, ...def } of definitions) {
       const data = await this.gql<{
         metafieldDefinitionCreate: { userErrors: Array<{ code: string; message: string }> };
       }>(mutation, {
         definition: {
           ...def,
           ownerType: 'PRODUCT',
-          access: { storefront },
+          access: { storefront, ...(admin ? { admin } : {}) },
         },
       });
       const errors = data.metafieldDefinitionCreate.userErrors.filter((e) => e.code !== 'TAKEN');
@@ -654,6 +660,7 @@ export class ShopifyClient {
             status
             tags
             metafield(namespace: "${METAFIELD_NAMESPACE}", key: "content_hash") { value }
+            supplier: metafield(namespace: "${APP_NAMESPACE}", key: "${SUPPLIER_KEY}") { value }
             uploadifyActive: metafield(namespace: "uploadify_product", key: "${UPLOADIFY_ACTIVE_KEY}") { id namespace key value }
             uploadifyVendorSku: metafield(namespace: "uploadify_product", key: "${UPLOADIFY_VENDOR_SKU_KEY}") { value }
             metafields { edges { node { id namespace key } } }

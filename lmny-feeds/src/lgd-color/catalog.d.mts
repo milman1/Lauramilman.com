@@ -4,6 +4,8 @@ export interface ColoredProduct { id?: string; handle: string; tags: string[]; s
 export const FEED_TAG: string;
 export const PREFIX: string;
 export const BELGIUM_TAG: string;
+export const LGD_SUPPLIER: string;
+export const BELGIUM_SUPPLIER: string;
 export const BELGIUM_PREFIX: string;
 export const COLORS: Set<string>;
 export const INTENSITIES: Set<string>;
@@ -17,4 +19,4 @@ export function normalizeRow(r: Record<string, unknown>): { stone?: Stone; reaso
 export function normalizeFeed(rows: Record<string, unknown>[]): { stones: Stone[]; holds: Record<string, number> };
 export function payloadFor(s: Record<string, unknown>, existing?: unknown, status?: string, locationId?: string): any;
 export function snapshotHash(value: unknown): string;
-export function fetchInventory(key: string | undefined, fetcher?: typeof fetch): Promise<Record<string, unknown>[]>;
+export function fetchInventory(key: string | undefined, fetcher?: typeof fetch, type?: 'certified_color' | 'certified'): Promise<Record<string, unknown>[]>;

@@ -3,6 +3,8 @@
 This integration owns only products tagged `colored-stone-feed` with handles
 starting `lg-color-`. It never writes Belgium-feed products, jewelry, or watches.
 The supplier name and wholesale cost never appear in storefront copy or tags.
+The one place the supplier is named is the admin-only `$app.supplier` field
+(`LGD` or `Belgium Dia`), shown read-only on the Shopify Admin product page.
 
 Requirements: LGD certified-color endpoint; Available status; IGI report link
 with a recoverable report number; recognized loose-diamond shape, color and
@@ -27,12 +29,12 @@ quantity zero with CONTINUE, consistent with the existing loose-stone policy.
 ## Setup and operation
 
 - Store `LGD_API_KEY` as an Actions secret. Reuse existing Shopify credentials.
-  The feed host is `api.lgdusallc.com`. On 2026-11-22 that domain was on
-  registrar client hold (Porkbun, last changed 2026-11-16) and did not
-  resolve, so the hourly sync failed at supplier fetch before any Shopify
-  write. The key was present. Restoring the run needs the registrant to
-  remove that hold, or a replacement base URL from the supplier. A failed
-  fetch still writes nothing and withdraws nothing.
+  The feed host is `api.lgdusallc.net` (same API path). The old
+  host, `api.lgdusallc.com`, went on registrar client hold on 2026-11-16 and
+  stopped resolving, so every run from then failed at supplier fetch before
+  any Shopify write. The supplier's site moved to `lgdusallc.net`; its
+  inventory-connection page is https://lgdusallc.net/connect-inventory
+  (login required). A failed fetch still writes nothing and withdraws nothing.
 - Run the workflow in dry-run mode, then sample mode to create five drafts.
 - Verify five draft pages, ready photos, playable videos, grading reports,
   price, source isolation and no certificate collisions before expansion.
@@ -65,7 +67,7 @@ as `color_below_floor`; `src/lgd-color/belgium.ts` picks them up instead.
   `payloadFor`, `planFor` and `main` in `sync.mjs` price, write, media-check,
   verify and withdraw it. Price is `coloredLabRetailFromCost` on the cost
   `resolveStoneCost` gives the white lab sync, with the white lab $/ct floor.
-- Ownership: tags `colored-stone-feed` and `belgium-color-feed`, handle
+- Ownership: tags `colored-stone-feed` and `colored-stone-feed-b`, handle
   `lg-color-bd-<stock>`. `ownsLgd` and `ownsBelgium` keep each source's
   withdrawals to its own stones. The storefront treats both the same.
 - A stone whose IGI report is already listed (by LGD or any lab-grown product)

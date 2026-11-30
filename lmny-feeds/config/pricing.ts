@@ -380,10 +380,18 @@ export interface VendorCatalogConfig {
   readonly key: string;
   readonly name: string;
   readonly baseUrl: string;
-  /** Tag every product imported from this vendor carries. */
+  /**
+   * Tag every product imported from this vendor carries. Neutral on purpose:
+   * tags and SKUs are public (/products/<handle>.js), so neither may name the
+   * supplier. The supplier's name lives only in the admin-only $app.supplier.
+   */
   readonly importTag: string;
+  /** Earlier tags that named the supplier; still read until the rename job has run. */
+  readonly legacyImportTags?: readonly string[];
   /** Our variant SKU is `${skuPrefix}${vendor variant id}` when set. */
   readonly skuPrefix?: string;
+  /** Earlier SKU prefixes that named the supplier; still matched. */
+  readonly legacySkuPrefixes?: readonly string[];
   /** Untagged products imported before the tag existed, matched by SKU. */
   readonly legacySkus?: readonly string[];
   readonly priceFactor: number;
@@ -396,16 +404,26 @@ export const VENDOR_CATALOG_SYNC: {
   readonly minDraftBrake: number;
 } = {
   vendors: [
-    { key: 'alyce', name: 'Alyce Jewels', baseUrl: 'https://alycejewels.com', importTag: 'alyce-import', skuPrefix: 'ALYCE-', priceFactor: 1 },
+    {
+      key: 'alyce',
+      name: 'Alyce Jewels',
+      baseUrl: 'https://alycejewels.com',
+      importTag: 'vendor-a-import',
+      legacyImportTags: ['alyce-import'],
+      skuPrefix: 'VA-',
+      legacySkuPrefixes: ['ALYCE-'],
+      priceFactor: 1,
+    },
     {
       key: 'eric-originals',
       name: 'Eric Originals',
       baseUrl: 'https://ericoriginals.com',
-      importTag: 'eric-originals-import',
+      importTag: 'vendor-b-import',
+      legacyImportTags: ['eric-originals-import'],
       legacySkus: ['R8708', 'R8212', 'P3559', 'P2491', 'R8000'],
       priceFactor: 1,
     },
-    { key: 'namdar', name: 'Namdar Diamonds', baseUrl: 'https://www.namdardiamondsusa.com', importTag: 'namdar-import', priceFactor: 1 },
+    { key: 'namdar', name: 'Namdar Diamonds', baseUrl: 'https://www.namdardiamondsusa.com', importTag: 'vendor-c-import', legacyImportTags: ['namdar-import'], priceFactor: 1 },
   ],
   maxPriceChangeShare: 0.5,
   maxDraftShare: 0.2,

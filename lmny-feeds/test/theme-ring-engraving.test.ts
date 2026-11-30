@@ -30,7 +30,7 @@ describe('ring engraving on the product page', () => {
     const isRing = themeFile('snippets/is-engagement-ring.liquid');
     expect(snippet).toContain("{% render 'is-engagement-ring', product: product %}");
     expect(snippet).toContain("if enabled and is_watch != 'true' and is_er == 'true'");
-    expect(isRing).toContain("unless product.tags contains 'backvault-feed'");
+    expect(isRing).toContain("unless product.tags contains 'backvault-feed' or product.tags contains 'estate-feed'");
     expect(isRing).toContain("c.handle == 'engagement-rings' or c.handle == 'lab-grown-engagement-rings'");
     expect(isRing).toContain("product.tags contains 'Engagement Rings'");
   });
