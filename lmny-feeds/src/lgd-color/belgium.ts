@@ -177,17 +177,24 @@ export function parseColor(colorField: string, intensityField: string): { color:
   return { color, intensity };
 }
 
-export function normalizeBelgiumRow(raw: Raw): { stone?: Record<string, unknown>; reason?: string } {
+/** Which scope check refused a row, with the grading values it saw (no prices). */
+export type ScopeMiss = { check: 'diamond_type' | 'shape' | 'color'; value: string };
+
+export function normalizeBelgiumRow(raw: Raw): { stone?: Record<string, unknown>; reason?: string; scope?: ScopeMiss } {
   const stock = text(raw, ['stock_ref', 'stockref', 'stock_no', 'stock_number', 'stock', 'stone_id', 'sku', 'ref', 'id']);
   if (!/^[a-z0-9_-]+$/i.test(stock)) return { reason: 'stock' };
   const diamondType = text(raw, ['diamond_type']);
-  if (diamondType && !/lab/i.test(diamondType)) return { reason: 'scope' };
+  if (diamondType && !/lab/i.test(diamondType)) return { reason: 'scope', scope: { check: 'diamond_type', value: diamondType } };
   const availability = classifyAvailability(readAvailability(raw));
   if (availability === 'unavailable') return { reason: 'unavailable' };
   if (availability === 'unknown') return { reason: 'unknown_availability' };
-  const shape = (SHAPES as Map<string, string>).get(text(raw, ['shape', 'cut_shape', 'stone_shape']).toUpperCase());
-  const parsed = parseColor(text(raw, ['color', 'colour', 'color_grade']), text(raw, ['fancy_color_intensity', 'fancy_intensity', 'intensity']));
-  if (!shape || !parsed) return { reason: 'scope' };
+  const shapeField = text(raw, ['shape', 'cut_shape', 'stone_shape']);
+  const shape = (SHAPES as Map<string, string>).get(shapeField.toUpperCase());
+  const colorField = text(raw, ['color', 'colour', 'color_grade']);
+  const intensityField = text(raw, ['fancy_color_intensity', 'fancy_intensity', 'intensity']);
+  const parsed = parseColor(colorField, intensityField);
+  if (!shape) return { reason: 'scope', scope: { check: 'shape', value: shapeField || '(blank)' } };
+  if (!parsed) return { reason: 'scope', scope: { check: 'color', value: `${colorField || '(blank)'} / ${intensityField || '(blank)'}` } };
   if (text(raw, ['lab', 'cert_lab', 'certificate_lab', 'grading_lab']).toUpperCase() !== 'IGI') return { reason: 'lab_not_igi' };
   const clarity = text(raw, ['clarity', 'clarity_grade']).toUpperCase().replace(/\s+/g, '');
   const certUrl = normalizeUrl(text(raw, ['cert_url', 'certificate_url', 'report_url', 'cert_link', 'certificatelink']) || undefined);
@@ -243,12 +250,14 @@ export function normalizeBelgiumFeed(rows: Raw[]): {
   holds: Record<string, number>;
   colored: number;
   availability: Record<string, number>;
+  scopeMisses?: Record<string, Record<string, number>>;
 } {
   const stones: Record<string, unknown>[] = [];
   const holds: Record<string, number> = {};
   const availability: Record<string, number> = {};
   const stocks = new Set<string>();
   const certs = new Set<string>();
+  const misses: Record<string, Record<string, number>> = {};
   const coloredRows = rows.filter(isColoredRow);
   for (const raw of coloredRows) {
     const bucket = availabilityBucket(readAvailability(raw));
@@ -256,6 +265,10 @@ export function normalizeBelgiumFeed(rows: Raw[]): {
     const result = normalizeBelgiumRow(raw);
     if (!result.stone) {
       holds[result.reason!] = (holds[result.reason!] ?? 0) + 1;
+      if (result.scope) {
+        const byValue = (misses[result.scope.check] ??= {});
+        byValue[result.scope.value] = (byValue[result.scope.value] ?? 0) + 1;
+      }
       continue;
     }
     const { stock, certificate } = result.stone as { stock: string; certificate: string };
@@ -265,7 +278,16 @@ export function normalizeBelgiumFeed(rows: Raw[]): {
     certs.add(certificate);
     stones.push(result.stone);
   }
-  return { stones, holds, colored: coloredRows.length, availability };
+  return { stones, holds, colored: coloredRows.length, availability, ...(Object.keys(misses).length ? { scopeMisses: topValues(misses) } : {}) };
+}
+
+/** The 15 most common refused values per check, so a log line stays short. */
+function topValues(misses: Record<string, Record<string, number>>): Record<string, Record<string, number>> {
+  const out: Record<string, Record<string, number>> = {};
+  for (const [check, byValue] of Object.entries(misses)) {
+    out[check] = Object.fromEntries(Object.entries(byValue).sort((a, b) => b[1] - a[1]).slice(0, 15));
+  }
+  return out;
 }
 
 /**

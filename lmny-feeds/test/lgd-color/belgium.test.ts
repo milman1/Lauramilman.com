@@ -24,6 +24,24 @@ describe('Belgium Dia colored lab stones', () => {
     expect(stone).toMatchObject({ cost: 300, retail: 675, handle: 'lg-color-bd-bx100', color: 'Pink', intensity: 'Fancy Intense', certificate: 'LG612345678', sourceTag: BELGIUM_TAG });
   });
 
+  it('names the scope check and value that refused each stone, without prices', () => {
+    const feed = normalizeBelgiumFeed([
+      row({ Stock_No: 'A1', Shape: 'OV' }),
+      row({ Stock_No: 'A2', Shape: 'OV' }),
+      row({ Stock_No: 'A3', Color: 'FY', Fancy_Color_Intensity: '' }),
+      row({ Stock_No: 'A4', Diamond_Type: 'Natural' }),
+      row({ Stock_No: 'A5' }),
+    ]);
+    expect(feed.holds.scope).toBe(4);
+    expect(feed.scopeMisses).toEqual({
+      shape: { OV: 2 },
+      color: { 'FY / (blank)': 1 },
+      diamond_type: { Natural: 1 },
+    });
+    expect(JSON.stringify(feed.scopeMisses)).not.toMatch(/150|300|675/);
+    expect(normalizeBelgiumFeed([row()]).scopeMisses).toBeUndefined();
+  });
+
   it('reads intensity from the Color value when the intensity field is blank', () => {
     expect(parseColor('FANCY VIVID GREEN', '')).toEqual({ color: 'GREEN', intensity: 'Fancy Vivid' });
     expect(parseColor('BLUE', 'FANCY')).toEqual({ color: 'BLUE', intensity: 'Fancy' });

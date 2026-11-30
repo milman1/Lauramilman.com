@@ -148,13 +148,13 @@ export async function main(argv=process.argv.slice(2), source=LGD_SOURCE) {
   const rows=await source.fetchRows();
   stage='normalize';
   const normalized=source.normalize(rows);
-  console.log(JSON.stringify({stage,fetched:rows.length,...(normalized.colored==null?{}:{colored:normalized.colored}),eligible:normalized.stones.length,excluded:normalized.holds,...(normalized.availability?{availability:normalized.availability}:{})}));
+  console.log(JSON.stringify({stage,fetched:rows.length,...(normalized.colored==null?{}:{colored:normalized.colored}),eligible:normalized.stones.length,excluded:normalized.holds,...(normalized.availability?{availability:normalized.availability}:{}),...(normalized.scopeMisses?{scopeMisses:normalized.scopeMisses}:{})}));
   const emptyAction=emptySnapshotAction(source,normalized);
   if(emptyAction==='warn'){
     const warning='No colored stones are available; availability writes skipped';
     console.log(JSON.stringify({stage,warning,fetched:rows.length,colored:normalized.colored??0,eligible:0,excluded:normalized.holds,availability:normalized.availability??{}}));
     await mkdir('out',{recursive:true});
-    await writeFile(source.reportPath,JSON.stringify({dryRun:dry,warning,fetched:rows.length,colored:normalized.colored??0,eligible:0,holds:normalized.holds,availability:normalized.availability??{},writes:[],withdrawals:[],skipped:[]},null,2));
+    await writeFile(source.reportPath,JSON.stringify({dryRun:dry,warning,fetched:rows.length,colored:normalized.colored??0,eligible:0,holds:normalized.holds,availability:normalized.availability??{},...(normalized.scopeMisses?{scopeMisses:normalized.scopeMisses}:{}),writes:[],withdrawals:[],skipped:[]},null,2));
     return;
   }
   if(emptyAction==='refuse')throw new SafeError('No eligible stones; availability writes are unsafe');
