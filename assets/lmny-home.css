@@ -583,6 +583,20 @@
   .lmh-split__all { margin-top: 28px; }
 }
 
+/* Vintage designer collection tiles */
+.lmh-split--designers .lmh-split__grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.lmh-split--designers .lmh-split__tile { gap: 10px; text-align: center; }
+.lmh-split--designers .lmh-split__media { aspect-ratio: 1; }
+.lmh-split--designers .lmh-split__media img { object-fit: contain; background: #fff; }
+.lmh-split--designers .lmh-split__label { font-size: clamp(20px, 2.1vw, 29px); }
+.lmh-split--designers .lmh-split__tile:focus-visible { outline: 2px solid var(--lmh-bronze); outline-offset: 4px; }
+@media (max-width: 1199px) {
+  .lmh-split--designers .lmh-split__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 749px) {
+  .lmh-split--designers .lmh-split__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
+}
+
 /* product row with a feature photo */
 .lmh-grid--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lmh-row__feature-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: stretch; }
