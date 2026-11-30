@@ -17,6 +17,16 @@
   capture edu_is_watch
     render 'product-is-watch', product: product
   endcapture
+  capture edu_is_vintage
+    render 'product-is-vintage', product: product
+  endcapture
+  capture edu_is_high
+    render 'product-is-high-jewelry', product: product
+  endcapture
+  assign edu_final_sale = false
+  if edu_is_watch == 'true' or edu_is_vintage == 'true' or edu_is_high == 'true'
+    assign edu_final_sale = true
+  endif
   assign edu_mode = 'heritage'
   if edu_is_watch == 'true'
     assign edu_mode = 'watch'
@@ -75,7 +85,9 @@
         </span>
         <div>
           <h3 class="pdp-edu__guarantee-title">{{ section.settings.guarantee_title }}</h3>
-          {%- if section.settings.guarantee_text != blank -%}
+          {%- if edu_final_sale -%}
+            <p class="pdp-edu__guarantee-text">Final sale. This piece may not be returned or exchanged. A 1-year warranty covers manufacturing defects.</p>
+          {%- elsif section.settings.guarantee_text != blank -%}
             <p class="pdp-edu__guarantee-text">{{ section.settings.guarantee_text }}</p>
           {%- endif -%}
         </div>
@@ -287,7 +299,7 @@
       "type": "textarea",
       "id": "guarantee_text",
       "label": "Guarantee text",
-      "default": "Every purchase includes authenticity documentation, complimentary insured shipping, 14-day returns (watches are exchanges only), and a 1-year warranty."
+      "default": "Every purchase includes authenticity documentation, complimentary insured shipping, and a 1-year warranty. Eligible stones and jewelry may be returned within 30 days. Vintage, high jewelry, and watches are final sale."
     }
   ],
   "blocks": [

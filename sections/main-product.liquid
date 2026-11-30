@@ -67,9 +67,14 @@
 -%}
 {%- capture is_watch -%}{% render 'product-is-watch', product: product %}{%- endcapture -%}
 {%- capture is_vintage -%}{% render 'product-is-vintage', product: product %}{%- endcapture -%}
-{%- if is_watch == 'true' or is_vintage == 'true' -%}
-  {%- assign finished_ring_layout = false -%}
-{%- endif -%}
+{%- capture is_high_jewelry -%}{% render 'product-is-high-jewelry', product: product %}{%- endcapture -%}
+{%- liquid
+  assign final_sale = false
+  if is_watch == 'true' or is_vintage == 'true' or is_high_jewelry == 'true'
+    assign final_sale = true
+    assign finished_ring_layout = false
+  endif
+-%}
 {%- liquid
 
   # ── Badge pills from tags ──
@@ -519,14 +524,10 @@
                     {%- endcase -%}
                   </span>
                   <span class="pdp-trust__label">
-                    {%- if block.settings.icon == 'returns' and is_watch == 'true' -%}
-                      Exchanges Only
-                    {%- elsif block.settings.icon == 'returns' and finished_ring_layout -%}
-                      <a href="{{ routes.root_url }}pages/shipping-returns#finished-ring-returns">30-day returns</a>
-                    {%- elsif block.settings.icon == 'returns' and compact_purchase_layout -%}
-                      <a href="{{ routes.root_url }}pages/shipping-returns">{{ 'conversion.policy_link' | t }}</a>
+                    {%- if block.settings.icon == 'returns' and final_sale -%}
+                      <a href="{{ routes.root_url }}pages/shipping-returns">Final Sale</a>
                     {%- elsif block.settings.icon == 'returns' -%}
-                      {{ 'conversion.policy_link' | t }}
+                      <a href="{{ routes.root_url }}pages/shipping-returns">30-Day Returns</a>
                     {%- else -%}
                       {{ block.settings.label }}
                     {%- endif -%}
@@ -602,7 +603,7 @@
         {%- capture purchase_guidance -%}
         <div class="pdp-purchase-guidance" style="font-size:12px;line-height:1.6;margin:12px 0 18px">
           <p>{% if made_to_order %}{{ 'conversion.delivery_custom' | t }}{% else %}{{ 'conversion.delivery_unknown' | t }}{% endif %}</p>
-          <p>{% if is_watch == 'true' %}{{ 'conversion.returns_watch' | t }}{% else %}{{ 'conversion.returns_standard' | t }}{% endif %} <a href="{{ routes.root_url }}pages/shipping-returns">{{ 'conversion.policy_link' | t }}</a></p>
+          <p>{% if final_sale %}{{ 'conversion.returns_final' | t }}{% else %}{{ 'conversion.returns_standard' | t }}{% endif %} <a href="{{ routes.root_url }}pages/shipping-returns">{{ 'conversion.policy_link' | t }}</a></p>
         </div>
 
         {%- endcapture -%}
@@ -1601,7 +1602,7 @@
       "blocks": [
         { "type": "trust_item", "settings": { "icon": "shipping", "label": "Free Insured Shipping" } },
         { "type": "trust_item", "settings": { "icon": "warranty", "label": "1-Year Warranty" } },
-        { "type": "trust_item", "settings": { "icon": "returns", "label": "14-Day Returns" } }
+        { "type": "trust_item", "settings": { "icon": "returns", "label": "30-Day Returns" } }
       ]
     }
   ]

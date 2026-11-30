@@ -28,7 +28,7 @@ describe('buildWatchListing', () => {
     if ('needsReview' in listing) return;
     expect(listing.title).toBe('Pre-Owned Rolex Submariner Date 126610LN 2014');
     expect(listing.seoTitle).toBe('Rolex Submariner Date 126610LN Pre-Owned 2014 Watch');
-    expect(listing.seoDescription).toContain('Exchanges only within 7 days of delivery.');
+    expect(listing.seoDescription).toContain('Final sale.');
     expect(listing.seoDescription).not.toMatch(/return/i);
     expect(listing.seoDescription).not.toContain('Authenticated by Laura Milman New York.');
     expect(listing.tags).toEqual([
@@ -220,7 +220,7 @@ describe('buildWatchListing', () => {
     expect(listing.title).not.toMatch(/Pre-Owned|Unworn/);
     expect(listing.descriptionHtml).toContain('This Rolex Submariner Date reference 126610LN');
     expect(listing.seoDescription).not.toMatch(/Pre-Owned|Unworn/);
-    expect(listing.seoDescription).toContain('Exchanges only within 7 days of delivery.');
+    expect(listing.seoDescription).toContain('Final sale.');
     expect(listing.descriptionHtml).not.toMatch(/Pre-Owned|Unworn/);
     expect(listing.seoTitle).toBe('Rolex Submariner Date 126610LN 2014 Watch');
     expect(listing.tags).toContain('SLIDER');
@@ -349,7 +349,7 @@ describe('buildWatchListing', () => {
     const words = firstSentence.trim().split(/\s+/).filter(Boolean);
     expect(words.length).toBeGreaterThanOrEqual(40);
     expect(words.length).toBeLessThanOrEqual(60);
-    expect(listing.seoDescription.endsWith('Exchanges only within 7 days of delivery.')).toBe(true);
+    expect(listing.seoDescription.endsWith('Final sale.')).toBe(true);
     expect(listing.seoDescription.length).toBeLessThanOrEqual(160);
     expect(listing.seoDescription).not.toMatch(/return/i);
     expect(listing.seoDescription).not.toContain('Authenticated by Laura Milman New York.');

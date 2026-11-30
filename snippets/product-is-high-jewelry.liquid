@@ -1,0 +1,28 @@
+{%- comment -%}
+  Prints `true` or `false` for high jewelry.
+  Usage:
+    {% capture is_high_jewelry %}{% render 'product-is-high-jewelry', product: product %}{% endcapture %}
+    {% if is_high_jewelry == 'true' %}
+{%- endcomment -%}
+{%- liquid
+  assign type_l = product.type | downcase
+  assign tags_l = product.tags | join: ' ' | downcase
+  assign high_jewelry = false
+
+  if type_l contains 'high jewelry' or type_l contains 'high-jewelry'
+    assign high_jewelry = true
+  elsif tags_l contains 'high jewelry' or tags_l contains 'high-jewelry'
+    assign high_jewelry = true
+  endif
+
+  unless high_jewelry
+    for col in product.collections
+      assign handle_l = col.handle | downcase
+      if handle_l contains 'high jewelry' or handle_l contains 'high-jewelry'
+        assign high_jewelry = true
+        break
+      endif
+    endfor
+  endunless
+-%}
+{%- if high_jewelry -%}true{%- else -%}false{%- endif -%}
