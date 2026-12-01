@@ -5,9 +5,6 @@ function themeFile(path: string): string {
   return readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 }
 
-// LMNY20 Black Friday sale: 11:59:59 PM New York time on 1 December 2026.
-const SALE_END_MS = Date.UTC(2026, 11, 2, 4, 59, 59);
-
 describe('LMNY20 sale messaging', () => {
   const window = themeFile('snippets/sale-window.liquid');
   const header = themeFile('sections/header.liquid');
@@ -17,10 +14,11 @@ describe('LMNY20 sale messaging', () => {
   const ringBuilder = themeFile('sections/ring-builder-flow.liquid');
   const popup = themeFile('snippets/welcome-popup.liquid');
 
-  it('ends at the LMNY20 end date, the same moment the welcome popup pause ends', () => {
-    expect(SALE_END_MS).toBe(1796187599000);
-    expect(window).toContain(`var END = ${SALE_END_MS};`);
-    expect(popup).toContain('var PAUSED_UNTIL = Date.UTC(2026, 11, 2, 4, 59, 59);');
+  it('hides the Black Friday theme display now, while the welcome offer has no pause', () => {
+    expect(window).toContain('var END = 0;');
+    expect(window).not.toContain('1796187599000');
+    expect(window).toContain('if (Date.now() < END) return;');
+    expect(popup).not.toContain('PAUSED_UNTIL');
   });
 
   it('decides in the browser: live elements hide and over elements show after the end', () => {
@@ -30,12 +28,13 @@ describe('LMNY20 sale messaging', () => {
     expect(window).not.toMatch(/'now'\s*\|\s*date/);
   });
 
-  it('puts the sale in the top bar on every page, with the normal line back afterwards', () => {
-    expect(header).toContain('data-sale-live');
+  it('keeps the Black Friday top bar hidden and shows the normal announcement', () => {
+    expect(header).toContain('data-sale-live hidden');
     expect(header).toContain('Black Friday · 20% off all jewelry with code LMNY20 · Ends Dec 1');
     expect(header).toContain('20% off jewelry · Code LMNY20');
     expect(header).toContain('href="/discount/LMNY20?redirect=/collections/all"');
-    expect(header).toMatch(/data-sale-over hidden>\s*<span>\{\{ section\.settings\.announce_text \| escape \}\}<\/span>/);
+    expect(header).not.toMatch(/data-sale-over hidden/);
+    expect(header).toMatch(/data-sale-over>\s*<span>\{\{ section\.settings\.announce_text \| escape \}\}<\/span>/);
     expect(header.indexOf("render 'sale-window'")).toBeGreaterThan(header.indexOf('data-sale-over'));
     expect(header).toContain('.lmhh__announce-set[hidden] { display: none; }');
   });
@@ -46,6 +45,7 @@ describe('LMNY20 sale messaging', () => {
   });
 
   it('shows a one-line offer on jewelry product pages only', () => {
+    expect(line).toContain('<p class="lm-sale-line" data-sale-live hidden>');
     expect(line).toContain('<strong>Black Friday:</strong> 20% off with code LMNY20 at checkout, through December 1.');
     expect(line).toContain("c.handle == 'all'");
     expect(line).toContain("render 'product-is-watch'");
@@ -64,6 +64,7 @@ describe('LMNY20 sale messaging', () => {
   });
 
   it('tells ring builder shoppers the sale covers the setting, not the diamond', () => {
+    expect(ringBuilder).toContain('data-sale-live hidden');
     expect(ringBuilder).toContain('20% off the setting with code LMNY20, through December 1. Loose diamonds are not included.');
     expect(ringBuilder).toContain("render 'sale-window'");
   });

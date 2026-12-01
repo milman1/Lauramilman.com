@@ -1,10 +1,14 @@
 {% comment %}
-  Welcome offer popup — email signup for a jewelry-only discount.
-  Rendered from layout/theme.liquid. The discount code is created in
-  Shopify Admin (see SHOPIFY_SETUP.md). Kept as a snippet so it cannot
+  Welcome offer popup. 10% off jewelry with code LMNYWELCOME. Excludes
+  watches and loose stones. High jewelry and vintage are included.
+
+  Live now. There is no date pause. The Black Friday announcement is
+  turned off in snippets/sale-window.liquid so this offer is the one
+  shoppers see.
+
+  Rendered from layout/theme.liquid. Kept as a snippet so it cannot
   fail as an invalid section type when included from the layout.
   Not rendered on ring-builder templates: it would open mid-choice.
-  Paused during a store-wide sale: see PAUSED_UNTIL in the script below.
 {% endcomment %}
 
 {%- unless customer.tags contains 'welcome10' or template.suffix contains 'ring-builder' -%}
@@ -12,9 +16,9 @@
   <div class="lm-welcome__backdrop" data-welcome-close></div>
   <div class="lm-welcome__card" role="dialog" aria-modal="true" aria-labelledby="LmWelcomeTitle">
     <button type="button" class="lm-welcome__close" data-welcome-close aria-label="Close">&times;</button>
-    <p class="lm-welcome__eyebrow">Private Offer</p>
-    <h2 class="lm-welcome__title" id="LmWelcomeTitle">10% off your first jewel</h2>
-    <p class="lm-welcome__copy">Join the inner circle for a welcome code — valid on jewelry, not watches.</p>
+    <p class="lm-welcome__eyebrow">Welcome offer</p>
+    <h2 class="lm-welcome__title" id="LmWelcomeTitle">10% off jewelry</h2>
+    <p class="lm-welcome__copy">Code LMNYWELCOME at checkout. Excludes watches and loose stones. High jewelry and vintage included.</p>
 
     {%- form 'customer', id: 'LmWelcomeForm', class: 'lm-welcome__form' -%}
       <input type="hidden" name="contact[tags]" value="newsletter,welcome10">
@@ -27,31 +31,31 @@
         required
         autocomplete="email"
       >
-      <button type="submit">Unlock my offer</button>
+      <button type="submit">Get the code</button>
 
       {%- if form.posted_successfully? -%}
         <p class="lm-welcome__success" role="status">
-          Your code is LMNYWELCOME. Use it at checkout on jewelry.
+          Your code is LMNYWELCOME. 10% off jewelry. Excludes watches and loose stones.
         </p>
       {%- endif -%}
       {%- if form.errors -%}
         <p class="lm-welcome__error">{{ form.errors.messages.email }}</p>
       {%- endif -%}
     {%- endform -%}
-    <p class="lm-welcome__fine">One use per customer. Jewelry only. Timepieces excluded. 30-day returns on eligible jewelry. Vintage, high jewelry, and watches are final sale.</p>
+    <p class="lm-welcome__fine">One use per customer. 10% off jewelry with code LMNYWELCOME. Excludes watches and loose stones. High jewelry and vintage included. 30-day returns on eligible jewelry. Vintage, high jewelry, and watches are final sale.</p>
   </div>
 </div>
 
 {%- comment -%}
   Reopen tab: after a visitor closes the popup, a slim tab on the left edge
-  brings the offer back, so closing it does not lose the 10%. Left edge, mid
-  screen, to stay clear of the chat button (bottom right) and the full-width
-  add-to-cart and diamond bars on mobile product pages. Its own × hides it for
-  the rest of the visit (sessionStorage); it returns on the next visit.
+  brings the offer back. Left edge, mid screen, to stay clear of the chat
+  button (bottom right) and the full-width add-to-cart and diamond bars on
+  mobile product pages. Its own × hides it for the rest of the visit
+  (sessionStorage); it returns on the next visit.
 {%- endcomment -%}
 <div class="lm-welcome-tab" id="LmWelcomeTab" hidden>
-  <button type="button" class="lm-welcome-tab__open" data-welcome-open aria-haspopup="dialog">10% off</button>
-  <button type="button" class="lm-welcome-tab__hide" data-welcome-tab-hide aria-label="Hide the 10% off offer">&times;</button>
+  <button type="button" class="lm-welcome-tab__open" data-welcome-open aria-haspopup="dialog">10% off jewelry</button>
+  <button type="button" class="lm-welcome-tab__hide" data-welcome-tab-hide aria-label="Hide the 10% off jewelry offer, code LMNYWELCOME. Excludes watches and loose stones.">&times;</button>
 </div>
 
 <style>
@@ -190,21 +194,19 @@
   }
 </style>
 
+{%- endunless -%}
+
+<style>
+  [data-welcome-line][hidden],
+  [data-welcome-pending][hidden] { display: none !important; }
+</style>
 <script>
   (function () {
+    // Live now. No date gate. Any leftover welcome line is shown, then the
+    // popup runs for visitors who are not already signed up.
+    document.querySelectorAll('[data-welcome-line]').forEach(function (el) { el.hidden = false; });
     var root = document.getElementById('LmWelcome');
     if (!root) return;
-    // Store-wide sale pause. Until this moment the 10% offer stays out of
-    // sight: no popup, no reopen tab, and the product-page "sign up for 10%
-    // off" line (rendered hidden, data-welcome-line) is not revealed. Checked
-    // in the browser because Liquid's 'now' is cached with the page.
-    // Current pause: LMNY20 Black Friday, ends 11:59:59 PM New York time on
-    // 1 December 2026 (the code's end date in Shopify Admin -> Discounts).
-    // For a later sale, set this to that sale's end; a past date turns the
-    // pause off.
-    var PAUSED_UNTIL = Date.UTC(2026, 11, 2, 4, 59, 59);
-    if (Date.now() < PAUSED_UNTIL) return;
-    document.querySelectorAll('[data-welcome-line]').forEach(function (el) { el.hidden = false; });
     var key = 'lmny-welcome-dismissed';
     var joinedKey = 'lmny-welcome-joined';
     var tabKey = 'lmny-welcome-tab-hidden';
@@ -236,8 +238,8 @@
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && !root.hidden) close();
     });
-    // A "sign up for 10% off" link on a product page opens the same popup,
-    // even after the visitor dismissed the automatic one.
+    // A "10% off jewelry" link opens the same popup, including the product-page
+    // offer line, even after the visitor dismissed the automatic one.
     document.addEventListener('click', function (event) {
       var trigger = event.target.closest('[data-welcome-open]');
       if (!trigger) return;
@@ -277,4 +279,3 @@
     setTimeout(function () { whenNavClosed(open); }, 20000);
   })();
 </script>
-{%- endunless -%}
