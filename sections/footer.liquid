@@ -74,26 +74,25 @@
       </div>
       {%- comment -%}
         Signup sits in the footer, as in the approved homepage preview. Same
-        customer form, tags and welcome message as the newsletter section.
+        customer form and tags as the newsletter section. No discount code.
       {%- endcomment -%}
       <div class="footer__column footer__signup">
-        <h2 class="footer__column-title">{{ section.settings.signup_title | default: '10% off your first piece' }}</h2>
+        <h2 class="footer__column-title">{{ section.settings.signup_title | default: 'Join the Inner Circle' }}</h2>
         <p class="footer__signup-text">{{ section.settings.signup_text | default: 'New gold, new diamonds and private appointments in Midtown, sent to your inbox.' }}</p>
         {%- form 'customer', id: 'FooterSignup', class: 'footer__signup-form' -%}
           <input type="hidden" name="contact[tags]" value="newsletter,welcome10">
           <label for="FooterSignupEmail" class="footer__signup-label">Email address</label>
           <div class="footer__signup-field">
             <input id="FooterSignupEmail" type="email" name="contact[email]" placeholder="you@example.com" required autocomplete="email">
-            <button type="submit">Send My Code</button>
+            <button type="submit">Subscribe</button>
           </div>
           {%- if form.posted_successfully? -%}
-            <p class="footer__signup-msg" role="status">{{ section.settings.signup_success | default: 'Welcome. Your code is LMNYWELCOME — jewelry only.' }}</p>
+            <p class="footer__signup-msg" role="status">{{ section.settings.signup_success | default: 'Welcome to the inner circle.' }}</p>
           {%- endif -%}
           {%- if form.errors -%}
             <p class="footer__signup-msg" role="alert">{{ form.errors.messages['email'] }}</p>
           {%- endif -%}
         {%- endform -%}
-        <span class="footer__signup-note">Jewelry only. Watches excluded.</span>
       </div>
     </div>
 
@@ -334,9 +333,9 @@
       "label": "TikTok URL"
     },
     { "type": "header", "content": "Signup" },
-    { "type": "text", "id": "signup_title", "label": "Signup heading", "default": "10% off your first piece" },
-    { "type": "textarea", "id": "signup_text", "label": "Signup text" },
-    { "type": "text", "id": "signup_success", "label": "Message after signing up", "default": "Welcome. Your code is LMNYWELCOME — jewelry only." }
+    { "type": "text", "id": "signup_title", "label": "Signup heading", "default": "Join the Inner Circle" },
+    { "type": "textarea", "id": "signup_text", "label": "Signup text", "default": "New gold, new diamonds and private appointments in Midtown, sent to your inbox." },
+    { "type": "text", "id": "signup_success", "label": "Message after signing up", "default": "Welcome to the inner circle." }
 
   ]
 }

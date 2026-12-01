@@ -17,10 +17,13 @@ describe('LMNY20 sale messaging', () => {
   const ringBuilder = themeFile('sections/ring-builder-flow.liquid');
   const popup = themeFile('snippets/welcome-popup.liquid');
 
-  it('ends at the LMNY20 end date, the same moment the welcome popup pause ends', () => {
+  it('ends at the LMNY20 end date while the welcome offer stays off', () => {
     expect(SALE_END_MS).toBe(1796187599000);
     expect(window).toContain(`var END = ${SALE_END_MS};`);
-    expect(popup).toContain('var PAUSED_UNTIL = Date.UTC(2026, 11, 2, 4, 59, 59);');
+    expect(window).toContain('if (Date.now() < END) return;');
+    expect(popup).toContain('var WELCOME_OFFER_ENABLED = false;');
+    expect(popup).not.toContain('PAUSED_UNTIL');
+    expect(popup).not.toContain('Date.UTC(2026, 11, 2, 4, 59, 59)');
   });
 
   it('decides in the browser: live elements hide and over elements show after the end', () => {

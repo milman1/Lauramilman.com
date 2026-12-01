@@ -5,42 +5,79 @@ import { join } from 'node:path';
 const root = join(__dirname, '..', '..');
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 
-describe('welcome offer line on product pages (2026-10-28)', () => {
+const customerCopy = [
+  'snippets/welcome-popup.liquid',
+  'snippets/welcome-offer-line.liquid',
+  'sections/footer.liquid',
+  'sections/newsletter.liquid',
+  'config/settings_data.json',
+  'emails/welcome.html',
+];
+
+describe('welcome offer stays off after Black Friday', () => {
   const line = read('snippets/welcome-offer-line.liquid');
+  const popup = read('snippets/welcome-popup.liquid');
 
-  it('says sign up for 10% off without printing the code', () => {
-    expect(line).toContain('sign up for 10% off</a> your first jewelry purchase');
-    expect(line.split('{% enddoc %}')[1]).not.toContain('LMNYWELCOME');
+  it('does not render a product-page signup offer', () => {
+    expect(line).not.toContain('lm-offer-line');
+    expect(line).not.toContain('data-welcome-line');
+    expect(line).not.toContain('sign up for');
+    expect(line).not.toContain('LMNYWELCOME');
+    expect(line).not.toMatch(/10\s*%/);
+    expect(line).toContain('renders nothing');
   });
 
-  it('shows only on products in the discount collections, never on watches or for signed-up customers', () => {
-    for (const handle of ['estate-jewelry', 'hermes', 'cartier', 'lab-grown-diamond-jewelry']) {
-      expect(line).toContain(handle);
-    }
-    expect(line).not.toContain(',lab-grown-diamonds,');
-    expect(line).not.toContain('natural-diamonds');
-    expect(line).not.toContain('time-pieces');
-    expect(line).toContain("render 'product-is-watch'");
-    expect(line).toContain("customer.tags contains 'welcome10'");
-  });
-
-  it('is rendered on jewelry product pages only, not loose-stone pages', () => {
+  it('is still included from jewelry product pages and absent from loose-stone pages', () => {
     expect(read('sections/main-product.liquid')).toContain("render 'welcome-offer-line', product: product");
     expect(read('sections/main-product-diamond.liquid')).not.toContain('welcome-offer-line');
   });
 
-  it('opens the signup popup from the link', () => {
-    expect(read('snippets/welcome-popup.liquid')).toContain("closest('[data-welcome-open]')");
+  it('keeps the popup, the tab, and any product-page line hidden with no date unpause', () => {
+    expect(popup).toContain('var WELCOME_OFFER_ENABLED = false;');
+    expect(popup).not.toContain('PAUSED_UNTIL');
+    expect(popup).not.toContain('Date.UTC(2026, 11, 2, 4, 59, 59)');
+    const gate = popup.indexOf('if (!WELCOME_OFFER_ENABLED) return;');
+    expect(gate).toBeGreaterThan(popup.indexOf("document.getElementById('LmWelcome')"));
+    for (const later of [
+      'el.hidden = false',
+      'function open()',
+      'setTimeout(function () { whenNavClosed(open); }, 20000);',
+      'showTab(true);',
+    ]) {
+      expect(popup.indexOf(later)).toBeGreaterThan(gate);
+    }
+  });
+
+  it('does not promise a welcome code in signup copy', () => {
+    for (const path of customerCopy) {
+      const text = read(path);
+      expect(text, path).not.toContain('LMNYWELCOME');
+      expect(text, path).not.toMatch(/10\s*%/);
+      expect(text, path).not.toMatch(/Diamond District/i);
+      expect(text, path).not.toMatch(/\bpercent off\b/i);
+    }
+    expect(read('sections/footer.liquid')).toContain('Welcome to the inner circle.');
+    expect(read('sections/footer.liquid')).toContain('Join the Inner Circle');
+    expect(read('sections/footer.liquid')).not.toContain('Send My Code');
+    expect(read('config/settings_data.json')).toContain('Welcome to the inner circle.');
+    expect(read('sections/newsletter.liquid')).toContain('New arrivals and private appointments, sent to your inbox.');
+    expect(read('sections/newsletter.liquid')).toContain('Welcome to the inner circle.');
+    expect(read('emails/welcome.html')).toContain('Welcome to the inner circle');
+    expect(read('emails/welcome.html')).toContain('New arrivals and private appointments will come to this inbox.');
+    expect(read('emails/welcome.html')).toContain('30-day returns on eligible jewelry');
   });
 });
 
 describe('welcome popup reopen tab', () => {
-  const popup = readFileSync(join(__dirname, '../../snippets/welcome-popup.liquid'), 'utf8');
+  const popup = read('snippets/welcome-popup.liquid');
 
-  it('renders a tab that reopens the offer after the popup is closed', () => {
+  it('keeps the tab markup, which the permanent gate never reveals', () => {
     expect(popup).toContain('id="LmWelcomeTab"');
     expect(popup).toMatch(/lm-welcome-tab__open"[^>]*data-welcome-open/);
     expect(popup).toMatch(/function close\(\)[\s\S]*?showTab\(true\)/);
+    const gate = popup.indexOf('if (!WELCOME_OFFER_ENABLED) return;');
+    expect(popup.indexOf('id="LmWelcomeTab"')).toBeGreaterThan(-1);
+    expect(popup.indexOf('function showTab')).toBeGreaterThan(gate);
   });
 
   it('keeps the tab inside the guard that skips signed-up customers and the ring builder', () => {
@@ -53,29 +90,7 @@ describe('welcome popup reopen tab', () => {
   });
 
   it('stops showing the tab after signup and lets it be hidden for the visit', () => {
-    expect(popup).toContain("set(localStorage, joinedKey)");
-    expect(popup).toContain("set(sessionStorage, tabKey)");
-  });
-});
-
-describe('welcome offer pause during a store-wide sale', () => {
-  const read = (f: string) => readFileSync(join(__dirname, '../../snippets', f), 'utf8');
-  const popup = read('welcome-popup.liquid');
-  const line = read('welcome-offer-line.liquid');
-
-  it('pauses until the end of the LMNY20 sale, 11:59:59 PM New York time on 1 December 2026', () => {
-    expect(popup).toContain('var PAUSED_UNTIL = Date.UTC(2026, 11, 2, 4, 59, 59);');
-    expect(new Date(Date.UTC(2026, 11, 2, 4, 59, 59)).toISOString()).toBe('2026-12-02T04:59:59.000Z');
-  });
-
-  it('decides in the browser, before the popup, its tab or the product-page line can show', () => {
-    const pause = popup.indexOf('if (Date.now() < PAUSED_UNTIL) return;');
-    expect(pause).toBeGreaterThan(-1);
-    for (const later of ['function open()', 'setTimeout(function () { whenNavClosed(open); }, 20000);', 'showTab(true);']) {
-      expect(popup.indexOf(later)).toBeGreaterThan(pause);
-    }
-    expect(popup.indexOf("el.hidden = false")).toBeGreaterThan(pause);
-    expect(line).toContain('<p class="lm-offer-line" data-welcome-line hidden>');
-    expect(popup).not.toContain('welcome-offer-paused');
+    expect(popup).toContain('set(localStorage, joinedKey)');
+    expect(popup).toContain('set(sessionStorage, tabKey)');
   });
 });
