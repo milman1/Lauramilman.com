@@ -30,8 +30,8 @@ orders to create a committee. The selected model executes; see
 | Piece | Where | What it does |
 |---|---|---|
 | Storefront theme | repo root (`sections/`, `snippets/`, `templates/`, `config/`) | Shopify Online Store 2.0 theme for lauramilman.com. Git-connected; the live theme is deployed from `main`. |
-| Feed sync | `lmny-feeds/` (TypeScript, Node 22, vitest) | Belgium Dia diamonds + watches -> Shopify, hourly. `src/sync.ts`. |
-| Back Vault sync | `lmny-feeds/src/backvault/` | Estate designer jewelry from thebackvault.com -> Shopify, three times a week (Sunday, Tuesday, and Thursday at 00:17 UTC). Price and availability rules live here. |
+| Feed sync | `lmny-feeds/` (TypeScript, Node 22, vitest) | Belgium Dia diamonds + watches -> Shopify, hourly from 13:00–03:00 UTC (8 AM–10 PM EST). `src/sync.ts`. |
+| Back Vault sync | `lmny-feeds/src/backvault/` | Estate designer jewelry from thebackvault.com -> Shopify, three times a week (Sunday, Tuesday, and Thursday at 00:17 UTC / 7:17 PM EST, inside the daytime window). Price and availability rules live here. |
 | Pricing rules | `lmny-feeds/config/pricing.ts` | Single source of truth for every markup. Changes happen only by pull request against this file. |
 | Automations | `.github/workflows/*.yml` | Cron schedules and one-shot backfills. Secrets live in the repo's Actions settings. |
 | Feed cache | `lmny-feeds/cloudflare-worker/`, `wrangler.jsonc` | Cloudflare Worker + KV that caches the Belgium Dia feeds. The same Worker serves `POST /engraving/render`, the AI engraving preview on engagement-ring pages (`engraving-render.js`; needs the `OPENAI_API_KEY` Worker secret, capped per visitor and per day). |
@@ -495,9 +495,11 @@ from repo settings, never from a file.
 
 Current recurring jobs:
 
-- Belgium Dia diamonds and watches sync, hourly (`lmny-feeds/src/sync.ts`).
+- Belgium Dia diamonds and watches sync, hourly from 13:00–03:00 UTC
+  (8 AM–10 PM EST; quiet 11 PM–7 AM EST) (`lmny-feeds/src/sync.ts`).
+  The colored loose-diamond syncs use the same window at :07 and :37.
 - Back Vault estate jewelry sync, Sunday, Tuesday, and Thursday at 00:17 UTC
-  (`lmny-feeds/src/backvault/`).
+  (7:17 PM EST, inside that window) (`lmny-feeds/src/backvault/`).
 - Royal Chain cost refresh, monthly (`.github/workflows/royalchain-costs.yml`,
   `lmny-feeds/scripts/royalchain-costs.ts`; recipe H).
 - Journal drafting job, weekly, Monday 13:23 UTC

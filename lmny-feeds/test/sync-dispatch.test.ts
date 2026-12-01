@@ -1,8 +1,12 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 // @ts-expect-error Cloudflare Worker runs native JavaScript.
-import worker from '../cloudflare-worker/feed-cache.js';
+import worker, { FEED_REFRESH_CRON } from '../cloudflare-worker/feed-cache.js';
 // @ts-expect-error Cloudflare Worker runs native JavaScript.
 import { SYNC_DISPATCH_CRON, dispatchSync, isSyncDispatch } from '../cloudflare-worker/sync-dispatch.js';
+
+const DAYTIME_UTC_HOURS = [0, 1, 2, 3, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23];
+const QUIET_UTC_HOURS = [4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 describe('hourly sync dispatch', () => {
   it('does nothing without a token, including a blank or whitespace secret', async () => {
@@ -53,13 +57,18 @@ describe('hourly sync dispatch', () => {
   });
 
   it('treats the configured cron and UTC minute 17 as the sync slot', () => {
+    expect(SYNC_DISPATCH_CRON).toBe('17 13-23,0-3 * * *');
     expect(isSyncDispatch({ cron: SYNC_DISPATCH_CRON, scheduledTime: Date.UTC(2026, 10, 27, 15, 17) })).toBe(true);
-    // A normalized or blank cron at :17 must still dispatch, not refresh a feed.
+    // The hour window is the cron expression. A firing :17 trigger is still the sync.
+    expect(isSyncDispatch({ cron: SYNC_DISPATCH_CRON, scheduledTime: Date.UTC(2026, 10, 28, 4, 17) })).toBe(true);
+    // A normalized, blank, or retired all-hours cron at :17 must still dispatch, not refresh a feed.
     expect(isSyncDispatch({ cron: '', scheduledTime: Date.UTC(2026, 10, 27, 15, 17) })).toBe(true);
-    expect(isSyncDispatch({ cron: '17 * * * * ', scheduledTime: Date.UTC(2026, 10, 27, 15, 17) })).toBe(true);
+    expect(isSyncDispatch({ cron: `${SYNC_DISPATCH_CRON} `, scheduledTime: Date.UTC(2026, 10, 27, 15, 17) })).toBe(true);
+    expect(isSyncDispatch({ cron: '17 * * * *', scheduledTime: Date.UTC(2026, 10, 27, 15, 17) })).toBe(true);
+    expect(isSyncDispatch({ cron: FEED_REFRESH_CRON, scheduledTime: Date.UTC(2026, 10, 27, 15, 7) })).toBe(false);
+    expect(isSyncDispatch({ cron: FEED_REFRESH_CRON, scheduledTime: Date.UTC(2026, 10, 27, 15, 27) })).toBe(false);
+    expect(isSyncDispatch({ cron: FEED_REFRESH_CRON, scheduledTime: Date.UTC(2026, 10, 27, 15, 47) })).toBe(false);
     expect(isSyncDispatch({ cron: '7,27,47 * * * *', scheduledTime: Date.UTC(2026, 10, 27, 15, 7) })).toBe(false);
-    expect(isSyncDispatch({ cron: '7,27,47 * * * *', scheduledTime: Date.UTC(2026, 10, 27, 15, 27) })).toBe(false);
-    expect(isSyncDispatch({ cron: '7,27,47 * * * *', scheduledTime: Date.UTC(2026, 10, 27, 15, 47) })).toBe(false);
   });
 
   it('the :17 cron dispatches and makes no supplier request', async () => {
@@ -114,7 +123,7 @@ describe('hourly sync dispatch', () => {
     const waits: Promise<unknown>[] = [];
     const env = { GITHUB_DISPATCH_TOKEN: 't', FEED_CACHE: { get: vi.fn(async () => null), put: vi.fn() } };
     await worker.scheduled(
-      { cron: '7,27,47 * * * *', scheduledTime: Date.UTC(2026, 10, 27, 15, 7) },
+      { cron: FEED_REFRESH_CRON, scheduledTime: Date.UTC(2026, 10, 27, 15, 7) },
       env,
       { waitUntil: (p: Promise<unknown>) => waits.push(p) },
     );
@@ -123,5 +132,82 @@ describe('hourly sync dispatch', () => {
     expect(urls.some(url => url.includes('api.github.com'))).toBe(false);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+  });
+});
+
+function cronHours(expression: string): number[] {
+  const field = expression.trim().split(/\s+/)[1];
+  if (!field || field === '*') throw new Error(`hour field is unrestricted: ${expression}`);
+  const hours: number[] = [];
+  for (const part of field.split(',')) {
+    const range = /^(\d{1,2})-(\d{1,2})$/.exec(part);
+    const single = /^(\d{1,2})$/.exec(part);
+    if (range) {
+      const start = Number(range[1]);
+      const end = Number(range[2]);
+      if (start > end || end > 23) throw new Error(`bad hour range: ${part}`);
+      for (let hour = start; hour <= end; hour += 1) hours.push(hour);
+    } else if (single) {
+      hours.push(Number(single[1]));
+    } else {
+      throw new Error(`unparsed hour part: ${part}`);
+    }
+  }
+  return [...new Set(hours)].sort((a, b) => a - b);
+}
+
+function readRepo(path: string): string {
+  return readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+}
+
+function captured(match: RegExpMatchArray): string | undefined {
+  return match[1];
+}
+
+function yamlCrons(source: string): string[] {
+  return [...source.matchAll(/^\s*- cron:\s*'([^']+)'/gm)].flatMap(match => {
+    const cron = captured(match);
+    return cron ? [cron] : [];
+  });
+}
+
+function wranglerCrons(source: string): string[] {
+  const stripped = source.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const block = stripped.match(/"crons"\s*:\s*\[([\s\S]*?)\]/);
+  const body = block ? captured(block) : undefined;
+  if (!body) throw new Error('wrangler crons missing');
+  return [...body.matchAll(/"([^"]+)"/g)].flatMap(match => {
+    const cron = captured(match);
+    return cron ? [cron] : [];
+  });
+}
+
+describe('daytime feed schedules', () => {
+  it('keeps worker crons on the daytime hour window and the same minutes', () => {
+    expect(FEED_REFRESH_CRON).toBe('7,27,47 13-23,0-3 * * *');
+    expect(wranglerCrons(readRepo('wrangler.jsonc'))).toEqual([FEED_REFRESH_CRON, SYNC_DISPATCH_CRON]);
+    expect(cronHours(FEED_REFRESH_CRON)).toEqual(DAYTIME_UTC_HOURS);
+    expect(cronHours(SYNC_DISPATCH_CRON)).toEqual(DAYTIME_UTC_HOURS);
+    for (const hour of QUIET_UTC_HOURS) {
+      expect(cronHours(SYNC_DISPATCH_CRON)).not.toContain(hour);
+    }
+  });
+
+  it('limits hourly feed sync workflows to the same daytime hours', () => {
+    const schedules: Record<string, string> = {
+      '.github/workflows/lmny-feed-sync.yml': '17 13-23,0-3 * * *',
+      '.github/workflows/belgium-color-sync.yml': '7 13-23,0-3 * * *',
+      '.github/workflows/lgd-color-sync.yml': '37 13-23,0-3 * * *',
+    };
+    for (const [path, expression] of Object.entries(schedules)) {
+      expect(yamlCrons(readRepo(path))).toEqual([expression]);
+      expect(cronHours(expression)).toEqual(DAYTIME_UTC_HOURS);
+    }
+    // Already inside the window: 00:17 UTC is 7:17 PM EST, three days a week.
+    expect(yamlCrons(readRepo('.github/workflows/backvault-feed-sync.yml'))).toEqual(['17 0 * * 0,2,4']);
+    expect(cronHours('17 0 * * 0,2,4')).toEqual([0]);
+    // Monday 13:41 UTC is 8:41 AM EST.
+    expect(yamlCrons(readRepo('.github/workflows/vendor-catalog-sync.yml'))).toEqual(['41 13 * * 1']);
+    expect(cronHours('41 13 * * 1')).toEqual([13]);
   });
 });

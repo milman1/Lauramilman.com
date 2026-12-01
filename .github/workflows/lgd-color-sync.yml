@@ -1,7 +1,9 @@
 name: LMNY colored loose-diamond sync
 on:
   schedule:
-    - cron: '37 * * * *'
+    # Daytime hourly only: 13:00–03:00 UTC (8 AM–10 PM EST, 9 AM–11 PM EDT).
+    # Quiet from 11 PM EST through 7 AM EST. Minute :37 is unchanged.
+    - cron: '37 13-23,0-3 * * *'
   workflow_dispatch:
     inputs:
       mode:

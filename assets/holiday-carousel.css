@@ -197,6 +197,31 @@
 
 .lm-holiday__btn:hover { background: var(--lmh-gold-light); }
 
+.lm-holiday__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lm-holiday__offer {
+  display: grid;
+  min-height: 42px;
+  padding: 10px 16px;
+  place-items: center;
+  background: #4c171c;
+  color: var(--lmh-cream);
+  font: 600 12px/1.4 var(--lmh-sans);
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.lm-holiday__offer:hover { text-decoration: underline; text-underline-offset: 4px; }
+.lm-holiday__offer:focus-visible { outline-offset: -4px; }
+
+.lm-holiday--editorial .lm-holiday__scrim { display: none; }
+
 .lm-holiday__controls {
   position: absolute;
   z-index: 3;
@@ -271,6 +296,49 @@
   clip: rect(0 0 0 0);
 }
 
+@media (min-width: 750px) {
+  .lm-holiday--editorial .lm-holiday__frame { aspect-ratio: 2; }
+
+  .lm-holiday--editorial .lm-holiday__copy {
+    inset: 0;
+    max-width: none;
+    pointer-events: none;
+  }
+
+  .lm-holiday--editorial :is(.lm-holiday__eyebrow, .lm-holiday__heading, .lm-holiday__sub, .lm-holiday__btn span) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Place the live links over the buttons printed in the approved artwork. */
+  .lm-holiday--editorial .lm-holiday__btn {
+    position: absolute;
+    top: 68%;
+    left: 6.5%;
+    width: 20.85%;
+    height: 7%;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    pointer-events: auto;
+  }
+
+  .lm-holiday--editorial .lm-holiday__btn:hover { background: rgb(255 255 255 / 12%); }
+
+  .lm-holiday--editorial .lm-holiday__actions--pair .lm-holiday__btn {
+    top: 67.6%;
+    left: 6.25%;
+    width: 15.65%;
+  }
+
+  .lm-holiday--editorial .lm-holiday__actions--pair .lm-holiday__btn--secondary { left: 23.05%; }
+}
+
 @media (max-width: 749px) {
   .lm-holiday__frame { aspect-ratio: 390 / 560; }
 
@@ -289,6 +357,39 @@
 
   .lm-holiday__heading { font-size: clamp(36px, 10vw, 48px); }
   .lm-holiday__controls { bottom: 14px; }
+
+  .lm-holiday--editorial .lm-holiday__frame {
+    aspect-ratio: auto;
+    display: grid;
+    padding-bottom: 60px;
+    background: #2a0c0d;
+  }
+
+  .lm-holiday--editorial .lm-holiday__slide {
+    position: relative;
+    grid-area: 1 / 1;
+  }
+
+  .lm-holiday--editorial .lm-holiday__media {
+    position: relative;
+    aspect-ratio: 1.13;
+    height: auto;
+  }
+
+  .lm-holiday--editorial .lm-holiday__copy {
+    position: relative;
+    inset: auto;
+    padding: 22px 22px 8px;
+    gap: 10px;
+  }
+
+  .lm-holiday--editorial .lm-holiday__sub { font: italic 18px/1.25 var(--lmh-serif); }
+  .lm-holiday--editorial .lm-holiday__btn { min-height: 44px; height: auto; padding: 8px 10px; }
+  .lm-holiday--editorial .lm-holiday__btn--secondary {
+    border: 1px solid var(--lmh-cream);
+    background: transparent;
+    color: var(--lmh-cream);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
