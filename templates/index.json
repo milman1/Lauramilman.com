@@ -204,7 +204,52 @@
       "settings": {
         "autoplay": true,
         "interval": 6,
-        "accessibility_label": "Holiday"
+        "accessibility_label": "Holiday",
+        "sale_visibility": "during"
+      }
+    },
+    "holiday-editorial": {
+      "type": "holiday-carousel",
+      "blocks": {
+        "engagement": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-engagement-editorial.webp",
+            "image_alt": "A couple seated together, with an emerald-cut engagement ring in view",
+            "image_focus": "right",
+            "eyebrow": "Engagement & loose diamonds",
+            "heading": "Something Extraordinary Begins Here.",
+            "subtext": "Exceptional diamonds, timeless settings and the guidance of your personal jeweler.",
+            "button_label": "Explore Diamonds",
+            "button_link": "/collections/lab-grown-diamonds",
+            "second_button_label": "Build Your Ring",
+            "second_button_link": "/pages/ring-builder"
+          }
+        },
+        "gift-gold": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-gold-editorial.webp",
+            "image_alt": "A woman wearing a blue gemstone pendant and a multicolored gemstone bracelet in yellow gold",
+            "image_focus": "right",
+            "heading": "This Holiday Season, Gift Gold.",
+            "subtext": "A little color. A touch of gold. A gift to treasure.",
+            "button_label": "Shop Gold Jewelry",
+            "button_link": "/collections/everyday-jewelry"
+          }
+        }
+      },
+      "block_order": [
+        "engagement",
+        "gift-gold"
+      ],
+      "settings": {
+        "autoplay": false,
+        "interval": 6,
+        "accessibility_label": "Engagement and holiday jewelry",
+        "sale_visibility": "after",
+        "editorial_artwork": true,
+        "welcome_offer": "Sign up for 10% off all jewelry on your first purchase"
       }
     },
     "hero": {
@@ -1124,6 +1169,7 @@
   },
   "order": [
     "holiday",
+    "holiday-editorial",
     "hero",
     "trust-strip",
     "ring-builder",
