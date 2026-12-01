@@ -68,14 +68,14 @@ describe('LMNY20 sale messaging', () => {
     expect(ringBuilder).toContain("render 'sale-window'");
   });
 
-  it('applies the code from every banner button', () => {
+  it('links holiday banners directly to shopping destinations', () => {
     const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//g, '')) as {
       sections: { holiday: { block_order: string[]; blocks: Record<string, { settings: { button_link: string } }> } };
     };
     const links = home.sections.holiday.block_order.map((id) => home.sections.holiday.blocks[id].settings.button_link);
     expect(links).toHaveLength(11);
-    for (const link of links) expect(link).toMatch(/^\/discount\/LMNY20\?redirect=\/collections\/[a-z0-9-]+$/);
+    for (const link of links) expect(link).toMatch(/^\/(pages|collections)\/[a-z0-9-]+$/);
     const preset = themeFile('sections/holiday-carousel.liquid');
-    expect(preset.match(/"button_link": "\/discount\/LMNY20\?redirect=\/collections\//g)).toHaveLength(11);
+    expect(preset).not.toMatch(/LMNY20|Black Friday|\/discount\//i);
   });
 });

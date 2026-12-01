@@ -177,6 +177,8 @@
   color: var(--lmh-cream);
 }
 
+.lm-holiday__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
 .lm-holiday__btn {
   margin-top: 6px;
   height: 48px;
