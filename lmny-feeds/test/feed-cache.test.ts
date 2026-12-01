@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error Cloudflare Worker runs native JavaScript.
 import worker from '../cloudflare-worker/feed-cache.js';
 // @ts-expect-error Cloudflare Worker runs native JavaScript.
-import { collectFeed } from '../cloudflare-worker/complete-feed.js';
+import { collectFeed, rowsFrom } from '../cloudflare-worker/complete-feed.js';
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 afterEach(() => vi.unstubAllGlobals());
@@ -49,5 +49,91 @@ describe('complete feed snapshots', () => {
     } };
     const result = await worker.fetch(new Request('https://cache.test/api/developer-api/diamond?type=lab&page=2&key=test-key'), env, {});
     expect(await result.json()).toEqual({ data: [] });
+  });
+});
+
+describe('Belgium Dia watch Stock envelope', () => {
+  const watches = [{ Stock_No: 'RW1' }, { Stock_No: 'T3505' }];
+
+  it('reads Stock and still returns null when no row array exists', () => {
+    expect(rowsFrom({ Stock: watches, Message: 'Success' })).toEqual(watches);
+    expect(rowsFrom({ Message: 'Success' })).toBeNull();
+    expect(rowsFrom({ data: [] })).toEqual([]);
+    expect(rowsFrom({ data: [], extras: [{ id: 9 }] })).toEqual([]);
+    expect(rowsFrom({ Message: 'Success', records: [{ id: 4 }] })).toEqual([{ id: 4 }]);
+  });
+
+  it('collects one watch page and does not request another', async () => {
+    const fetchPage = vi.fn(async (_page: number) => json({ Stock: watches, Message: 'Success' }));
+    await expect(collectFeed('watch', fetchPage)).resolves.toEqual(watches);
+    expect(fetchPage.mock.calls.map(c => c[0])).toEqual([1]);
+  });
+
+  it('paginates a Stock envelope and stops on an empty page', async () => {
+    const pages = [[{ id: 1 }, { id: 2 }], [{ id: 3 }], []];
+    const fetchPage = vi.fn(async (page: number) => json({ Stock: pages[page - 1], Message: 'Success' }));
+    expect(await collectFeed('lab', fetchPage)).toEqual([{ id: 1 }, { id: 2 }, { id: 3 }]);
+    expect(fetchPage.mock.calls.map(c => c[0])).toEqual([1, 2, 3]);
+  });
+
+  it('rejects a watch body with no row array and an empty Stock list', async () => {
+    await expect(collectFeed('watch', async () => json({ Message: 'Success' }))).rejects.toThrow('missing row array');
+    await expect(collectFeed('watch', async () => json({ Stock: [], Message: 'Success' }))).rejects.toThrow('incomplete or empty');
+  });
+
+  it('does not cache a watch body that has no row array', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => json({ Message: 'Success' })));
+    const put = vi.fn();
+    const env = { API_KEY: 'test-key', FEED_CACHE: {
+      get: vi.fn(async () => null), put,
+      getWithMetadata: vi.fn(async () => ({ value: null, metadata: null })),
+    } };
+    const result = await worker.fetch(new Request('https://cache.test/api/developer-api/watch?key=test-key'), env, {});
+    expect(result.status).toBe(503);
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('caches a Stock watch snapshot at feed:v2:watch and serves a later page from KV', async () => {
+    const upstream = vi.fn(async (url: string) => {
+      const parsed = new URL(String(url));
+      expect(parsed.pathname).toBe('/api/developer-api/watch');
+      expect(parsed.searchParams.get('page')).toBeNull();
+      return json({ Stock: watches, Message: 'Success' });
+    });
+    vi.stubGlobal('fetch', upstream);
+
+    const stored = new Map<string, { value: ArrayBuffer; metadata: { complete?: boolean; rows?: number; fetchedAt?: string } }>();
+    const put = vi.fn(async (key: string, value: BodyInit, opts: { metadata: { complete?: boolean; rows?: number; fetchedAt?: string } }) => {
+      stored.set(key, { value: await new Response(value).arrayBuffer(), metadata: opts.metadata });
+    });
+    const env = {
+      API_KEY: 'test-key',
+      FEED_CACHE: {
+        get: vi.fn(async () => null),
+        put,
+        getWithMetadata: vi.fn(async (key: string) => stored.get(key) ?? { value: null, metadata: null }),
+      },
+    };
+
+    const first = await worker.fetch(new Request('https://cache.test/api/developer-api/watch?key=test-key'), env, {});
+    expect(first.status).toBe(200);
+    expect(first.headers.get('X-Feed-Rows')).toBe('2');
+    expect(upstream).toHaveBeenCalledTimes(1);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(put.mock.calls[0]![0]).toBe('feed:v2:watch');
+    expect(put.mock.calls[0]![2].metadata).toMatchObject({ complete: true, rows: 2 });
+
+    const saved = stored.get('feed:v2:watch');
+    expect(saved?.metadata.fetchedAt).toEqual(expect.any(String));
+    const text = await new Response(
+      new Blob([saved!.value]).stream().pipeThrough(new DecompressionStream('gzip')),
+    ).text();
+    expect(JSON.parse(text)).toEqual({ data: watches });
+
+    const second = await worker.fetch(new Request('https://cache.test/api/developer-api/watch?page=2&key=test-key'), env, {});
+    expect(second.status).toBe(200);
+    expect(second.headers.get('X-Feed-Rows')).toBe('2');
+    expect(upstream).toHaveBeenCalledTimes(1);
+    expect(put).toHaveBeenCalledTimes(1);
   });
 });

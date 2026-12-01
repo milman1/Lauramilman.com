@@ -1,9 +1,17 @@
 // Only commit a cache snapshot after every supplier page succeeds.
+// Same search as extractRows in src/feeds/belgiumdia.ts: preferred keys
+// first, then every other key. Belgium Dia's watch body is { Stock, Message }.
+// An empty array is a real page; null means the body has no row array.
+const PREFERRED_ROW_KEYS = ['data', 'items', 'results', 'diamonds', 'stones', 'watches', 'products', 'rows', 'Stock'];
+
 export function rowsFrom(payload, depth = 0) {
   if (depth > 4 || !payload || typeof payload !== 'object') return null;
   if (Array.isArray(payload)) return payload.every(r => r && typeof r === 'object') ? payload : null;
-  for (const name of ['data', 'items', 'results', 'diamonds', 'stones', 'watches', 'products', 'rows']) {
-    if (!(name in payload)) continue;
+  const keys = [
+    ...PREFERRED_ROW_KEYS.filter(name => name in payload),
+    ...Object.keys(payload).filter(name => !PREFERRED_ROW_KEYS.includes(name)),
+  ];
+  for (const name of keys) {
     const rows = rowsFrom(payload[name], depth + 1);
     if (rows !== null) return rows;
   }
