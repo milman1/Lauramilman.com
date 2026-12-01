@@ -3,9 +3,8 @@
   LMNYWELCOME." Excludes watches and loose stones. High jewelry and vintage
   are included.
 
-  Rendered hidden (data-welcome-line). snippets/welcome-popup.liquid reveals
-  it at 12:00 AM New York time on 2 December 2026. Until then it stays hidden.
-  LMNY20's own end stays in snippets/sale-window.liquid.
+  Shown as soon as the page renders. snippets/welcome-popup.liquid can
+  still reveal a data-welcome-line that was left hidden. There is no date pause.
 
   Loose stones are excluded even when they also sit in a jewelry collection:
   the diamond template, product type (natural diamond, lab-grown diamond,
@@ -74,7 +73,7 @@
 {%- if customer.tags contains 'welcome10' -%}{%- assign offer_ok = false -%}{%- endif -%}
 
 {%- if offer_ok -%}
-  <p class="lm-offer-line" data-welcome-line hidden>
+  <p class="lm-offer-line" data-welcome-line>
     New clients: <a href="#FooterSignup" data-welcome-open>10% off jewelry</a> with code LMNYWELCOME. Excludes watches and loose stones. High jewelry and vintage included.
   </p>
   <style>

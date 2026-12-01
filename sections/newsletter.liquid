@@ -7,14 +7,8 @@
   <div class="lm-newsletter__container">
 
     <div class="lm-newsletter__text">
-      <h2 class="lm-newsletter__title">
-        <span data-welcome-pending>Join the Inner Circle</span>
-        <span data-welcome-line hidden>{{ section.settings.title | default: '10% off jewelry' }}</span>
-      </h2>
-      <p class="lm-newsletter__desc">
-        <span data-welcome-pending>New arrivals and private appointments, sent to your inbox.</span>
-        <span data-welcome-line hidden>{{ section.settings.description | default: 'Code LMNYWELCOME at checkout. Excludes watches and loose stones. High jewelry and vintage included.' }}</span>
-      </p>
+      <h2 class="lm-newsletter__title">{{ section.settings.title | default: '10% off jewelry' }}</h2>
+      <p class="lm-newsletter__desc">{{ section.settings.description | default: 'Code LMNYWELCOME at checkout. Excludes watches and loose stones. High jewelry and vintage included.' }}</p>
     </div>
 
     <div class="lm-newsletter__form-wrap">
@@ -31,15 +25,11 @@
             aria-label="Email address"
           >
           <button type="submit" class="lm-newsletter__btn">
-            <span data-welcome-pending>{{ section.settings.button_text | default: 'Subscribe' }}</span>
-            <span data-welcome-line hidden>Get the code</span>
+            {{ section.settings.button_text | default: 'Get the code' }}
           </button>
         </div>
         {%- if form.posted_successfully? -%}
-          <p class="lm-newsletter__success">
-            <span data-welcome-pending>Welcome to the inner circle.</span>
-            <span data-welcome-line hidden>{{ section.settings.success_message | default: 'Your code is LMNYWELCOME. 10% off jewelry. Excludes watches and loose stones.' }}</span>
-          </p>
+          <p class="lm-newsletter__success">{{ section.settings.success_message | default: 'Your code is LMNYWELCOME. 10% off jewelry. Excludes watches and loose stones.' }}</p>
         {%- endif -%}
         {%- if form.errors -%}
           <p class="lm-newsletter__error">{{ form.errors.messages['email'] }}</p>
@@ -196,7 +186,7 @@
       "type": "text",
       "id": "button_text",
       "label": "Button text",
-      "default": "Subscribe"
+      "default": "Get the code"
     },
     {
       "type": "text",

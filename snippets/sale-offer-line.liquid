@@ -37,7 +37,7 @@
 {%- if sale_is_watch contains 'true' -%}{%- assign sale_ok = false -%}{%- endif -%}
 
 {%- if sale_ok -%}
-  <p class="lm-sale-line" data-sale-live>
+  <p class="lm-sale-line" data-sale-live hidden>
     <strong>Black Friday:</strong> 20% off with code LMNY20 at checkout, through December 1.
   </p>
   {%- render 'sale-window' -%}
