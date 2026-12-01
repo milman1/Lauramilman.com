@@ -7,8 +7,14 @@
   <div class="lm-newsletter__container">
 
     <div class="lm-newsletter__text">
-      <h2 class="lm-newsletter__title">{{ section.settings.title | default: 'Join the Inner Circle' }}</h2>
-      <p class="lm-newsletter__desc">{{ section.settings.description | default: 'New arrivals and private appointments, sent to your inbox.' }}</p>
+      <h2 class="lm-newsletter__title">
+        <span data-welcome-pending>Join the Inner Circle</span>
+        <span data-welcome-line hidden>{{ section.settings.title | default: '10% off jewelry' }}</span>
+      </h2>
+      <p class="lm-newsletter__desc">
+        <span data-welcome-pending>New arrivals and private appointments, sent to your inbox.</span>
+        <span data-welcome-line hidden>{{ section.settings.description | default: 'Code LMNYWELCOME at checkout. Excludes watches and loose stones. High jewelry and vintage included.' }}</span>
+      </p>
     </div>
 
     <div class="lm-newsletter__form-wrap">
@@ -25,11 +31,15 @@
             aria-label="Email address"
           >
           <button type="submit" class="lm-newsletter__btn">
-            {{ section.settings.button_text | default: 'Subscribe' }}
+            <span data-welcome-pending>{{ section.settings.button_text | default: 'Subscribe' }}</span>
+            <span data-welcome-line hidden>Get the code</span>
           </button>
         </div>
         {%- if form.posted_successfully? -%}
-          <p class="lm-newsletter__success">{{ section.settings.success_message | default: 'Welcome to the inner circle.' }}</p>
+          <p class="lm-newsletter__success">
+            <span data-welcome-pending>Welcome to the inner circle.</span>
+            <span data-welcome-line hidden>{{ section.settings.success_message | default: 'Your code is LMNYWELCOME. 10% off jewelry. Excludes watches and loose stones.' }}</span>
+          </p>
         {%- endif -%}
         {%- if form.errors -%}
           <p class="lm-newsletter__error">{{ form.errors.messages['email'] }}</p>
@@ -168,13 +178,13 @@
       "type": "text",
       "id": "title",
       "label": "Heading",
-      "default": "Join the Inner Circle"
+      "default": "10% off jewelry"
     },
     {
       "type": "textarea",
       "id": "description",
       "label": "Description",
-      "default": "New arrivals and private appointments, sent to your inbox."
+      "default": "Code LMNYWELCOME at checkout. Excludes watches and loose stones. High jewelry and vintage included."
     },
     {
       "type": "text",
@@ -192,7 +202,7 @@
       "type": "text",
       "id": "success_message",
       "label": "Success message",
-      "default": "Welcome to the inner circle."
+      "default": "Your code is LMNYWELCOME. 10% off jewelry. Excludes watches and loose stones."
     }
   ],
   "presets": [

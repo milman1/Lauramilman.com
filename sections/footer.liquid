@@ -73,21 +73,34 @@
         </ul>
       </div>
       {%- comment -%}
-        Signup sits in the footer, as in the approved homepage preview. Same
-        customer form and tags as the newsletter section. No discount code.
+        Signup sits in the footer. Until 12:00 AM New York time on 2 December
+        2026 the neutral lines show. The welcome-popup schedule then hides
+        data-welcome-pending and reveals the 10% jewelry offer.
       {%- endcomment -%}
       <div class="footer__column footer__signup">
-        <h2 class="footer__column-title">{{ section.settings.signup_title | default: 'Join the Inner Circle' }}</h2>
-        <p class="footer__signup-text">{{ section.settings.signup_text | default: 'New gold, new diamonds and private appointments in Midtown, sent to your inbox.' }}</p>
+        <h2 class="footer__column-title">
+          <span data-welcome-pending>Join the Inner Circle</span>
+          <span data-welcome-line hidden>{{ section.settings.signup_title | default: '10% off jewelry' }}</span>
+        </h2>
+        <p class="footer__signup-text">
+          <span data-welcome-pending>New arrivals and private appointments, sent to your inbox.</span>
+          <span data-welcome-line hidden>{{ section.settings.signup_text | default: 'Code LMNYWELCOME at checkout. Excludes watches and loose stones. High jewelry and vintage included.' }}</span>
+        </p>
         {%- form 'customer', id: 'FooterSignup', class: 'footer__signup-form' -%}
           <input type="hidden" name="contact[tags]" value="newsletter,welcome10">
           <label for="FooterSignupEmail" class="footer__signup-label">Email address</label>
           <div class="footer__signup-field">
             <input id="FooterSignupEmail" type="email" name="contact[email]" placeholder="you@example.com" required autocomplete="email">
-            <button type="submit">Subscribe</button>
+            <button type="submit">
+              <span data-welcome-pending>Subscribe</span>
+              <span data-welcome-line hidden>Get the code</span>
+            </button>
           </div>
           {%- if form.posted_successfully? -%}
-            <p class="footer__signup-msg" role="status">{{ section.settings.signup_success | default: 'Welcome to the inner circle.' }}</p>
+            <p class="footer__signup-msg" role="status">
+              <span data-welcome-pending>Welcome to the inner circle.</span>
+              <span data-welcome-line hidden>{{ section.settings.signup_success | default: 'Your code is LMNYWELCOME. 10% off jewelry. Excludes watches and loose stones.' }}</span>
+            </p>
           {%- endif -%}
           {%- if form.errors -%}
             <p class="footer__signup-msg" role="alert">{{ form.errors.messages['email'] }}</p>
@@ -333,9 +346,9 @@
       "label": "TikTok URL"
     },
     { "type": "header", "content": "Signup" },
-    { "type": "text", "id": "signup_title", "label": "Signup heading", "default": "Join the Inner Circle" },
-    { "type": "textarea", "id": "signup_text", "label": "Signup text", "default": "New gold, new diamonds and private appointments in Midtown, sent to your inbox." },
-    { "type": "text", "id": "signup_success", "label": "Message after signing up", "default": "Welcome to the inner circle." }
+    { "type": "text", "id": "signup_title", "label": "Signup heading", "default": "10% off jewelry" },
+    { "type": "textarea", "id": "signup_text", "label": "Signup text", "default": "Code LMNYWELCOME at checkout. Excludes watches and loose stones. High jewelry and vintage included." },
+    { "type": "text", "id": "signup_success", "label": "Message after signing up", "default": "Your code is LMNYWELCOME. 10% off jewelry. Excludes watches and loose stones." }
 
   ]
 }

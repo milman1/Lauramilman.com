@@ -1,14 +1,17 @@
 {% comment %}
-  Newsletter signup popup. The welcome discount is permanently off
-  (merchant decision, 1 December 2026). WELCOME_OFFER_ENABLED in the
-  script below is false, so this popup, the floating tab, and any
-  product-page welcome line stay hidden. Do not restore a date-based
-  unpause when Black Friday ends. LMNY20 ends on its own schedule in
-  snippets/sale-window.liquid and must not reveal this signup.
+  Welcome offer popup. 10% off jewelry with code LMNYWELCOME. Excludes
+  watches and loose stones. High jewelry and vintage are included.
+
+  Hidden until 12:00:00 AM New York time on 2 December 2026, the moment
+  after Black Friday ends. LMNY20 keeps its own end in
+  snippets/sale-window.liquid (11:59:59 PM New York time on 1 December
+  2026). Do not reuse that timestamp here.
 
   Rendered from layout/theme.liquid. Kept as a snippet so it cannot
   fail as an invalid section type when included from the layout.
   Not rendered on ring-builder templates: it would open mid-choice.
+  The schedule script below still runs on those templates so the footer
+  and newsletter can switch to this offer on time.
 {% endcomment %}
 
 {%- unless customer.tags contains 'welcome10' or template.suffix contains 'ring-builder' -%}
@@ -16,9 +19,9 @@
   <div class="lm-welcome__backdrop" data-welcome-close></div>
   <div class="lm-welcome__card" role="dialog" aria-modal="true" aria-labelledby="LmWelcomeTitle">
     <button type="button" class="lm-welcome__close" data-welcome-close aria-label="Close">&times;</button>
-    <p class="lm-welcome__eyebrow">The list</p>
-    <h2 class="lm-welcome__title" id="LmWelcomeTitle">Join the Inner Circle</h2>
-    <p class="lm-welcome__copy">New arrivals and private appointments, sent to your inbox.</p>
+    <p class="lm-welcome__eyebrow">Welcome offer</p>
+    <h2 class="lm-welcome__title" id="LmWelcomeTitle">10% off jewelry</h2>
+    <p class="lm-welcome__copy">Code LMNYWELCOME at checkout. Excludes watches and loose stones. High jewelry and vintage included.</p>
 
     {%- form 'customer', id: 'LmWelcomeForm', class: 'lm-welcome__form' -%}
       <input type="hidden" name="contact[tags]" value="newsletter,welcome10">
@@ -31,32 +34,32 @@
         required
         autocomplete="email"
       >
-      <button type="submit">Subscribe</button>
+      <button type="submit">Get the code</button>
 
       {%- if form.posted_successfully? -%}
         <p class="lm-welcome__success" role="status">
-          Welcome to the inner circle.
+          Your code is LMNYWELCOME. 10% off jewelry. Excludes watches and loose stones.
         </p>
       {%- endif -%}
       {%- if form.errors -%}
         <p class="lm-welcome__error">{{ form.errors.messages.email }}</p>
       {%- endif -%}
     {%- endform -%}
-    <p class="lm-welcome__fine">30-day returns on eligible jewelry. Vintage, high jewelry, and watches are final sale.</p>
+    <p class="lm-welcome__fine">One use per customer. 10% off jewelry with code LMNYWELCOME. Excludes watches and loose stones. High jewelry and vintage included. 30-day returns on eligible jewelry. Vintage, high jewelry, and watches are final sale.</p>
   </div>
 </div>
 
 {%- comment -%}
   Reopen tab: after a visitor closes the popup, a slim tab on the left edge
-  brings the signup back. Left edge, mid screen, to stay clear of the chat
+  brings the offer back. Left edge, mid screen, to stay clear of the chat
   button (bottom right) and the full-width add-to-cart and diamond bars on
   mobile product pages. Its own × hides it for the rest of the visit
-  (sessionStorage); it returns on the next visit. The script never reveals
-  this tab while the welcome offer is off.
+  (sessionStorage); it returns on the next visit. The schedule script
+  reveals it only after Black Friday ends.
 {%- endcomment -%}
 <div class="lm-welcome-tab" id="LmWelcomeTab" hidden>
-  <button type="button" class="lm-welcome-tab__open" data-welcome-open aria-haspopup="dialog">Newsletter</button>
-  <button type="button" class="lm-welcome-tab__hide" data-welcome-tab-hide aria-label="Hide the newsletter signup">&times;</button>
+  <button type="button" class="lm-welcome-tab__open" data-welcome-open aria-haspopup="dialog">10% off jewelry</button>
+  <button type="button" class="lm-welcome-tab__hide" data-welcome-tab-hide aria-label="Hide the 10% off jewelry offer, code LMNYWELCOME. Excludes watches and loose stones.">&times;</button>
 </div>
 
 <style>
@@ -195,18 +198,24 @@
   }
 </style>
 
+{%- endunless -%}
+
+<style>
+  [data-welcome-line][hidden],
+  [data-welcome-pending][hidden] { display: none !important; }
+</style>
 <script>
   (function () {
+    // Resume at 12:00:00 AM New York time on 2 December 2026
+    // (2026-12-02T05:00:00Z), the moment after LMNY20 ends. The sale end
+    // itself stays in snippets/sale-window.liquid and is one second earlier.
+    // Checked in the browser because Liquid's 'now' is cached with the page.
+    var PAUSED_UNTIL = Date.UTC(2026, 11, 2, 5, 0, 0);
+    if (Date.now() < PAUSED_UNTIL) return;
+    document.querySelectorAll('[data-welcome-pending]').forEach(function (el) { el.hidden = true; });
+    document.querySelectorAll('[data-welcome-line]').forEach(function (el) { el.hidden = false; });
     var root = document.getElementById('LmWelcome');
     if (!root) return;
-    // Permanently off (merchant decision, 1 December 2026). The welcome
-    // discount is deactivated. Do not replace this with a date. Black Friday
-    // (LMNY20) ends on its own schedule in snippets/sale-window.liquid, and
-    // that end must not reveal this popup, the floating tab, or a
-    // product-page welcome line. Checked here, before any of that runs.
-    var WELCOME_OFFER_ENABLED = false;
-    if (!WELCOME_OFFER_ENABLED) return;
-    document.querySelectorAll('[data-welcome-line]').forEach(function (el) { el.hidden = false; });
     var key = 'lmny-welcome-dismissed';
     var joinedKey = 'lmny-welcome-joined';
     var tabKey = 'lmny-welcome-tab-hidden';
@@ -238,8 +247,8 @@
     document.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && !root.hidden) close();
     });
-    // A data-welcome-open link opens the same popup. Unreachable while
-    // WELCOME_OFFER_ENABLED is false.
+    // A "10% off jewelry" link opens the same popup, including the product-page
+    // offer line, even after the visitor dismissed the automatic one.
     document.addEventListener('click', function (event) {
       var trigger = event.target.closest('[data-welcome-open]');
       if (!trigger) return;
@@ -279,4 +288,3 @@
     setTimeout(function () { whenNavClosed(open); }, 20000);
   })();
 </script>
-{%- endunless -%}

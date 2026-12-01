@@ -1,13 +1,94 @@
 {% doc %}
-  Retired on purpose. The welcome discount is permanently off (merchant
-  decision, 1 December 2026), so this snippet renders nothing. No product
-  page shows a signup offer, including after Black Friday (LMNY20) ends.
-  The sale end lives only in snippets/sale-window.liquid.
+  One line on product pages after Black Friday: "10% off jewelry with code
+  LMNYWELCOME." Excludes watches and loose stones. High jewelry and vintage
+  are included.
 
-  Product templates may still render this snippet. It outputs no markup.
+  Rendered hidden (data-welcome-line). snippets/welcome-popup.liquid reveals
+  it at 12:00 AM New York time on 2 December 2026. Until then it stays hidden.
+  LMNY20's own end stays in snippets/sale-window.liquid.
 
-  @param {product} product - Accepted so existing renders stay valid. Unused.
+  Loose stones are excluded even when they also sit in a jewelry collection:
+  the diamond template, product type (natural diamond, lab-grown diamond,
+  gemstone, or any type containing "loose"), handle prefix nd- or lg-
+  (including colored stones lg-color- and lg-color-bd-), tags lmny-feed and
+  colored-stone-feed, and the loose-stone collections. Watches use
+  product-is-watch, plus feed handles w- and the time-pieces collection.
+  A watch that is also vintage or high jewelry stays excluded.
+
+  Hidden for customers tagged welcome10.
+
+  @param {product} product - The product being shown
 
   @example
   {% render 'welcome-offer-line', product: product %}
 {% enddoc %}
+
+{%- liquid
+  assign offer_ok = false
+  assign type_l = product.type | downcase | strip
+  assign handle_l = product.handle | downcase
+  assign handle_prefix = handle_l | slice: 0, 3
+  assign handle_watch = handle_l | slice: 0, 2
+  assign tags_l = product.tags | join: ',' | downcase
+  assign jewelry_types = 'rings|bracelets|necklaces|earrings|brooches|pendants|cufflinks|jewelry|wedding band|wedding bands' | split: '|'
+  assign eligible_handles = 'earrings,rings,necklaces,bracelets,pendants-1,wedding-bands,engagement-rings,finished-engagement-rings,mens-wedding-bands,mens-rings,chains,gold-chains,vintage-jewelry,estate-jewelry,cartier,chopard,hermes,tiffany,van-cleef-arpels,bvlgari,verdura,seaman-schepps,high-jewelry,high-jewelry-rings,high-jewelry-earrings,high-jewelry-bracelets,high-jewelry-necklaces,fancy-yellow-diamonds,fancy-pink-diamonds,fancy-green-diamonds,lab-grown-diamond-jewelry,lab-grown-bracelets,lab-grown-necklaces,lab-grown-pendants,lab-grown-earrings,lab-grown-rings,lab-grown-engagement-rings' | split: ','
+
+  if jewelry_types contains type_l
+    assign offer_ok = true
+  endif
+  for c in product.collections
+    if eligible_handles contains c.handle
+      assign offer_ok = true
+      break
+    endif
+  endfor
+-%}
+{%- capture offer_is_high -%}{% render 'product-is-high-jewelry', product: product %}{%- endcapture -%}
+{%- if offer_is_high contains 'true' -%}{%- assign offer_ok = true -%}{%- endif -%}
+{%- capture offer_is_vintage -%}{% render 'product-is-vintage', product: product %}{%- endcapture -%}
+{%- if offer_is_vintage contains 'true' -%}{%- assign offer_ok = true -%}{%- endif -%}
+
+{%- liquid
+  assign loose_collections = 'natural-diamonds,lab-grown-diamonds,colored-lab-grown-diamonds,time-pieces' | split: ','
+  if template.suffix == 'diamond'
+    assign offer_ok = false
+  endif
+  if type_l == 'natural diamond' or type_l == 'lab-grown diamond' or type_l == 'lab grown diamond' or type_l == 'gemstone' or type_l contains 'loose'
+    assign offer_ok = false
+  endif
+  if handle_prefix == 'lg-' or handle_prefix == 'nd-' or handle_watch == 'w-'
+    assign offer_ok = false
+  endif
+  if tags_l contains 'lmny-feed' or tags_l contains 'colored-stone-feed'
+    assign offer_ok = false
+  endif
+  for c in product.collections
+    if loose_collections contains c.handle
+      assign offer_ok = false
+      break
+    endif
+  endfor
+-%}
+{%- capture offer_is_watch -%}{% render 'product-is-watch', product: product %}{%- endcapture -%}
+{%- if offer_is_watch contains 'true' -%}{%- assign offer_ok = false -%}{%- endif -%}
+{%- if customer.tags contains 'welcome10' -%}{%- assign offer_ok = false -%}{%- endif -%}
+
+{%- if offer_ok -%}
+  <p class="lm-offer-line" data-welcome-line hidden>
+    New clients: <a href="#FooterSignup" data-welcome-open>10% off jewelry</a> with code LMNYWELCOME. Excludes watches and loose stones. High jewelry and vintage included.
+  </p>
+  <style>
+    .lm-offer-line[hidden] { display: none !important; }
+    .lm-offer-line {
+      margin: 0.6rem 0 0;
+      font-family: var(--font-body, 'Montserrat', sans-serif);
+      font-size: 0.82rem;
+      color: var(--text-dark, #2C1810);
+    }
+    .lm-offer-line a {
+      color: inherit;
+      font-weight: 600;
+      text-underline-offset: 0.2em;
+    }
+  </style>
+{%- endif -%}
