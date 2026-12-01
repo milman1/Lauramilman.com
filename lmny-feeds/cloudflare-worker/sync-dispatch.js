@@ -6,11 +6,20 @@
  * hours), so sold stones stayed listed for hours. Cloudflare cron triggers
  * fire on time, so this Worker starts the run at :17 instead.
  *
- * The run is a workflow_dispatch with `scheduled: true`. The workflow treats
- * that exactly like its own schedule: live only while the repo variable
+ * The run is a workflow_dispatch. The workflow treats `scheduled=true`
+ * exactly like its own schedule: live only while the repo variable
  * LMNY_SYNC_LIVE is 'true', otherwise a dry run. The Worker cannot force a
  * live run. The GitHub schedule stays as a backup; the workflow's concurrency
  * group queues a second start behind a running one instead of overlapping.
+ *
+ * GitHub's dispatch API types every input as a string. A JSON boolean is
+ * rejected ("true is not a string") and no workflow run is created. An
+ * omitted boolean input has also been rejected with 422 "Provided value ''
+ * for input … not in the list of allowed values", again before a run exists.
+ * Both booleans are therefore sent as the strings "true". dry_run "true" is
+ * not a live run; the workflow ignores dry_run when scheduled is true.
+ * Never send dry_run "false" — that would write to Shopify if the schedule
+ * rewrite did not happen.
  *
  * Needs the Worker secret GITHUB_DISPATCH_TOKEN: a fine-grained token limited
  * to this repository with "Actions: Read and write". Without it the cron logs
@@ -21,28 +30,71 @@ export const SYNC_DISPATCH_CRON = '17 * * * *';
 const REPO = 'milman1/Lauramilman.com';
 const WORKFLOW = 'lmny-feed-sync.yml';
 
+/**
+ * The :17 trigger is the sync. Cloudflare documents `controller.cron` as an
+ * exact character match with the configured expression, and the live trigger
+ * is `17 * * * *`. The UTC minute is the same fact: the feed cron is only
+ * :07, :27, and :47, so minute 17 cannot be a feed refresh. Matching the
+ * minute as well keeps a spacing or normalization difference in `cron` from
+ * falling through into a watch refresh that never calls GitHub.
+ */
+export function isSyncDispatch(controller) {
+  const cron = typeof controller?.cron === 'string' ? controller.cron : '';
+  if (cron === SYNC_DISPATCH_CRON) return true;
+  const scheduledTime = controller?.scheduledTime;
+  if (typeof scheduledTime !== 'number' || !Number.isFinite(scheduledTime)) return false;
+  return new Date(scheduledTime).getUTCMinutes() === 17;
+}
+
+function dispatchToken(env) {
+  const raw = env?.GITHUB_DISPATCH_TOKEN;
+  if (typeof raw !== 'string') return '';
+  return raw.trim().replace(/^Bearer\s+/i, '');
+}
+
+function logEvent(level, fields) {
+  const line = JSON.stringify(fields);
+  if (level === 'error') console.error(line);
+  else console.log(line);
+}
+
 export async function dispatchSync(env, fetchImpl = fetch) {
-  const token = env.GITHUB_DISPATCH_TOKEN;
+  const token = dispatchToken(env);
   if (!token) {
-    console.log('Sync dispatch skipped: GITHUB_DISPATCH_TOKEN is not set');
+    logEvent('error', { message: 'sync dispatch skipped', reason: 'no_token' });
     return { dispatched: false, reason: 'no_token' };
   }
-  const res = await fetchImpl(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'lmny-feed-cache-worker',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ ref: 'main', inputs: { scheduled: 'true' } }),
-    signal: AbortSignal.timeout(15_000),
-  });
+  // Strings, not booleans. See the file comment.
+  const inputs = { scheduled: 'true', dry_run: 'true' };
+  let res;
+  try {
+    res = await fetchImpl(`https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}/dispatches`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'lmny-feed-cache-worker',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ref: 'main', inputs }),
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    logEvent('error', { message: 'sync dispatch failed', error: detail });
+    throw error;
+  }
   if (res.status !== 204 && res.status !== 200) {
-    const detail = (await res.text()).slice(0, 300);
+    let detail = '';
+    try {
+      detail = (await res.text()).slice(0, 300);
+    } catch (error) {
+      detail = error instanceof Error ? error.message : 'unreadable body';
+    }
+    logEvent('error', { message: 'sync dispatch refused', status: res.status, detail });
     throw new Error(`Sync dispatch failed: HTTP ${res.status} ${detail}`);
   }
-  console.log('Sync dispatch sent');
-  return { dispatched: true };
+  logEvent('info', { message: 'sync dispatch sent', status: res.status });
+  return { dispatched: true, status: res.status };
 }
