@@ -2352,8 +2352,18 @@
       if (state.screen === 'catalog') { catalogShell(); if (state.kind === 'setting') settingResults(); else search(); }
       if (state.screen === 'detail') detail();
       if (state.screen === 'review') review();
-      const stage = state.screen === 'review' ? 3 : state.setting || state.diamond ? 2 : 1;
-      root.querySelectorAll('[data-stage]').forEach(el => { const on = +el.dataset.stage === stage; el.classList.toggle('active', on); if (on) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
+      const stage = state.screen === 'review' ? 3 : state.filters.design && state.diamond ? 3 : state.setting || state.diamond || state.filters.design ? 2 : 1;
+      const first = state.filters.design || state.entry === 'setting' ? 'setting' : 'diamond';
+      const second = first === 'setting' ? 'diamond' : 'setting';
+      const labels = [t('choose_' + first), t('choose_' + second), t('review_and_bag')];
+      root.querySelectorAll('[data-stage]').forEach(el => {
+        const number = Number(el.dataset.stage);
+        const on = number === stage;
+        el.textContent = number + ' · ' + labels[number - 1];
+        el.classList.toggle('active', on);
+        if (on) el.setAttribute('aria-current', 'step');
+        else el.removeAttribute('aria-current');
+      });
       summary();
       persist();
       const mail = root.querySelector('[data-ring-email]');

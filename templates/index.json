@@ -459,7 +459,8 @@
         "title": "Meet Laura Milman",
         "text": "More than 30 years in New York’s Diamond District. Discover Laura’s journey from a kitchen-table sketchbook to her own jewelry house.",
         "link_text": "Read Laura's Story",
-        "link_url": "/pages/about"
+        "link_url": "/pages/about",
+        "appointment_url": "/pages/private-clients"
       }
     },
     "finished-engagement-rings": {
