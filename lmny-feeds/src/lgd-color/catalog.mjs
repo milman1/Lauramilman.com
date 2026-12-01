@@ -162,7 +162,16 @@ export async function fetchInventory(key, fetcher = fetch, type = 'certified_col
     if (page===1) { totalPages=Number(data.total_page); totalResults=Number(data.total_results); }
     if (Number(data.total_page)!==totalPages || Number(data.total_results)!==totalResults || !data.data.length) throw new Error('Feed snapshot changed during pagination');
     rows.push(...data.data);
-    if (page===totalPages) { if (rows.length!==totalResults) throw new Error('Incomplete feed snapshot'); return rows; }
+    if (page===totalPages) {
+      // LGD counts distinct stones in total_results but can list one twice
+      // (seen 2026-12-01: 1,541 rows, 1,539 stones, the repeats byte-identical).
+      // Exact copies collapse to one; a stock number whose copies differ stays,
+      // and normalizeFeed refuses it as a duplicate.
+      const seen = new Set(), unique = [];
+      for (const row of rows) { const k = JSON.stringify(row); if (!seen.has(k)) { seen.add(k); unique.push(row); } }
+      if (unique.length!==totalResults) throw new Error('Incomplete feed snapshot');
+      return unique;
+    }
   }
   throw new Error('Feed page limit exceeded');
 }

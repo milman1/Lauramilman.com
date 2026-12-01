@@ -164,10 +164,29 @@ export function isColoredRow(raw: Raw): boolean {
   return color !== '' && !WHITE.has(color);
 }
 
+/**
+ * Belgium Dia sends the intensity as a code. Seen on 2026-11-30 (496 colored
+ * rows): FV, I, FC, VIVID, plus VL, L, and FCL. Avi confirmed those three on
+ * 2026-12-01: VL is Very Light, L is Light, and FCL is Fancy Light. Each code
+ * maps to the phrase in INTENSITIES, which is also the storefront filter label
+ * and the intensity half of the listing color ("Very Light Brown").
+ */
+const INTENSITY_CODES: Record<string, string> = {
+  FV: 'FANCY VIVID',
+  VIVID: 'FANCY VIVID',
+  I: 'FANCY INTENSE',
+  INTENSE: 'FANCY INTENSE',
+  FC: 'FANCY',
+  FCL: 'FANCY LIGHT',
+  VL: 'VERY LIGHT',
+  L: 'LIGHT',
+};
+
 /** "FANCY VIVID GREEN" + intensity field → { color: 'GREEN', intensity: 'Fancy Vivid' }. */
 export function parseColor(colorField: string, intensityField: string): { color: string; intensity: string } | null {
   let color = colorField.trim().toUpperCase().replace(/\s+/g, ' ');
-  let intensity = titleCase(intensityField);
+  const code = intensityField.trim().toUpperCase();
+  let intensity = titleCase(INTENSITY_CODES[code] ?? intensityField);
   const lead = LEADING_INTENSITY.find((w) => color.startsWith(w + ' '));
   if (lead) {
     color = color.slice(lead.length + 1);

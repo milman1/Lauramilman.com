@@ -25,3 +25,16 @@ test('colored stones use the white loose lab-grown tiers, rounded to the dollar'
 test('over-limit withdrawal names the counts and a reviewed maximum allows it',()=>{const s=normalizeRow(fixture()).stone;const catalog=Array.from({length:151},(_,i)=>({id:'p'+i,handle:'lg-color-gone'+i,tags:[FEED_TAG],status:'ACTIVE'}));assert.throws(()=>planFor([s],catalog),e=>e instanceof SafeError&&/withdrawal of 151 stones exceeds the limit of 150 \(151 live\)/.test(e.message));assert.equal(planFor([s],catalog.slice(0,150)).holds.length,150);assert.equal(planFor([s],catalog,{maxWithdrawals:151}).holds.length,151);assert.throws(()=>planFor([s],catalog,{maxWithdrawals:9}),SafeError);});
 test('a preview reports withdrawals over the limit instead of stopping',()=>{const s=normalizeRow(fixture()).stone;const catalog=Array.from({length:10},(_,i)=>({id:'p'+i,handle:'lg-color-gone'+i,tags:[FEED_TAG],status:'ACTIVE'}));assert.equal(planFor([s],catalog,{checkLimit:false}).holds.length,10);});
 test('stocked shapes beyond the classic list are accepted under their storefront button names',()=>{const shape=v=>normalizeRow(fixture({Shape:v})).stone?.shape;assert.equal(shape('ASHOKA'),'Ashoka');assert.equal(shape('Hexagonal'),'Hexagonal');assert.equal(shape('EuropeanCut'),'European Cut');assert.equal(shape('KITE STEP CUT'),'Kite Step Cut');assert.equal(shape('MARQUISE MODIFIED BRILLI'),'Marquise');assert.equal(shape('OCTAGONAL STEP CUT'),'Octagonal');assert.equal(shape('RADIANT'),'Radiant');assert.equal(shape('CUSHION MODIFIED'),'Cushion');assert.equal(normalizeRow(fixture({Shape:'LILYCUT'})).reason,'scope');assert.equal(normalizeRow(fixture({Shape:'RING'})).reason,'scope');});
+
+test('exact repeats of one stone collapse; a short feed and conflicting repeats are still refused',async()=>{
+  const feed=(data,total)=>async()=>({ok:true,json:async()=>({page_no:1,total_page:1,total_results:total,data})});
+  const a=fixture({Stock_No:'DUP1'}),b=fixture({Stock_No:'DUP2'});
+  // LGD, 2026-12-01: total_results counts distinct stones, the list repeats two of them.
+  assert.equal((await fetchInventory('secret',feed([a,b,{...a},{...b}],2))).length,2);
+  // Fewer distinct stones than declared is still an incomplete snapshot.
+  await assert.rejects(()=>fetchInventory('secret',feed([a,{...a}],2)),/Incomplete feed snapshot/);
+  // The same stock number with different content is kept, then refused by normalizeFeed.
+  const conflicting=await fetchInventory('secret',feed([a,{...a,Weight:'9.99'}],2));
+  assert.equal(conflicting.length,2);
+  assert.throws(()=>normalizeFeed(conflicting),/Duplicate stock number/);
+});

@@ -1,6 +1,6 @@
 import { readFile, rm } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
-import { BELGIUM_TAG, FEED_TAG, normalizeRow, ownsBelgium, ownsLgd, payloadFor } from '../../src/lgd-color/catalog.mjs';
+import { BELGIUM_TAG, FEED_TAG, INTENSITIES, normalizeRow, ownsBelgium, ownsLgd, payloadFor } from '../../src/lgd-color/catalog.mjs';
 import { emptySnapshotAction, LGD_SOURCE, main, planFor } from '../../src/lgd-color/sync.mjs';
 import { BELGIUM_SOURCE, availabilityBucket, classifyAvailability, fetchBelgiumLabRows, isColoredRow, normalizeBelgiumFeed, normalizeBelgiumRow, parseColor } from '../../src/lgd-color/belgium.js';
 
@@ -24,6 +24,38 @@ describe('Belgium Dia colored lab stones', () => {
     expect(stone).toMatchObject({ cost: 300, retail: 675, handle: 'lg-color-bd-bx100', color: 'Pink', intensity: 'Fancy Intense', certificate: 'LG612345678', sourceTag: BELGIUM_TAG });
   });
 
+  it('reads the intensity codes Belgium Dia sends, including the confirmed light grades', () => {
+    expect(parseColor('PINK', 'FV')).toEqual({ color: 'PINK', intensity: 'Fancy Vivid' });
+    expect(parseColor('BLUE', 'fv')).toEqual({ color: 'BLUE', intensity: 'Fancy Vivid' });
+    expect(parseColor('YELLOW', 'VIVID')).toEqual({ color: 'YELLOW', intensity: 'Fancy Vivid' });
+    expect(parseColor('PINK', 'I')).toEqual({ color: 'PINK', intensity: 'Fancy Intense' });
+    expect(parseColor('YELLOW', 'FC')).toEqual({ color: 'YELLOW', intensity: 'Fancy' });
+    // Avi, 2026-12-01. These phrases are the INTENSITIES members the title,
+    // tag, color metafield, and storefront filter all expect.
+    expect(parseColor('BROWN', 'VL')).toEqual({ color: 'BROWN', intensity: 'Very Light' });
+    expect(parseColor('PINK', 'vl')).toEqual({ color: 'PINK', intensity: 'Very Light' });
+    expect(parseColor('YELLOW', 'L')).toEqual({ color: 'YELLOW', intensity: 'Light' });
+    expect(parseColor('GREEN', 'l')).toEqual({ color: 'GREEN', intensity: 'Light' });
+    expect(parseColor('BLUE', 'FCL')).toEqual({ color: 'BLUE', intensity: 'Fancy Light' });
+    expect(parseColor('ORANGE', 'fcl')).toEqual({ color: 'ORANGE', intensity: 'Fancy Light' });
+    expect(parseColor('PINK', 'VERY LIGHT')).toEqual({ color: 'PINK', intensity: 'Very Light' });
+    expect(parseColor('PINK', 'LIGHT')).toEqual({ color: 'PINK', intensity: 'Light' });
+    expect(parseColor('PINK', 'FANCY LIGHT')).toEqual({ color: 'PINK', intensity: 'Fancy Light' });
+    for (const intensity of ['Very Light', 'Light', 'Fancy Light']) expect(INTENSITIES.has(intensity)).toBe(true);
+    expect(parseColor('BROWN', 'XYZ')).toBeNull();
+    expect(parseColor('DEEP ORANGE', 'FC')).toBeNull();
+    expect(normalizeBelgiumRow(row({ Fancy_Color_Intensity: 'FV' })).stone).toMatchObject({ intensity: 'Fancy Vivid', color: 'Pink' });
+    for (const [code, intensity, color] of [['VL', 'Very Light', 'Brown'], ['L', 'Light', 'Yellow'], ['FCL', 'Fancy Light', 'Pink']] as const) {
+      const stone = normalizeBelgiumRow(row({ Fancy_Color_Intensity: code, Color: color.toUpperCase() })).stone!;
+      expect(stone).toMatchObject({ intensity, color });
+      const listing = payloadFor(stone, undefined, 'DRAFT');
+      expect(listing.title).toContain(`${intensity} ${color}`);
+      expect(listing.tags).toContain(intensity);
+      const colorMeta = listing.metafields.find((m: { namespace: string; key: string }) => m.namespace === 'custom' && m.key === 'color');
+      expect(colorMeta?.value).toBe(`${intensity} ${color}`);
+    }
+  });
+
   it('names the scope check and value that refused each stone, without prices', () => {
     const feed = normalizeBelgiumFeed([
       row({ Stock_No: 'A1', Shape: 'OV' }),
@@ -45,6 +77,9 @@ describe('Belgium Dia colored lab stones', () => {
   it('reads intensity from the Color value when the intensity field is blank', () => {
     expect(parseColor('FANCY VIVID GREEN', '')).toEqual({ color: 'GREEN', intensity: 'Fancy Vivid' });
     expect(parseColor('BLUE', 'FANCY')).toEqual({ color: 'BLUE', intensity: 'Fancy' });
+    expect(parseColor('FANCY LIGHT PINK', '')).toEqual({ color: 'PINK', intensity: 'Fancy Light' });
+    expect(parseColor('VERY LIGHT BROWN', '')).toEqual({ color: 'BROWN', intensity: 'Very Light' });
+    expect(parseColor('LIGHT YELLOW', '')).toEqual({ color: 'YELLOW', intensity: 'Light' });
   });
 
   it('holds what LGD rules would not list instead of guessing', () => {
