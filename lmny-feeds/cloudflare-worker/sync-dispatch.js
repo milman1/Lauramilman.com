@@ -2,9 +2,12 @@
  * Hourly start for the LMNY feed sync (.github/workflows/lmny-feed-sync.yml).
  *
  * WHY: GitHub's own schedule is best-effort. From 14 to 27 November 2026 the
- * '17 * * * *' schedule ran 40 times in 13 days (about 3 a day, gaps of 6-14
- * hours), so sold stones stayed listed for hours. Cloudflare cron triggers
- * fire on time, so this Worker starts the run at :17 instead.
+ * all-hours '17 * * * *' schedule ran 40 times in 13 days (about 3 a day, gaps
+ * of 6-14 hours), so sold stones stayed listed for hours. Cloudflare cron
+ * triggers fire on time, so this Worker starts the run at :17 instead. Both
+ * this trigger and the GitHub backup are daytime only: `17 13-23,0-3 * * *`
+ * (13:00–03:00 UTC, 8 AM–10 PM EST, 9 AM–11 PM EDT). Quiet from 11 PM EST
+ * through 7 AM EST.
  *
  * The run is a workflow_dispatch. The workflow treats `scheduled=true`
  * exactly like its own schedule: live only while the repo variable
@@ -26,14 +29,15 @@
  * a skip and does nothing.
  */
 
-export const SYNC_DISPATCH_CRON = '17 * * * *';
+/** Exact `controller.cron` for the daytime :17 GitHub dispatch. */
+export const SYNC_DISPATCH_CRON = '17 13-23,0-3 * * *';
 const REPO = 'milman1/Lauramilman.com';
 const WORKFLOW = 'lmny-feed-sync.yml';
 
 /**
  * The :17 trigger is the sync. Cloudflare documents `controller.cron` as an
- * exact character match with the configured expression, and the live trigger
- * is `17 * * * *`. The UTC minute is the same fact: the feed cron is only
+ * exact character match with the configured expression, which is
+ * `17 13-23,0-3 * * *`. The UTC minute is the same fact: the feed cron is only
  * :07, :27, and :47, so minute 17 cannot be a feed refresh. Matching the
  * minute as well keeps a spacing or normalization difference in `cron` from
  * falling through into a watch refresh that never calls GitHub.
