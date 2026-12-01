@@ -72,6 +72,7 @@ as `color_below_floor`; `src/lgd-color/belgium.ts` picks them up instead.
   withdrawals to its own stones. The storefront treats both the same.
 - A stone whose IGI report is already listed (by LGD or any lab-grown product)
   is skipped as `duplicate_certificate`.
+- Belgium Dia intensity codes map to the storefront labels: `FV`/`VIVID` Fancy Vivid, `I` Fancy Intense, `FC` Fancy, `FCL` Fancy Light, `L` Light, `VL` Very Light (Avi, 2026-12-01).
 - Held, never guessed: modifier colors ("Yellowish Green"), unknown intensity,
   non-IGI, clarity below SI2, no IGI report number, no HTTPS photo or MP4/WebM
   video, memo / hold / sold / not-available status, or a cost below the lab $/ct floor.

@@ -166,8 +166,10 @@ export function isColoredRow(raw: Raw): boolean {
 
 /**
  * Belgium Dia sends the intensity as a code. Seen on 2026-11-30 (496 colored
- * rows): FV, I, FC, VIVID. Only codes whose meaning is certain are mapped;
- * L, VL and FCL (5 stones) stay out of scope until the grade is confirmed.
+ * rows): FV, I, FC, VIVID, plus VL, L, and FCL. Avi confirmed those three on
+ * 2026-12-01: VL is Very Light, L is Light, and FCL is Fancy Light. Each code
+ * maps to the phrase in INTENSITIES, which is also the storefront filter label
+ * and the intensity half of the listing color ("Very Light Brown").
  */
 const INTENSITY_CODES: Record<string, string> = {
   FV: 'FANCY VIVID',
@@ -175,6 +177,9 @@ const INTENSITY_CODES: Record<string, string> = {
   I: 'FANCY INTENSE',
   INTENSE: 'FANCY INTENSE',
   FC: 'FANCY',
+  FCL: 'FANCY LIGHT',
+  VL: 'VERY LIGHT',
+  L: 'LIGHT',
 };
 
 /** "FANCY VIVID GREEN" + intensity field → { color: 'GREEN', intensity: 'Fancy Vivid' }. */
