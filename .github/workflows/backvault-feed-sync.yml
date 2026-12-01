@@ -27,7 +27,9 @@ name: The Back Vault sync
 
 on:
   schedule:
-    # Three times a week: Sunday, Tuesday, Thursday at 00:17 UTC.
+    # Three times a week: Sunday, Tuesday, Thursday at 00:17 UTC
+    # (7:17 PM EST / 8:17 PM EDT). Hour 0 is inside the daytime window
+    # 13-23,0-3 UTC, so this job does not run overnight.
     # Offset from midnight to avoid GitHub scheduler congestion at :00.
     - cron: '17 0 * * 0,2,4'
   workflow_dispatch:

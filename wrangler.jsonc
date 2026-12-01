@@ -40,8 +40,10 @@
   "triggers": {
     // :07 natural, :27 lab, :47 watch — 20 minutes apart; the key's
     // upstream limit is 1 request per 15 minutes.
-    // :17 starts the hourly Shopify feed sync on GitHub (sync-dispatch.js);
+    // :17 starts the Shopify feed sync on GitHub (sync-dispatch.js);
     // it makes no supplier request. Needs the GITHUB_DISPATCH_TOKEN secret.
-    "crons": ["7,27,47 * * * *", "17 * * * *"]
+    // Daytime only: 13:00–03:00 UTC (8 AM–10 PM EST, 9 AM–11 PM EDT).
+    // Quiet from 11 PM EST through 7 AM EST (04:00–12:59 UTC).
+    "crons": ["7,27,47 13-23,0-3 * * *", "17 13-23,0-3 * * *"]
   }
 }

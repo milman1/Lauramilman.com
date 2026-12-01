@@ -4,9 +4,11 @@
  *
  * WHY: the Belgium Dia key allows ONE request per 15 minutes. Three feeds
  * fetched seconds apart in one sync run means only the first gets data.
- * This Worker refreshes one feed every 20 minutes on a cron (inside the
- * limit), stores the JSON in KV, and serves the sync from cache — so the
- * hourly sync reads natural, lab AND watch instantly, every run.
+ * This Worker refreshes one feed every 20 minutes during daytime hours
+ * (13:00–03:00 UTC) on a cron (inside the limit), stores the JSON in KV,
+ * and serves the sync from cache — so the daytime sync reads natural, lab
+ * AND watch instantly, every run. The snapshot is served for three hours,
+ * so the first request after the overnight quiet refreshes upstream.
  *
  * THE KEY IS SELF-HEALING — there is no secret to keep in sync. The sync
  * already sends the real key on every request (that's how the cache is
@@ -20,8 +22,9 @@
  * 1. Deployed by the git-connected Workers Build on push to main
  *    (project "lauramilman-com", config in wrangler.jsonc at the repo root).
  * 2. Storage & Databases → KV namespace LMNY_FEEDS, bound as FEED_CACHE.
- * 3. Cron trigger 7,27,47 * * * *
- *    (:07 natural, :27 lab, :47 watch — 20 minutes apart, limit is 15)
+ * 3. Cron trigger 7,27,47 13-23,0-3 * * *
+ *    (:07 natural, :27 lab, :47 watch — 20 minutes apart, limit is 15;
+ *    daytime only, 8 AM–10 PM EST)
  * 4. In GitHub → Settings → Secrets and variables → Actions → Variables:
  *      BELGIUMDIA_API_URL = https://lauramilman-com.<subdomain>.workers.dev
  *    Nothing else changes — the sync already honors that override and
@@ -39,6 +42,8 @@ import { dispatchSync, isSyncDispatch } from './sync-dispatch.js';
 
 const UPSTREAM = 'https://belgiumdia.com';
 const FEEDS = ['natural', 'lab', 'watch'];
+/** Exact `controller.cron` for the daytime KV refresh (:07, :27, :47). */
+export const FEED_REFRESH_CRON = '7,27,47 13-23,0-3 * * *';
 /** Cron fires at :07 / :27 / :47 — minute picks the feed to refresh. */
 const CRON_SLOTS = { 7: 'natural', 27: 'lab', 47: 'watch' };
 /** KV key holding the supplier key last proven to work. */

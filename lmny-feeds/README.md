@@ -704,7 +704,8 @@ artifact. Needs `ANTHROPIC_API_KEY` alongside the usual Shopify secrets.
 - **pull_request** touching `lmny-feeds/` → always dry-run (the PR's CI signal
   *is* the dry-run report).
 - **workflow_dispatch** → `dry_run` input, default `true`; untick for live.
-- **schedule** (hourly at :17) → live when `LMNY_SYNC_LIVE=true`.
+- **schedule** (hourly at :17, daytime only: `17 13-23,0-3 * * *`,
+  13:00–03:00 UTC / 8 AM–10 PM EST) → live when `LMNY_SYNC_LIVE=true`.
 - **LGD white lab stones** → add `lgd-lab` to `SYNC_FEEDS` (needs the
   `LGD_API_KEY` secret). Same lab tiers; handle `lg-lu-`, SKU `LU-<stock>`,
   admin-only supplier `LGD`; only Available rows. A stone both suppliers offer
@@ -714,15 +715,17 @@ artifact. Needs `ANTHROPIC_API_KEY` alongside the usual Shopify secrets.
   `$app.supplier` field (`Belgium Dia`), pinned on the Admin product page and
   never on the storefront. Existing products are filled in 2,500 per run
   (`src/supplierBackfill.ts`) rather than rewritten.
-- **Cloudflare timer** → the feed-cache Worker's `17 * * * *` cron
+- **Cloudflare timer** → the feed-cache Worker's `17 13-23,0-3 * * *` cron
   (`cloudflare-worker/sync-dispatch.js`) starts a `workflow_dispatch` with
   the strings `scheduled=true` and `dry_run=true` (the REST API rejects JSON
   booleans and has rejected an omitted boolean before creating a run).
   `scheduled=true` follows the same `LMNY_SYNC_LIVE` rule and ignores
   `dry_run`. GitHub's schedule dropped about 7 in 8 hourly runs in November
-  2026 (40 runs in 13 days); the GitHub schedule stays as a backup. Needs the
-  Worker secret `GITHUB_DISPATCH_TOKEN` (fine-grained, this repo only,
-  Actions: read and write); without it the cron logs a skip.
+  2026 (40 runs in 13 days); the GitHub schedule stays as a backup on the
+  same daytime hours. Needs the Worker secret `GITHUB_DISPATCH_TOKEN`
+  (fine-grained, this repo only, Actions: read and write); without it the
+  cron logs a skip. The KV refresh uses the same daytime window:
+  `7,27,47 13-23,0-3 * * *` (:07 natural, :27 lab, :47 watch).
 
 Every run writes `out/report.json` (audit trail artifact) and renders
 `out/report.md` into the Actions run summary.
