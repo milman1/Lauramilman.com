@@ -17,9 +17,9 @@
     <p class="quiet" data-sale-live hidden><strong>Black Friday:</strong> 20% off the setting with code LMNY20, through December 1. Loose diamonds are not included.</p>
     {%- render 'sale-window' -%}
     <nav aria-label="{{ 'ring_flow.title' | t | escape }}">
-      <span data-stage="1" class="active">1 · {{ 'ring_flow.choose' | t }}</span>
-      <span data-stage="2">2 · {{ 'ring_flow.pair' | t }}</span>
-      <span data-stage="3">3 · {{ 'ring_flow.personalize' | t }}</span>
+      <span data-stage="1" class="active">1 · {{ 'ring_flow.choose_diamond' | t }}</span>
+      <span data-stage="2">2 · {{ 'ring_flow.choose_setting' | t }}</span>
+      <span data-stage="3">3 · {{ 'ring_flow.review_and_bag' | t }}</span>
     </nav>
   </div>
   <div class="status" data-flow-status role="status"></div>
@@ -176,6 +176,7 @@
       "missing_diamond":{{ 'ring_flow.missing_diamond' | t | json }},
       "missing_setting":{{ 'ring_flow.missing_setting' | t | json }},
       "tax_shipping":{{ 'ring_flow.tax_shipping' | t | json }},
+      "review_and_bag":{{ 'ring_flow.review_and_bag' | t | json }},
       "review_ring":{{ 'ring_flow.review_ring' | t | json }},
       "add":{{ 'ring_flow.add' | t | json }},
       "view_bag":{{ 'ring_flow.view_bag' | t | json }},
