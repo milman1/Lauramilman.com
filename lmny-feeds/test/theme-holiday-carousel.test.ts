@@ -26,38 +26,24 @@ describe('homepage holiday carousel', () => {
     expect(home.order.indexOf('private-clients')).toBe(home.order.length - 1);
   });
 
-  it('keeps the offer copy inside the house rules', () => {
+  it('leads with both ring paths and keeps the holiday artwork', () => {
     const slides = home.sections.holiday.blocks ?? {};
     const copy = Object.values(slides).map((block) => JSON.stringify(block.settings)).join('\n');
-    expect(copy).toContain('Black Friday Sale');
-    expect(copy).toContain('20% off all jewelry, now through December 1. Use code LMNY20.');
-    expect(copy).toContain('20% off finished rings and settings with code LMNY20.');
-    expect(copy).toContain('20% off diamond and gold earrings with code LMNY20.');
-    expect(copy).toContain('20% off gold and diamond bracelets with code LMNY20.');
-    expect(copy).toContain('20% off fine necklaces and pendants with code LMNY20.');
-    expect(copy).toContain('Blue loose diamonds. 20% off any setting with code LMNY20.');
-    expect(copy).toContain('Red loose diamonds. 20% off any setting with code LMNY20.');
-    expect(copy).toContain('Green loose diamonds. 20% off any setting with code LMNY20.');
-    expect(copy).toContain('Yellow loose diamonds. 20% off any setting with code LMNY20.');
-    expect(copy).toContain('Ends December 1');
-    expect(copy).toContain('Black Friday 20% off all jewelry with code LMNY20.');
-    // Merchant 2026-11-26: the discount is shown as the number "20%", not spelled out.
-    expect(copy).not.toMatch(/New York City|Christmas|December 22|percent/i);
-    expect(copy).toContain('/collections/rings');
+    expect(copy).not.toMatch(/Black Friday|LMNY20|20% off|December 1\b/i);
+    expect(slides['slide-rings'].settings).toMatchObject({
+      button_link: '/pages/ring-builder',
+      secondary_link: '/collections/finished-engagement-rings',
+    });
     expect(copy).toContain('/collections/all-earrings');
     expect(copy).toContain('/collections/all-bracelets');
     expect(copy).toContain('/collections/necklaces');
     expect(copy).not.toMatch(/watch|jacob/i);
     expect(copy).toContain('home-bracelets.webp');
-    expect(copy).toContain('Blue, for the season');
-    expect(copy).toContain('Red, for the holidays');
-    expect(copy).toContain('Green, beside the diamonds');
-    expect(copy).toContain('A warm yellow light');
     expect(copy).toContain('/collections/colored-lab-grown-diamonds');
     expect(copy).toContain('/collections/fancy-yellow-diamonds');
     expect(home.sections.holiday.block_order).toEqual([
-      'slide-jewelry',
       'slide-rings',
+      'slide-jewelry',
       'slide-earrings',
       'slide-bracelets',
       'slide-necklaces',
@@ -89,8 +75,7 @@ describe('homepage holiday carousel', () => {
       expect(String(slide.image_alt)).not.toMatch(/velvet|watch/i);
     }
     const velvet = slides['slide-velvet'].settings ?? {};
-    expect(velvet.heading).toBe('20% off lab-grown diamond jewelry');
-    expect(velvet.subtext).toBe('Lab-grown diamond rings, earrings, necklaces and bracelets. Use code LMNY20, now through December 1.');
+    expect(velvet.button_link).toBe('/collections/lab-grown-diamond-jewelry');
     expect([velvet.eyebrow, velvet.heading, velvet.subtext, velvet.image_alt, velvet.button_label].join('\n')).not.toMatch(/velvet|on red/i);
     expect(copy).not.toMatch(/Diamond District|Midtown|private appointment|showroom/i);
   });
