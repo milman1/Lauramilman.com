@@ -24,6 +24,17 @@ describe('Belgium Dia colored lab stones', () => {
     expect(stone).toMatchObject({ cost: 300, retail: 675, handle: 'lg-color-bd-bx100', color: 'Pink', intensity: 'Fancy Intense', certificate: 'LG612345678', sourceTag: BELGIUM_TAG });
   });
 
+  it('reads the intensity codes Belgium Dia sends (FV, I, FC, VIVID) and still refuses unconfirmed ones', () => {
+    expect(parseColor('PINK', 'FV')).toEqual({ color: 'PINK', intensity: 'Fancy Vivid' });
+    expect(parseColor('BLUE', 'fv')).toEqual({ color: 'BLUE', intensity: 'Fancy Vivid' });
+    expect(parseColor('YELLOW', 'VIVID')).toEqual({ color: 'YELLOW', intensity: 'Fancy Vivid' });
+    expect(parseColor('PINK', 'I')).toEqual({ color: 'PINK', intensity: 'Fancy Intense' });
+    expect(parseColor('YELLOW', 'FC')).toEqual({ color: 'YELLOW', intensity: 'Fancy' });
+    for (const unsure of ['L', 'VL', 'FCL']) expect(parseColor('BROWN', unsure)).toBeNull();
+    expect(parseColor('DEEP ORANGE', 'FC')).toBeNull();
+    expect(normalizeBelgiumRow(row({ Fancy_Color_Intensity: 'FV' })).stone).toMatchObject({ intensity: 'Fancy Vivid', color: 'Pink' });
+  });
+
   it('names the scope check and value that refused each stone, without prices', () => {
     const feed = normalizeBelgiumFeed([
       row({ Stock_No: 'A1', Shape: 'OV' }),

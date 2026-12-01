@@ -164,10 +164,24 @@ export function isColoredRow(raw: Raw): boolean {
   return color !== '' && !WHITE.has(color);
 }
 
+/**
+ * Belgium Dia sends the intensity as a code. Seen on 2026-11-30 (496 colored
+ * rows): FV, I, FC, VIVID. Only codes whose meaning is certain are mapped;
+ * L, VL and FCL (5 stones) stay out of scope until the grade is confirmed.
+ */
+const INTENSITY_CODES: Record<string, string> = {
+  FV: 'FANCY VIVID',
+  VIVID: 'FANCY VIVID',
+  I: 'FANCY INTENSE',
+  INTENSE: 'FANCY INTENSE',
+  FC: 'FANCY',
+};
+
 /** "FANCY VIVID GREEN" + intensity field → { color: 'GREEN', intensity: 'Fancy Vivid' }. */
 export function parseColor(colorField: string, intensityField: string): { color: string; intensity: string } | null {
   let color = colorField.trim().toUpperCase().replace(/\s+/g, ' ');
-  let intensity = titleCase(intensityField);
+  const code = intensityField.trim().toUpperCase();
+  let intensity = titleCase(INTENSITY_CODES[code] ?? intensityField);
   const lead = LEADING_INTENSITY.find((w) => color.startsWith(w + ' '));
   if (lead) {
     color = color.slice(lead.length + 1);
