@@ -35,7 +35,7 @@
 import { collectFeed } from './complete-feed.js';
 
 import { ENGRAVING_ROUTE, handleEngraving } from './engraving-render.js';
-import { SYNC_DISPATCH_CRON, dispatchSync } from './sync-dispatch.js';
+import { dispatchSync, isSyncDispatch } from './sync-dispatch.js';
 
 const UPSTREAM = 'https://belgiumdia.com';
 const FEEDS = ['natural', 'lab', 'watch'];
@@ -133,11 +133,17 @@ async function refreshFeed(kind, env, key) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    if (controller.cron === SYNC_DISPATCH_CRON) {
-      ctx.waitUntil(dispatchSync(env));
+    const cron = typeof controller?.cron === 'string' ? controller.cron : '';
+    const minute = new Date(controller.scheduledTime).getUTCMinutes();
+    // Await the dispatch. waitUntil would let this handler return success
+    // before GitHub answers, so a 401/403/422 never failed the cron and,
+    // with Workers Logs off, the rejection was discarded.
+    if (isSyncDispatch(controller)) {
+      console.log(JSON.stringify({ message: 'scheduled sync dispatch', cron, minute }));
+      await dispatchSync(env);
       return;
     }
-    const minute = new Date(controller.scheduledTime).getUTCMinutes();
+    console.log(JSON.stringify({ message: 'scheduled feed refresh', cron, minute }));
     const kind = CRON_SLOTS[minute] ?? FEEDS[minute % FEEDS.length];
     ctx.waitUntil(
       (async () => {

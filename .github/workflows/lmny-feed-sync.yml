@@ -35,6 +35,9 @@ on:
         # Set only by the Cloudflare Worker's :17 cron (lmny-feeds/cloudflare-worker/sync-dispatch.js),
         # because GitHub's schedule above drops most hourly runs. Treated like
         # the schedule: live only while LMNY_SYNC_LIVE=true; dry_run is ignored.
+        # The Worker sends this and dry_run as the strings "true" (the dispatch
+        # API rejects JSON booleans, and has rejected an omitted boolean before
+        # creating a run). A hand run leaves this unticked.
         description: 'Hourly start from the Cloudflare timer (leave unticked when running by hand)'
         type: boolean
         default: false
@@ -71,11 +74,15 @@ jobs:
       # edit must not stop the hourly catalogue sync. Pull requests still
       # run the full suite, including those snapshots.
       - name: Test sync logic
-        if: github.event_name == 'schedule' || inputs.scheduled
+        # inputs.scheduled is a boolean in the inputs context and the string
+        # "true"/"false" in github.event.inputs. A bare `inputs.scheduled` is
+        # truthy for the string "false", which would run the short suite on a
+        # hand dispatch. Compare both forms.
+        if: github.event_name == 'schedule' || inputs.scheduled == true || inputs.scheduled == 'true'
         run: npx vitest run --exclude 'test/theme-*.test.ts'
 
       - name: Test
-        if: github.event_name != 'schedule' && !inputs.scheduled
+        if: github.event_name != 'schedule' && inputs.scheduled != true && inputs.scheduled != 'true'
         run: npm test
 
       - name: Run sync

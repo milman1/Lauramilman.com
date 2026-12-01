@@ -12,6 +12,24 @@
   // the API_KEY vanished after the first redeploy. Secrets always survive;
   // this protects against the value being re-added as text again.
   "keep_vars": true,
+  // Dashboard-only Workers Logs are wiped back to null by `wrangler deploy`.
+  // Keep them here so the :17 sync dispatch and its errors stay queryable.
+  // Cron volume is a few invocations an hour, so sample every one.
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true,
+      "head_sampling_rate": 1
+    },
+    "traces": {
+      "enabled": true,
+      "persist": true,
+      "head_sampling_rate": 1
+    }
+  },
   "kv_namespaces": [
     {
       "binding": "FEED_CACHE",
