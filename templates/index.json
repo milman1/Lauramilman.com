@@ -11,6 +11,7 @@
   "sections": {
     "holiday": {
       "type": "holiday-carousel",
+      "disabled": true,
       "blocks": {
         "slide-jewelry": {
           "type": "slide",
@@ -247,7 +248,7 @@
         "autoplay": false,
         "interval": 6,
         "accessibility_label": "Engagement and holiday jewelry",
-        "sale_visibility": "after",
+        "sale_visibility": "always",
         "editorial_artwork": true,
         "welcome_offer": "Sign up for 10% off all jewelry on your first purchase"
       }
