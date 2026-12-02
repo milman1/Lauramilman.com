@@ -41,6 +41,8 @@ export interface LabTier {
 
 /**
  * Natural-diamond markup on **Amount** (invoice cost). First match wins.
+ * Belgium Dia naturals and SRD naturals (white and fancy) both use this
+ * chart. SRD does not have its own multiplier.
  *
  *   ≤ $4,000   1.40×  ~29% margin
  *   above      1.25×  20% margin

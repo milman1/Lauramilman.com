@@ -12,6 +12,7 @@
 #
 # Secrets (Settings → Secrets and variables → Actions → Secrets):
 #   SHOPIFY_STORE_DOMAIN, SHOPIFY_ADMIN_TOKEN, BELGIUMDIA_API_KEY
+#   SRD_API_TOKEN — only read when the SYNC_FEEDS variable includes srd
 # Hours secrets are unused by watch pricing (cost-tier chart only).
 # Optional variable: BELGIUMDIA_API_URL (overrides the default feed base URL)
 name: LMNY feed sync
@@ -99,6 +100,8 @@ jobs:
           BELGIUMDIA_API_KEY: ${{ secrets.BELGIUMDIA_API_KEY }}
           # LGD white lab stones (src/feeds/lgd.ts); used only when SYNC_FEEDS lists lgd-lab.
           LGD_API_KEY: ${{ secrets.LGD_API_KEY }}
+          # SRD natural diamonds (src/feeds/srd.ts); used only when SYNC_FEEDS lists srd.
+          SRD_API_TOKEN: ${{ secrets.SRD_API_TOKEN }}
           BELGIUMDIA_API_URL: ${{ vars.BELGIUMDIA_API_URL }}
           HOURS_API_URL: ${{ secrets.HOURS_API_URL }}
           HOURS_API_KEY: ${{ secrets.HOURS_API_KEY }}
@@ -109,6 +112,7 @@ jobs:
           # Which feeds to process. Defaults to natural-only in code when unset.
           # Live writes require BOTH LMNY_SYNC_LIVE=true AND the feed listed here.
           # Add lgd-lab to also list LGD white lab-grown stones.
+          # Add srd to also list SRD natural diamonds (needs the SRD_API_TOKEN secret).
           SYNC_FEEDS: ${{ vars.SYNC_FEEDS }}
           EVENT: ${{ github.event_name }}
           DRY_RUN_INPUT: ${{ inputs.dry_run }}

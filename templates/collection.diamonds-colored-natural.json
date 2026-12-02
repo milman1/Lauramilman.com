@@ -1,0 +1,11 @@
+{
+  "sections": {
+    "main": {
+      "type": "colored-diamond-filter",
+      "settings": {
+        "origin_tab": "natural-colored"
+      }
+    }
+  },
+  "order": ["main"]
+}

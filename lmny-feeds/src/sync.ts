@@ -18,6 +18,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fetchBelgiumDiaFeed } from './feeds/belgiumdia.js';
 import { fetchLgdLabRows, isLgdHandle, lgdLabEnabled, normalizeLgdLab } from './feeds/lgd.js';
+import { fetchSrdRows, isSrdHandle, isSrdStockRef, srdEnabled, normalizeSrd } from './feeds/srd.js';
 import { dedupeByCert } from './certDedup.js';
 import { fetchAllowedWatchStocks, fetchTlvWatchStocks } from './feeds/watchPartners.js';
 import { FEED_FETCH_ORDER, parseEnabledFeeds } from './feeds-config.js';
@@ -264,6 +265,7 @@ async function main() {
 
   // 1b. LGD white lab stones (src/feeds/lgd.ts). Their own segment: unless
   //     this fetch succeeds, no lg-lu- product is archived.
+  //     SRD naturals (src/feeds/srd.ts) are the same idea for nd-sx- handles.
   let lgdOk = false;
   if (lgdLabEnabled()) {
     if (!process.env.LGD_API_KEY) {
@@ -281,6 +283,34 @@ async function main() {
         notes.push(msg);
       } catch (err) {
         const msg = `LGD white lab feed failed (${err instanceof Error ? err.message : String(err)}): its listings are protected, not archived`;
+        console.error(msg);
+        notes.push(msg);
+      }
+    }
+  }
+
+  // 1c. SRD natural diamonds, white and fancy (src/feeds/srd.ts). Unless this
+  //     fetch succeeds, no nd-sx- product is archived.
+  let srdOk = false;
+  if (srdEnabled()) {
+    if (!process.env.SRD_API_TOKEN) {
+      notes.push('srd is in SYNC_FEEDS but SRD_API_TOKEN is not set: SRD stones skipped, existing ones protected');
+    } else {
+      try {
+        const full = await fetchSrdRows();
+        const rows = flags.limit ? full.slice(0, flags.limit) : full;
+        const result = normalizeSrd(rows);
+        items.push(...result.items);
+        holds.push(...result.holds);
+        // A --limit slice is not the whole stock. Archiving the rest would
+        // take live stones down for a sample run.
+        srdOk = !flags.limit;
+        const fancy = result.items.filter((item) => item.fancy).length;
+        const msg = `SRD natural: ${full.length} rows, ${result.items.length} past gates (${result.items.length - fancy} white, ${fancy} fancy)`;
+        console.log(msg);
+        notes.push(flags.limit ? `${msg}; --limit set, existing SRD stones are not archived` : msg);
+      } catch (err) {
+        const msg = `SRD natural feed failed (${err instanceof Error ? err.message : String(err)}): its listings are protected, not archived`;
         console.error(msg);
         notes.push(msg);
       }
@@ -499,6 +529,11 @@ async function main() {
   if (!lgdOk) {
     for (const d of decisions) {
       if (d.action === 'archive' && isLgdHandle(d.handle)) Object.assign(d, { action: 'skip', reason: 'feed_unavailable' });
+    }
+  }
+  if (!srdOk) {
+    for (const d of decisions) {
+      if (d.action === 'archive' && isSrdHandle(d.handle)) Object.assign(d, { action: 'skip', reason: 'feed_unavailable' });
     }
   }
   // Per-row review holds must NOT archive or overwrite an existing watch.
@@ -1086,7 +1121,12 @@ async function main() {
         const live = new Set(
           publishable.filter((p) => p.item.kind !== 'watch').map((p) => p.item.stockRef),
         );
-        const gone = await markMissingStonesUnavailable(live, sb);
+        const gone = await markMissingStonesUnavailable(live, {
+          ...sb,
+          // A missed SRD fetch must not mark those stones unavailable. The
+          // same protection the archive pass gives nd-sx- handles.
+          ...(!srdOk ? { keepStockRef: isSrdStockRef } : {}),
+        });
         if (gone > 0) {
           notes.push(`supabase stones marked unavailable: ${gone}`);
           console.log(`Supabase: marked ${gone} stones unavailable`);

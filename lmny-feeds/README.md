@@ -711,6 +711,15 @@ artifact. Needs `ANTHROPIC_API_KEY` alongside the usual Shopify secrets.
   admin-only supplier `LGD`; only Available rows. A stone both suppliers offer
   (same IGI report) is listed once, from the cheaper one (`src/certDedup.ts`).
   LGD stones are their own segment: a failed LGD fetch archives none of them.
+- **SRD natural diamonds** → add `srd` to `SYNC_FEEDS` (needs the
+  `SRD_API_TOKEN` secret). Same natural tiers (`STONE_TIERS`) on SRD `Amount`.
+  GIA and IGI only, white and fancy. Handle `nd-sx-`, SKU `SX-<StockNo>`,
+  admin-only supplier `SRD`. White stones use `lmny-feed`. Fancy stones use
+  `colored-natural-feed` and the Colored Natural Diamonds collection. The
+  stone's city is not stored. A GIA/IGI report already listed by another
+  natural supplier is listed once, from the cheaper one. A failed SRD fetch
+  archives none of them. The fetch is a direct https POST, not the Belgium
+  Dia cache Worker.
 - **Supplier label** → every product the sync writes gets the admin-only
   `$app.supplier` field (`Belgium Dia`), pinned on the Admin product page and
   never on the storefront. Existing products are filled in 2,500 per run

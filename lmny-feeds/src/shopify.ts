@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { publicationMatchesChannel } from '../config/channels.js';
-import { APP_NAMESPACE, CUSTOM_NAMESPACE, SUPPLIER_KEY, FEED_TAG, MEDIA_MISSING_TAG, METAFIELD_NAMESPACE, OTHER_WATCH_BRAND_TAG, OTHER_WATCH_BRANDS_COLLECTION, PRODUCT_TYPES } from './product.js';
+import { APP_NAMESPACE, COLORED_NATURAL_COLLECTION, COLORED_NATURAL_HANDLE, COLORED_NATURAL_TAG, COLORED_NATURAL_TEMPLATE, CUSTOM_NAMESPACE, SUPPLIER_KEY, FEED_TAG, MEDIA_MISSING_TAG, METAFIELD_NAMESPACE, OTHER_WATCH_BRAND_TAG, OTHER_WATCH_BRANDS_COLLECTION, PRODUCT_TYPES } from './product.js';
 import type { BrokenMedia, CatalogEntry } from './types.js';
 import {
   isUploadifyNamespace,
@@ -498,9 +498,10 @@ export class ShopifyClient {
   // --------------------------------------------------------------- collections
 
   /**
-   * Ensure the three automated feed collections. Keyed on the lmny-feed tag
+   * Ensure the automated feed collections. Keyed on the lmny-feed tag
    * plus product type, so existing (non-feed) estate watches and jewelry are
-   * never swept in. "Peaceful Diamonds by LMNY" is deliberately left alone.
+   * never swept in. Fancy naturals use colored-natural-feed instead, so they
+   * stay out of the white Natural Diamonds collection. "Peaceful Diamonds by LMNY" is deliberately left alone.
    *
    * collectionCreate does NOT publish to the Online Store (unlike the admin
    * UI, which publishes by default) — an unpublished collection 404s on the
@@ -513,6 +514,8 @@ export class ShopifyClient {
   async ensureCollections(): Promise<string[]> {
     const wanted: Array<{
       title: string;
+      handle?: string;
+      templateSuffix?: string;
       rules: Array<{ column: string; relation: string; condition: string }>;
     }> = [
       {
@@ -534,6 +537,17 @@ export class ShopifyClient {
         rules: [
           { column: 'TAG', relation: 'EQUALS', condition: FEED_TAG },
           { column: 'TYPE', relation: 'EQUALS', condition: PRODUCT_TYPES.watch },
+        ],
+      },
+      {
+        // Fancy-color naturals. Not the white Natural Diamonds rules: those
+        // require lmny-feed, and these stones do not carry that tag.
+        title: COLORED_NATURAL_COLLECTION,
+        handle: COLORED_NATURAL_HANDLE,
+        templateSuffix: COLORED_NATURAL_TEMPLATE,
+        rules: [
+          { column: 'TAG', relation: 'EQUALS', condition: COLORED_NATURAL_TAG },
+          { column: 'TYPE', relation: 'EQUALS', condition: PRODUCT_TYPES.natural },
         ],
       },
       {
@@ -597,6 +611,8 @@ export class ShopifyClient {
         {
           input: {
             title: want.title,
+            ...(want.handle ? { handle: want.handle } : {}),
+            ...(want.templateSuffix ? { templateSuffix: want.templateSuffix } : {}),
             ruleSet: {
               appliedDisjunctively: false,
               rules: want.rules,
@@ -652,7 +668,7 @@ export class ShopifyClient {
    */
   async fetchCatalog(): Promise<CatalogEntry[]> {
     const query = `{
-      products(query: "tag:'${FEED_TAG}' OR product_type:'${PRODUCT_TYPES.watch}'") {
+      products(query: "tag:'${FEED_TAG}' OR tag:'${COLORED_NATURAL_TAG}' OR product_type:'${PRODUCT_TYPES.watch}'") {
         edges {
           node {
             id

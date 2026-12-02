@@ -17,9 +17,12 @@ describe('colored lab-grown diamond filter', () => {
     expect(tabs).toContain('href="/collections/natural-diamonds"');
     expect(tabs).toContain('href="/collections/lab-grown-diamonds"');
     expect(tabs).toContain('href="/collections/colored-lab-grown-diamonds"');
+    expect(tabs).toContain('href="/collections/colored-natural-diamonds"');
     expect(tabs).toContain('Colored lab-grown');
+    expect(tabs).toContain('Colored natural');
     expect(filter.match(/render 'diamond-origin-tabs'/g)).toHaveLength(2);
-    expect(colored).toContain("render 'diamond-origin-tabs', current: 'colored'");
+    expect(colored).toContain("render 'diamond-origin-tabs', current: origin_current");
+    expect(colored).toContain('"default": "colored"');
   });
 
   it('uses the same range and grade controls as the other loose-diamond filters', () => {
@@ -51,5 +54,24 @@ describe('colored lab-grown diamond filter', () => {
     Object.defineProperty(filters, 'shapeMatch', { value: ['Kite', 'Kite Step Cut', 'Kite Step'], enumerable: false });
     expect(filterStones(stones, filters, 'price-asc').map((s: { id: string }) => s.id)).toEqual(['a', 'b']);
     expect(filterStones(stones, { shape: ['Oval'], color: [], intensity: [], clarity: [] }, 'price-asc').map((s: { id: string }) => s.id)).toEqual(['c']);
+  });
+
+  it('lists a fancy natural and reads intensity when an overtone sits before the hue', () => {
+    const stone = {
+      id: 'srd',
+      shape: 'Cushion',
+      image: 'i',
+      video: 'v',
+      certificate: '1549265550',
+      tags: ['colored-natural-feed', 'Yellow', 'Fancy', 'Brownish', 'VS1'],
+      color: 'Fancy Brownish Yellow',
+      clarity: 'VS1',
+      carat: 1.2,
+      price: 1886,
+    };
+    const shown = filterStones([stone], { shape: [], color: ['Yellow'], intensity: ['Fancy'], clarity: [] }, 'price-asc');
+    expect(shown.map((s: { id: string }) => s.id)).toEqual(['srd']);
+    const missed = filterStones([stone], { shape: [], color: [], intensity: ['Fancy Intense'], clarity: [] }, 'price-asc');
+    expect(missed).toEqual([]);
   });
 });

@@ -30,6 +30,9 @@
   if is_lab
     assign schema_collection_title = 'Lab-Grown Diamonds'
     assign schema_collection_url = '/collections/lab-grown-diamonds'
+  elsif product.tags contains 'colored-natural-feed'
+    assign schema_collection_title = 'Colored Natural Diamonds'
+    assign schema_collection_url = '/collections/colored-natural-diamonds'
   else
     assign schema_collection_title = 'Natural Diamonds'
     assign schema_collection_url = '/collections/natural-diamonds'
@@ -41,7 +44,7 @@
   endif
   assign can_compare = false
   if shape != blank and carat > 0 and v.price > 0
-    unless product.handle contains 'lg-color-'
+    unless product.handle contains 'lg-color-' or product.tags contains 'colored-natural-feed'
       assign can_compare = true
     endunless
   endif
@@ -71,11 +74,7 @@
     <nav class="dpdp__crumbs" aria-label="Breadcrumb">
       <a href="{{ routes.root_url }}">Home</a>
       <span aria-hidden="true">/</span>
-      {%- if is_lab -%}
-        <a href="{{ routes.collections_url }}/lab-grown-diamonds">Lab-Grown Diamonds</a>
-      {%- else -%}
-        <a href="{{ routes.collections_url }}/natural-diamonds">Natural Diamonds</a>
-      {%- endif -%}
+      <a href="{{ schema_collection_url }}">{{ schema_collection_title }}</a>
       <span aria-hidden="true">/</span>
       <span aria-current="page">{{ product.title }}</span>
     </nav>
@@ -109,20 +108,25 @@
 
         {%- if m.video_url -%}
           {%- comment -%}
-            The feed's video links are plain .mp4 files, so this is a <video>,
-            not an iframe — framing an mp4 rendered the supplier's directory
-            page instead of the stone. When a stone has a video, the page
-            opens on it (merchant request 2026-11-27): the script below opens
-            the video tab on load, which sets the src and starts it muted.
-            The photo is one tab away.
-
-            The supplier's links aren't always live. onerror hides the whole
-            tab rather than leaving a broken player sitting there.
+            Belgium Dia and LGD videos are .mp4 files, so those stay a <video>.
+            Framing an mp4 rendered a directory page instead of the stone.
+            An https 360 viewer (Vision360.html and the like) is an iframe.
+            The page opens on the 360 tab when one exists. A dead file link
+            drops the tab; the still photograph stays one tab away.
           {%- endcomment -%}
+          {%- assign video_href = m.video_url | append: '' -%}
+          {%- assign video_is_file = false -%}
+          {%- if video_href contains '.mp4' or video_href contains '.webm' or video_href contains '.mov' or video_href contains '.m4v' -%}
+            {%- assign video_is_file = true -%}
+          {%- endif -%}
           <div class="dpdp__stage" data-pane-body="video">
-            <video data-src="{{ m.video_url }}" controls playsinline muted loop preload="none"
-                   {% if product.featured_media %}poster="{{ product.featured_media | image_url: width: 1200 }}"{% endif %}
-                   aria-label="360° view of {{ product.title | escape }}"></video>
+            {%- if video_is_file -%}
+              <video data-src="{{ m.video_url }}" controls playsinline muted loop preload="none"
+                     {% if product.featured_media %}poster="{{ product.featured_media | image_url: width: 1200 }}"{% endif %}
+                     aria-label="360° view of {{ product.title | escape }}"></video>
+            {%- elsif video_href contains 'https://' -%}
+              <iframe data-src="{{ video_href | escape }}" title="360° view of {{ product.title | escape }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen" allowfullscreen></iframe>
+            {%- endif -%}
           </div>
         {%- endif -%}
 
@@ -416,7 +420,8 @@
     display: block;
   }
 
-  .dpdp__stage video { object-fit: contain; }
+  .dpdp__stage video,
+  .dpdp__stage iframe { object-fit: contain; background: #fff; }
 
   .dpdp__nomedia {
     display: flex;
@@ -760,6 +765,14 @@
         root.querySelectorAll('[data-pane-body]').forEach(function (pane) {
           var show = pane.dataset.paneBody === tab.dataset.pane;
           pane.hidden = !show;
+          var frame = pane.querySelector('iframe');
+          if (frame) {
+            if (show && frame.dataset.src) {
+              frame.src = frame.dataset.src;
+              frame.removeAttribute('data-src');
+            }
+            return;
+          }
           var video = pane.querySelector('video');
           if (!video) return;
           if (!show) {

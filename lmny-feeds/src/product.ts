@@ -14,6 +14,15 @@ import {
 import { assertHouseSettingSkuNotInFeed } from './settingCenterShape.js';
 
 export const FEED_TAG = 'lmny-feed';
+/**
+ * Fancy-color natural diamonds. Not `lmny-feed`, so they stay out of the
+ * white Natural Diamonds collection (tag + type). The colored-natural
+ * collection is this tag plus product type Natural Diamond.
+ */
+export const COLORED_NATURAL_TAG = 'colored-natural-feed';
+export const COLORED_NATURAL_COLLECTION = 'Colored Natural Diamonds';
+export const COLORED_NATURAL_HANDLE = 'colored-natural-diamonds';
+export const COLORED_NATURAL_TEMPLATE = 'diamonds-colored-natural';
 export const MEDIA_MISSING_TAG = 'media-missing';
 /** Marketplace Connect / eBay: watches only. Never tag loose diamonds. */
 export const EBAY_TAG = 'ebay';
@@ -176,8 +185,22 @@ export function seoTitleFor(item: FeedItem): string {
     );
   }
   const origin = item.kind === 'lab' ? 'Lab-Grown Diamond' : 'Natural Diamond';
+  const suffix = `| ${item.lab}`;
+  if (item.fancy) {
+    const full = [item.fancy.intensity, item.fancy.overtone, item.fancy.hue].filter(Boolean).join(' ');
+    const base = `${formatCarat(item.carat)}ct ${item.shape} ${origin}`;
+    const leads = [
+      `${base} — ${full} ${item.clarity}`,
+      `${base} — ${item.fancy.intensity} ${item.fancy.hue} ${item.clarity}`,
+      `${base} — ${full}`,
+      `${base} — ${item.fancy.hue}`,
+      `${formatCarat(item.carat)}ct ${item.fancy.hue} ${item.shape} ${origin}`,
+    ];
+    const fit = leads.find((lead) => lead.length + suffix.length + 1 <= SEO_TITLE_MAX) ?? leads[leads.length - 1]!;
+    return fitWithSuffix(fit, suffix, SEO_TITLE_MAX);
+  }
   const lead = `${formatCarat(item.carat)}ct ${item.shape} ${origin} — ${item.color} ${item.clarity}`;
-  return fitWithSuffix(lead, `| ${item.lab}`, SEO_TITLE_MAX);
+  return fitWithSuffix(lead, suffix, SEO_TITLE_MAX);
 }
 
 /** Human-readable SERP copy; specifications remain available in the PDP body. */
@@ -207,8 +230,9 @@ export function caratBand(carat: number): string {
 }
 
 export function tagsFor(item: FeedItem): string[] {
-  const tags: string[] = [FEED_TAG];
+  const tags: string[] = [];
   if (item.kind === 'watch') {
+    tags.push(FEED_TAG);
     // TLV is loaded for Uploadify. Marketplace Connect lists the `ebay` tag,
     // so that tag stays off these watches.
     if (item.book !== 'tlv') tags.push(EBAY_TAG);
@@ -226,8 +250,14 @@ export function tagsFor(item: FeedItem): string[] {
     else if (item.box) tags.push('box-only');
     else if (item.papers) tags.push('papers-only');
     else tags.push('naked');
+  } else if (item.fancy) {
+    // Colored naturals are their own collection. `lmny-feed` would also drop
+    // them into the white Natural Diamonds smart collection.
+    tags.push(COLORED_NATURAL_TAG, item.shape, item.fancy.hue, item.fancy.intensity, item.clarity, caratBand(item.carat), item.lab);
+    if (item.fancy.overtone) tags.push(item.fancy.overtone);
+    if (item.cut) tags.push(item.cut);
   } else {
-    tags.push(item.shape, item.color, item.clarity, caratBand(item.carat), item.lab);
+    tags.push(FEED_TAG, item.shape, item.color, item.clarity, caratBand(item.carat), item.lab);
     if (item.cut) tags.push(item.cut);
   }
   return [...new Set(tags.map((t) => t.trim()).filter(Boolean))].sort();
