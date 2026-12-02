@@ -235,16 +235,33 @@
             "button_label": "Shop Gold Jewelry",
             "button_link": "/collections/gold-jewelry"
           }
+        },
+        "engagement": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-gifts-engagement-desktop.webp",
+            "mobile_image_asset": "holiday-gifts-engagement-mobile.webp",
+            "image_alt": "A smiling woman wearing an emerald-cut engagement ring as her partner looks at her",
+            "image_focus": "right",
+            "eyebrow": "Engagement & loose diamonds",
+            "heading": "Something Extraordinary Begins Here.",
+            "subtext": "Exceptional diamonds, timeless settings and the guidance of your personal jeweler.",
+            "button_label": "Explore Diamonds",
+            "button_link": "/collections/lab-grown-diamonds",
+            "second_button_label": "Build Your Ring",
+            "second_button_link": "/pages/ring-builder"
+          }
         }
       },
       "block_order": [
         "gift-diamonds",
-        "gift-gold"
+        "gift-gold",
+        "engagement"
       ],
       "settings": {
         "autoplay": false,
         "interval": 6,
-        "accessibility_label": "Holiday jewelry",
+        "accessibility_label": "Engagement and holiday jewelry",
         "sale_visibility": "always",
         "photo_editorial": true,
         "welcome_offer": "Sign up for 10% off all jewelry on your first purchase"
