@@ -170,6 +170,7 @@ const SHAPE_CODES: Record<string, string> = {
   RD: 'Round', RB: 'Round', RBC: 'Round', BR: 'Round', ROUND: 'Round', MRB: 'Round', RMB: 'Round',
   PR: 'Princess', PRIN: 'Princess', PRINCESS: 'Princess',
   CU: 'Cushion', CUSH: 'Cushion', CUSHION: 'Cushion', LCU: 'Cushion', SQCU: 'Cushion', CMB: 'Cushion',
+  LONGCUSHION: 'Cushion',
   EM: 'Emerald', EC: 'Emerald', EMER: 'Emerald', EMERALD: 'Emerald', SQEM: 'Emerald',
   OV: 'Oval', OVR: 'Oval', OVAL: 'Oval',
   RA: 'Radiant', RAD: 'Radiant', LRAD: 'Radiant', SQRAD: 'Radiant', RADIANT: 'Radiant',

@@ -18,6 +18,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fetchBelgiumDiaFeed } from './feeds/belgiumdia.js';
 import { fetchLgdLabRows, isLgdHandle, lgdLabEnabled, normalizeLgdLab } from './feeds/lgd.js';
+import { applySrdArchiveGuard, fetchSrdRows, srdEnabled, normalizeSrd } from './feeds/srd.js';
 import { dedupeByCert } from './certDedup.js';
 import { fetchAllowedWatchStocks, fetchTlvWatchStocks } from './feeds/watchPartners.js';
 import { FEED_FETCH_ORDER, parseEnabledFeeds } from './feeds-config.js';
@@ -264,6 +265,8 @@ async function main() {
 
   // 1b. LGD white lab stones (src/feeds/lgd.ts). Their own segment: unless
   //     this fetch succeeds, no lg-lu- product is archived.
+  // 1c. SRD natural stones (src/feeds/srd.ts). Their own segment inside the
+  //     natural handles: unless this fetch succeeds, no nd-sx- product is archived.
   let lgdOk = false;
   if (lgdLabEnabled()) {
     if (!process.env.LGD_API_KEY) {
@@ -281,6 +284,35 @@ async function main() {
         notes.push(msg);
       } catch (err) {
         const msg = `LGD white lab feed failed (${err instanceof Error ? err.message : String(err)}): its listings are protected, not archived`;
+        console.error(msg);
+        notes.push(msg);
+      }
+    }
+  }
+
+  let srdOk = false;
+  if (srdEnabled()) {
+    if (!process.env.SRD_API_TOKEN) {
+      notes.push('srd is in SYNC_FEEDS but SRD_API_TOKEN is not set: SRD stones skipped, existing ones protected');
+    } else {
+      try {
+        let rows = await fetchSrdRows();
+        if (flags.limit) rows = rows.slice(0, flags.limit);
+        if (rows.length === 0) {
+          const msg = 'SRD natural feed returned 0 rows: listings protected, not archived';
+          console.error(msg);
+          notes.push(msg);
+        } else {
+          const result = normalizeSrd(rows);
+          items.push(...result.items);
+          holds.push(...result.holds);
+          srdOk = true;
+          const msg = `SRD natural: ${rows.length} rows, ${result.items.length} past gates`;
+          console.log(msg);
+          notes.push(msg);
+        }
+      } catch (err) {
+        const msg = `SRD natural feed failed (${err instanceof Error ? err.message : String(err)}): its listings are protected, not archived`;
         console.error(msg);
         notes.push(msg);
       }
@@ -472,7 +504,7 @@ async function main() {
     }
   }
 
-  // One listing per IGI report across Belgium Dia and LGD: the cheaper one.
+  // One listing per grading report within a kind: the cheaper supplier.
   const dedup = dedupeByCert(publishable, new Set(catalog.filter((c) => c.status === 'ACTIVE').map((c) => c.handle)));
   if (dedup.holds.length > 0) {
     publishable.splice(0, publishable.length, ...dedup.kept);
@@ -501,6 +533,12 @@ async function main() {
       if (d.action === 'archive' && isLgdHandle(d.handle)) Object.assign(d, { action: 'skip', reason: 'feed_unavailable' });
     }
   }
+  applySrdArchiveGuard(decisions, catalog, {
+    srdOk,
+    belgiumNaturalFetched: fetchedKinds.has('natural'),
+    desiredHandles: new Set(desired.map((d) => d.handle)),
+    presentHandles,
+  });
   // Per-row review holds must NOT archive or overwrite an existing watch.
   // Valid rows in the same feed continue normally.
   const pricingReviewHolds = holds.filter((h) => PRICING_REVIEW_HOLD_REASONS.has(h.reason));
