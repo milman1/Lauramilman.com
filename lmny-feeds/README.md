@@ -711,6 +711,15 @@ artifact. Needs `ANTHROPIC_API_KEY` alongside the usual Shopify secrets.
   admin-only supplier `LGD`; only Available rows. A stone both suppliers offer
   (same IGI report) is listed once, from the cheaper one (`src/certDedup.ts`).
   LGD stones are their own segment: a failed LGD fetch archives none of them.
+- **SRD natural stones** → add `srd` to the existing `SYNC_FEEDS` value
+  (needs the `SRD_API_TOKEN` secret). Same natural chart as Belgium Dia
+  (`STONE_TIERS`); handle `nd-sx-`, SKU `SX-<stock number>`, admin-only
+  supplier `SRD`. GIA and IGI only, white and fancy color. A natural stone
+  both suppliers offer (same GIA or IGI report) is listed once, from the
+  cheaper one. SRD stones are their own segment: a failed SRD fetch archives
+  none of them. The feed's city (`NY`, `MUM`) is not written to any public
+  field. The 360 link is an HTML viewer, so it is not stored as the mp4
+  `video_url`; the still image and the certificate PDF are.
 - **Supplier label** → every product the sync writes gets the admin-only
   `$app.supplier` field (`Belgium Dia`), pinned on the Admin product page and
   never on the storefront. Existing products are filled in 2,500 per run

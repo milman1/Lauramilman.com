@@ -55,6 +55,15 @@ export const STONE_TIERS: LabTier[] = [
 ];
 
 /**
+ * SRD natural loose diamonds, white and fancy color (merchant decision
+ * 2026-12-02). `Amount` is the total wholesale price and must agree with
+ * `PricePerCarat` × carat. Retail is this chart — not a separate multiplier.
+ */
+export const SRD_NATURAL = {
+  tiers: STONE_TIERS,
+} as const;
+
+/**
  * Loose lab-grown diamonds: target 2.5x below $200, 2.25x through $500,
  * 2x through $1,000 and 1.75x above. Boundary price floors prevent a
  * higher supplier cost from producing a lower retail price.

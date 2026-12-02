@@ -1,4 +1,5 @@
 import { isLgdHandle, LGD_SUPPLIER } from './feeds/lgd.js';
+import { isSrdHandle, SRD_SUPPLIER } from './feeds/srd.js';
 import { APP_NAMESPACE, BELGIUM_DIA_SUPPLIER, FEED_TAG, SUPPLIER_KEY } from './product.js';
 import type { CatalogEntry } from './types.js';
 
@@ -7,12 +8,15 @@ import type { CatalogEntry } from './types.js';
  * products only get rewritten when they change, so this fills the label in on
  * the rest a batch per run (metafieldsSet, 25 per call) instead of forcing a
  * rewrite of the whole catalogue. Only products carrying the sync's own tag
- * are touched: LGD white stones (handle lg-lu-) say LGD, the rest Belgium Dia.
+ * are touched: SRD stones (handle nd-sx-) say SRD, LGD white stones (handle
+ * lg-lu-) say LGD, and the rest say Belgium Dia.
  */
 export const SUPPLIER_BACKFILL_PER_RUN = 2500;
 
 export function supplierForHandle(handle: string): string {
-  return isLgdHandle(handle) ? LGD_SUPPLIER : BELGIUM_DIA_SUPPLIER;
+  if (isSrdHandle(handle)) return SRD_SUPPLIER;
+  if (isLgdHandle(handle)) return LGD_SUPPLIER;
+  return BELGIUM_DIA_SUPPLIER;
 }
 
 export function supplierBackfillWrites(
