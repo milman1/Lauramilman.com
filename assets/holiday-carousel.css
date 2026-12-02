@@ -222,6 +222,17 @@
 
 .lm-holiday--editorial .lm-holiday__scrim { display: none; }
 
+.lm-holiday--photo-editorial .lm-holiday__btn--secondary {
+  border: 1px solid var(--lmh-cream);
+  background: transparent;
+  color: var(--lmh-cream);
+}
+
+.lm-holiday--photo-editorial .lm-holiday__btn--secondary:hover {
+  background: var(--lmh-cream);
+  color: var(--lmh-espresso);
+}
+
 .lm-holiday__controls {
   position: absolute;
   z-index: 3;
@@ -297,7 +308,7 @@
 }
 
 @media (min-width: 750px) {
-  .lm-holiday--editorial .lm-holiday__frame { aspect-ratio: 2; }
+  :is(.lm-holiday--editorial, .lm-holiday--photo-editorial) .lm-holiday__frame { aspect-ratio: 2; }
 
   .lm-holiday--editorial .lm-holiday__copy {
     inset: 0;
@@ -358,33 +369,39 @@
   .lm-holiday__heading { font-size: clamp(36px, 10vw, 48px); }
   .lm-holiday__controls { bottom: 14px; }
 
-  .lm-holiday--editorial .lm-holiday__frame {
+  :is(.lm-holiday--editorial, .lm-holiday--photo-editorial) .lm-holiday__frame {
     aspect-ratio: auto;
     display: grid;
     padding-bottom: 60px;
     background: #2a0c0d;
   }
 
-  .lm-holiday--editorial .lm-holiday__slide {
+  .lm-holiday--photo-editorial .lm-holiday__frame { background: var(--lmh-espresso); }
+
+  :is(.lm-holiday--editorial, .lm-holiday--photo-editorial) .lm-holiday__slide {
     position: relative;
     grid-area: 1 / 1;
   }
 
-  .lm-holiday--editorial .lm-holiday__media {
+  :is(.lm-holiday--editorial, .lm-holiday--photo-editorial) .lm-holiday__media {
     position: relative;
     aspect-ratio: 1.13;
     height: auto;
   }
 
-  .lm-holiday--editorial .lm-holiday__copy {
+  .lm-holiday--photo-editorial .lm-holiday__scrim {
+    background: linear-gradient(180deg, transparent 75%, var(--lmh-espresso) 100%);
+  }
+
+  :is(.lm-holiday--editorial, .lm-holiday--photo-editorial) .lm-holiday__slide .lm-holiday__copy {
     position: relative;
     inset: auto;
     padding: 22px 22px 8px;
     gap: 10px;
   }
 
-  .lm-holiday--editorial .lm-holiday__sub { font: italic 18px/1.25 var(--lmh-serif); }
-  .lm-holiday--editorial .lm-holiday__btn { min-height: 44px; height: auto; padding: 8px 10px; }
+  :is(.lm-holiday--editorial, .lm-holiday--photo-editorial) .lm-holiday__sub { font: italic 18px/1.25 var(--lmh-serif); }
+  :is(.lm-holiday--editorial, .lm-holiday--photo-editorial) .lm-holiday__btn { min-height: 44px; height: auto; padding: 8px 10px; }
   .lm-holiday--editorial .lm-holiday__btn--secondary {
     border: 1px solid var(--lmh-cream);
     background: transparent;

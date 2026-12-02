@@ -78,6 +78,56 @@
     return send('lmny_' + name, params);
   }
   window.LMNYGa4 = { track };
+  const heroHandoffKey = 'lmny_ga4_homepage_hero_v1';
+  function sendHeroClick(position, button) {
+    if (!Number.isInteger(position) || position < 1 || position > 12 || !['primary', 'secondary'].includes(button)) return;
+    return send('lmny_homepage_hero_click', {
+      page_location: 'https://www.lauramilman.com/', page_referrer: '',
+      slide_position: position, cta_position: button
+    });
+  }
+  function heroClick(event) {
+    const link = event.target.closest?.('a[data-holiday-cta]');
+    if (!link || event.defaultPrevented || !allowed()) return;
+    const position = Number(link.dataset.holidayPosition);
+    const button = link.dataset.holidayCta;
+    const current = window.location;
+    const destination = new URL(link.href, current.href);
+    // GA may batch a click after the page unloads. Send from the next page
+    // on same-tab navigation, without delaying the link or passing URL data to GA.
+    if (event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
+        (!link.target || link.target === '_self') && destination.origin === current.origin &&
+        destination.pathname !== current.pathname) {
+      try {
+        sessionStorage.setItem(heroHandoffKey, JSON.stringify({
+          position, button, path: destination.pathname, expires: Date.now() + 30000
+        }));
+        return;
+      } catch (_) {}
+    }
+    sendHeroClick(position, button);
+  }
+  document.addEventListener('click', heroClick);
+  document.addEventListener('auxclick', event => { if (event.button === 1) heroClick(event); });
+
+  function flushHeroHandoff() {
+    let pending;
+    try {
+      pending = JSON.parse(sessionStorage.getItem(heroHandoffKey) || 'null');
+      sessionStorage.removeItem(heroHandoffKey);
+    } catch (_) { return; }
+    if (!pending || pending.path !== window.location.pathname ||
+        !Number.isFinite(pending.expires) || pending.expires < Date.now() || pending.expires > Date.now() + 30000) return;
+    sendHeroClick(pending.position, pending.button);
+  }
+  let hasHeroHandoff = false;
+  try { hasHeroHandoff = !!sessionStorage.getItem(heroHandoffKey); } catch (_) {}
+  if (hasHeroHandoff) {
+    if (window.Shopify?.customerPrivacy) flushHeroHandoff();
+    else if (window.Shopify?.loadFeatures) {
+      try { window.Shopify.loadFeatures([{ name: 'consent-tracking-api', version: '0.2' }], flushHeroHandoff); } catch (_) {}
+    }
+  }
   if (/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?cart\/?$/.test(new URL(window.location.href).pathname)) {
     let viewed = false;
     function cartViewed() {

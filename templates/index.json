@@ -212,11 +212,36 @@
     "holiday-editorial": {
       "type": "holiday-carousel",
       "blocks": {
+        "gift-diamonds": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-gifts-diamonds-desktop.webp",
+            "mobile_image_asset": "holiday-gifts-diamonds-mobile.webp",
+            "image_alt": "A woman in emerald velvet wearing a diamond ring, earrings and bracelet",
+            "image_focus": "right",
+            "heading": "Give Diamonds This Holiday Season",
+            "button_label": "Shop Diamond Jewelry",
+            "button_link": "/collections/lab-grown-diamond-jewelry"
+          }
+        },
+        "gift-gold": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-gifts-gold-desktop.webp",
+            "mobile_image_asset": "holiday-gifts-gold-mobile.webp",
+            "image_alt": "A woman wearing layered gold necklaces and stacked gold bracelets",
+            "image_focus": "right",
+            "heading": "This Holiday Season, Give Gold",
+            "button_label": "Shop Gold Jewelry",
+            "button_link": "/collections/gold-jewelry"
+          }
+        },
         "engagement": {
           "type": "slide",
           "settings": {
-            "image_asset": "holiday-engagement-editorial.webp",
-            "image_alt": "A couple seated together, with an emerald-cut engagement ring in view",
+            "image_asset": "holiday-gifts-engagement-desktop.webp",
+            "mobile_image_asset": "holiday-gifts-engagement-mobile.webp",
+            "image_alt": "A smiling woman wearing an emerald-cut engagement ring as her partner looks at her",
             "image_focus": "right",
             "eyebrow": "Engagement & loose diamonds",
             "heading": "Something Extraordinary Begins Here.",
@@ -226,30 +251,19 @@
             "second_button_label": "Build Your Ring",
             "second_button_link": "/pages/ring-builder"
           }
-        },
-        "gift-gold": {
-          "type": "slide",
-          "settings": {
-            "image_asset": "holiday-gold-editorial.webp",
-            "image_alt": "A woman wearing a blue gemstone pendant and a multicolored gemstone bracelet in yellow gold",
-            "image_focus": "right",
-            "heading": "This Holiday Season, Gift Gold.",
-            "subtext": "A little color. A touch of gold. A gift to treasure.",
-            "button_label": "Shop Gold Jewelry",
-            "button_link": "/collections/everyday-jewelry"
-          }
         }
       },
       "block_order": [
-        "engagement",
-        "gift-gold"
+        "gift-diamonds",
+        "gift-gold",
+        "engagement"
       ],
       "settings": {
         "autoplay": false,
         "interval": 6,
         "accessibility_label": "Engagement and holiday jewelry",
         "sale_visibility": "always",
-        "editorial_artwork": true,
+        "photo_editorial": true,
         "welcome_offer": "Sign up for 10% off all jewelry on your first purchase"
       }
     },

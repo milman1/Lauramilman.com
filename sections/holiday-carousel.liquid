@@ -18,7 +18,7 @@
     {%- endunless %}
   >
   <section
-    class="lm-holiday{% if section.settings.editorial_artwork %} lm-holiday--editorial{% endif %}"
+    class="lm-holiday{% if section.settings.photo_editorial %} lm-holiday--photo-editorial{% elsif section.settings.editorial_artwork %} lm-holiday--editorial{% endif %}"
     id="Holiday-{{ section.id }}"
     data-holiday-carousel
     data-autoplay="{% if section.settings.autoplay and section.blocks.size > 1 %}true{% else %}false{% endif %}"
@@ -50,6 +50,12 @@
               when 'holiday-engagement-editorial.webp' or 'holiday-gold-editorial.webp'
                 assign img_w = 1774
                 assign img_h = 887
+              when 'holiday-gifts-engagement-desktop.webp'
+                assign img_w = 1678
+                assign img_h = 839
+              when 'holiday-gifts-diamonds-desktop.webp' or 'holiday-gifts-gold-desktop.webp'
+                assign img_w = 2112
+                assign img_h = 896
               when 'home-hero-ring.webp'
                 assign img_w = 1672
                 assign img_h = 940
@@ -143,12 +149,12 @@
             {%- if block.settings.button_label != blank or block.settings.second_button_label != blank -%}
             <div class="lm-holiday__actions{% if block.settings.second_button_link != blank %} lm-holiday__actions--pair{% endif %}">
               {%- if block.settings.button_label != blank -%}
-                <a class="lm-holiday__btn" href="{{ block.settings.button_link | default: '/collections/all' }}">
+                <a class="lm-holiday__btn" href="{{ block.settings.button_link | default: '/collections/all' | escape }}"{% if section.settings.photo_editorial and request.design_mode == false %} data-holiday-cta="primary" data-holiday-position="{{ forloop.index }}"{% endif %}>
                   <span>{{ block.settings.button_label | escape }}</span>
                 </a>
               {%- endif -%}
               {%- if block.settings.second_button_label != blank and block.settings.second_button_link != blank -%}
-                <a class="lm-holiday__btn lm-holiday__btn--secondary" href="{{ block.settings.second_button_link }}">
+                <a class="lm-holiday__btn lm-holiday__btn--secondary" href="{{ block.settings.second_button_link | escape }}"{% if section.settings.photo_editorial and request.design_mode == false %} data-holiday-cta="secondary" data-holiday-position="{{ forloop.index }}"{% endif %}>
                   <span>{{ block.settings.second_button_label | escape }}</span>
                 </a>
               {%- endif -%}
@@ -226,6 +232,12 @@
       "type": "checkbox",
       "id": "editorial_artwork",
       "label": "Desktop images contain the slide text and buttons",
+      "default": false
+    },
+    {
+      "type": "checkbox",
+      "id": "photo_editorial",
+      "label": "Editorial layout with editable text and buttons",
       "default": false
     },
     { "type": "text", "id": "welcome_offer", "label": "Welcome offer signup text" },
