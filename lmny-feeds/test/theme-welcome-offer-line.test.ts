@@ -139,12 +139,14 @@ describe('product-page welcome offer eligibility', () => {
   });
 });
 
-describe('hero images stay as they are', () => {
-  it('does not change homepage, shop, or lab-grown hero images', () => {
+describe('hero images alongside the welcome offer', () => {
+  it('keeps the holiday image settings and the other homepage, shop, and lab-grown hero images', () => {
     const home = read('templates/index.json');
     expect(home).toContain('"image_asset": "home-hero-ring.webp"');
-    expect(home).toContain('"image_asset": "holiday-engagement-editorial.webp"');
-    expect(home).toContain('"image_asset": "holiday-gold-editorial.webp"');
+    expect(home).toContain('"image_asset": "holiday-gifts-diamonds-desktop.webp"');
+    expect(home).toContain('"mobile_image_asset": "holiday-gifts-diamonds-mobile.webp"');
+    expect(home).toContain('"image_asset": "holiday-gifts-gold-desktop.webp"');
+    expect(home).toContain('"mobile_image_asset": "holiday-gifts-gold-mobile.webp"');
     expect(home).toContain('"image_alt": "Woman in an ivory blazer wearing a diamond tennis necklace and solitaire ring"');
     expect(read('templates/page.shop.json')).toContain('"background_image": "shopify://shop_images/lmny-hero-silk-espresso-wine.png"');
     const lab = read('templates/collection.lab-grown.json');
