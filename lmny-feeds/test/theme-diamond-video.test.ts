@@ -26,4 +26,11 @@ describe('loose diamond video', () => {
   it('keeps dropping the tab when the supplier link is dead', () => {
     expect(pdp).toContain("video.addEventListener('error'");
   });
+
+  it('plays a file in a video element and an https 360 viewer in an iframe', () => {
+    expect(pdp).toContain("video_href contains '.mp4'");
+    expect(pdp).toContain('<iframe data-src="{{ video_href | escape }}"');
+    expect(pdp).toContain("video_href contains 'https://'");
+    expect(pdp).toContain('pane.querySelector(\'iframe\')');
+  });
 });

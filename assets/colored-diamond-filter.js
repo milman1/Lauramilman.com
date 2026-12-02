@@ -1,11 +1,17 @@
 (function () {
   'use strict';
-  var hues = ['Blue', 'Pink', 'Yellow', 'Green', 'Orange', 'Brown'];
+  var hues = ['Blue', 'Pink', 'Yellow', 'Green', 'Orange', 'Brown', 'Red', 'Purple', 'Gray'];
+  var intensityNames = ['Fancy Intense', 'Fancy Vivid', 'Fancy Deep', 'Fancy Dark', 'Fancy Light', 'Very Light', 'Fancy', 'Light', 'Faint'];
   function eligible(s) {
-    return s.image && s.video && s.certificate && s.tags.includes('colored-stone-feed') && Number(s.carat) > 0 && Number(s.price) > 0;
+    var tags = s.tags || [];
+    var colored = tags.includes('colored-stone-feed') || tags.includes('colored-natural-feed');
+    return s.image && s.video && s.certificate && colored && Number(s.carat) > 0 && Number(s.price) > 0;
   }
   function hue(s) { return hues.find(function (c) { return s.tags.includes(c); }) || ''; }
-  function intensity(s) { return String(s.color || '').replace(new RegExp('\\s+' + hue(s) + '$'), ''); }
+  function intensity(s) {
+    var body = String(s.color || '').replace(new RegExp('\\s+' + hue(s) + '$'), '').trim();
+    return intensityNames.find(function (name) { return body === name || body.indexOf(name + ' ') === 0; }) || body;
+  }
   function filterStones(stones, filters, sort) {
     var result = stones.filter(function (s) {
       if (!eligible(s)) return false;

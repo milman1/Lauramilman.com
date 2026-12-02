@@ -16,7 +16,7 @@
     {%- assign shape_entries = shape_entries | concat: extra -%}
   {%- endunless -%}
 {%- endfor -%}
-{%- assign colors = 'Blue,Pink,Yellow,Green,Orange,Brown' | split: ',' -%}
+{%- assign colors = 'Blue,Pink,Yellow,Green,Orange,Brown,Red,Purple,Gray' | split: ',' -%}
 {%- assign intensities = 'Faint,Very Light,Light,Fancy Light,Fancy,Fancy Intense,Fancy Vivid,Fancy Deep,Fancy Dark' | split: ',' -%}
 {%- assign clarities = 'SI2,SI1,VS2,VS1,VVS2,VVS1,IF,FL' | split: ',' -%}
 {%- paginate collection.products by 100 -%}
@@ -25,7 +25,8 @@
     <header class="lm-dfilter__header">
       <h1 class="lm-dfilter__title">{{ collection.title | escape }}</h1>
       <div class="lm-dfilter__subtitle">{{ collection.description }}</div>
-      {%- render 'diamond-origin-tabs', current: 'colored' -%}
+      {%- assign origin_current = section.settings.origin_tab | default: 'colored' -%}
+      {%- render 'diamond-origin-tabs', current: origin_current -%}
     </header>
     <form class="lm-dfilter__form" data-colored-form>
       <div class="lm-dfilter__grid">
@@ -125,7 +126,7 @@
         {%- for product in collection.products -%}
           {%- assign photo = product.featured_image | image_url: width: 600 -%}
           {%- comment -%} Public page data: supplier-named tags never leave the server. {%- endcomment -%}
-          {%- assign cdf_tags = '' -%}{%- for t in product.tags -%}{%- assign tl = t | downcase -%}{%- unless tl contains 'belgium' or tl contains 'lgd' or tl contains 'supplier' -%}{%- assign cdf_tags = cdf_tags | append: t | append: '|||' -%}{%- endunless -%}{%- endfor -%}
+          {%- assign cdf_tags = '' -%}{%- for t in product.tags -%}{%- assign tl = t | downcase -%}{%- unless tl contains 'belgium' or tl contains 'lgd' or tl contains 'srd' or tl contains 'supplier' -%}{%- assign cdf_tags = cdf_tags | append: t | append: '|||' -%}{%- endunless -%}{%- endfor -%}
           {"id":{{ product.id | json }},"title":{{ product.title | json }},"url":{{ product.url | json }},"image":{{ photo | json }},"price":{{ product.price | divided_by: 100.0 | json }},"carat":{{ product.metafields.custom.carat_weight.value | default: 0 | json }},"shape":{{ product.metafields.custom.diamond_shape.value | json }},"clarity":{{ product.metafields.custom.clarity.value | json }},"color":{{ product.metafields.custom.color.value | json }},"video":{{ product.metafields.lmny_feed.video_url.value | json }},"certificate":{{ product.metafields.lmny_feed.cert_number.value | json }},"tags":{{ cdf_tags | split: '|||' | json }}}{% unless forloop.last %},{% endunless %}
         {%- endfor -%}
       ]}
@@ -135,5 +136,20 @@
 {%- endpaginate -%}
 <script src="{{ 'colored-diamond-filter.js' | asset_url }}" defer></script>
 {% schema %}
-{"name":"Colored diamond filter","settings":[],"presets":[{"name":"Colored diamond filter"}]}
+{
+  "name": "Colored diamond filter",
+  "settings": [
+    {
+      "type": "select",
+      "id": "origin_tab",
+      "label": "Origin tab",
+      "default": "colored",
+      "options": [
+        { "value": "colored", "label": "Colored lab-grown" },
+        { "value": "natural-colored", "label": "Colored natural" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Colored diamond filter" }]
+}
 {% endschema %}

@@ -1,5 +1,12 @@
 export type Kind = 'natural' | 'lab' | 'watch';
 
+/** Fancy-color natural: intensity, optional overtone, and hue from the report. */
+export interface FancyColor {
+  hue: string;
+  intensity: string;
+  overtone?: string;
+}
+
 export interface StoneItem {
   kind: 'natural' | 'lab';
   stockRef: string;
@@ -34,6 +41,11 @@ export interface StoneItem {
   videoUrls: string[];
   /** Admin-only $app.supplier value. Unset means Belgium Dia. */
   supplier?: string;
+  /**
+   * Set for a fancy-color natural. The white D–Z feed leaves this unset.
+   * `color` is the shopper-facing phrase (intensity, overtone, hue).
+   */
+  fancy?: FancyColor;
 }
 
 export interface WatchItem {

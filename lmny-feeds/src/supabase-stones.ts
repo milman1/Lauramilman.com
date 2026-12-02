@@ -136,7 +136,13 @@ export async function dualWriteStones(
  */
 export async function markMissingStonesUnavailable(
   liveStockRefs: Set<string>,
-  opts: { url: string; key: string; fetchImpl?: typeof fetch } = supabaseConfigured()!,
+  opts: {
+    url: string;
+    key: string;
+    fetchImpl?: typeof fetch;
+    /** Stock refs to leave available when their feed was not read this run. */
+    keepStockRef?: (stockRef: string) => boolean;
+  } = supabaseConfigured()!,
 ): Promise<number> {
   const fetchFn = opts.fetchImpl ?? fetch;
   // PostgREST returns at most 1000 rows unless the request pages with Range.
@@ -160,6 +166,7 @@ export async function markMissingStonesUnavailable(
     }
     const existing = (await res.json()) as Array<{ stock_ref: string }>;
     for (const row of existing) {
+      if (opts.keepStockRef?.(row.stock_ref)) continue;
       if (!liveStockRefs.has(row.stock_ref)) gone.push(row.stock_ref);
     }
     if (existing.length < pageSize) break;

@@ -92,7 +92,12 @@ Deno.serve(async (req) => {
   if (shapes.length) q = q.in("shape", shapes);
 
   const colors = csv(url.searchParams.get("colors") || url.searchParams.get("color"));
+  // White and lab search is the D–Z scale. Fancy phrases ("Fancy Brownish
+  // Yellow") stay out of that grid; those stones are browsed from their own
+  // Shopify collection. An explicit color list still wins.
+  const whiteScale = "D E F G H I J K L M N O P Q R S T U V W X Y Z".split(" ");
   if (colors.length) q = q.in("color", colors);
+  else q = q.in("color", whiteScale);
 
   const clarities = csv(url.searchParams.get("clarities") || url.searchParams.get("clarity"));
   if (clarities.length) q = q.in("clarity", clarities);
