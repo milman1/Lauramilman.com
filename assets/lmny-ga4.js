@@ -109,6 +109,10 @@
   }
   document.addEventListener('click', heroClick);
   document.addEventListener('auxclick', event => { if (event.button === 1) heroClick(event); });
+  document.addEventListener('DOMContentLoaded', () => {
+    if (window.Shopify?.customerPrivacy || !document.querySelector('a[data-holiday-cta]')) return;
+    try { window.Shopify?.loadFeatures?.([{ name: 'consent-tracking-api', version: '0.2' }], () => {}); } catch (_) {}
+  }, { once: true });
 
   function flushHeroHandoff() {
     let pending;
