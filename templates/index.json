@@ -372,6 +372,10 @@
       ],
       "settings": {}
     },
+    "diamond-edit": {
+      "type": "diamond-edit",
+      "settings": {}
+    },
     "ring-builder": {
       "type": "home-ring-gallery",
       "blocks": {
@@ -1177,6 +1181,7 @@
     "shop-links",
     "hero",
     "trust-strip",
+    "diamond-edit",
     "ring-builder",
     "meet-laura",
     "finished-engagement-rings",
