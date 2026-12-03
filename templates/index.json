@@ -219,7 +219,8 @@
             "mobile_image_asset": "holiday-gifts-diamonds-mobile.webp",
             "image_alt": "A woman in emerald velvet wearing a diamond ring, earrings and bracelet",
             "image_focus": "right",
-            "heading": "Give Diamonds This Holiday Season",
+            "heading": "Give Brilliance This Holiday Season.",
+            "subtext": "Exceptional diamonds, timeless designs and the personal attention you deserve.",
             "button_label": "Shop Diamond Jewelry",
             "button_link": "/collections/lab-grown-diamond-jewelry"
           }
@@ -231,7 +232,8 @@
             "mobile_image_asset": "holiday-gifts-gold-mobile.webp",
             "image_alt": "A woman wearing layered gold necklaces and stacked gold bracelets",
             "image_focus": "right",
-            "heading": "Give Gold This Holiday Season",
+            "heading": "Give Gold This Holiday Season.",
+            "subtext": "Beautifully crafted gold jewelry, thoughtfully selected by your personal jeweler.",
             "button_label": "Shop Gold Jewelry",
             "button_link": "/collections/gold-jewelry"
           }
@@ -243,8 +245,7 @@
             "mobile_image_asset": "holiday-gifts-engagement-mobile.webp",
             "image_alt": "A smiling woman wearing an emerald-cut engagement ring as her partner looks at her",
             "image_focus": "right",
-            "eyebrow": "Engagement & loose diamonds",
-            "heading": "Something Extraordinary Begins Here.",
+            "heading": "Give Forever This Holiday Season.",
             "subtext": "Exceptional diamonds, timeless settings and the guidance of your personal jeweler.",
             "button_label": "Explore Diamonds",
             "button_link": "/collections/lab-grown-diamonds",
