@@ -1,16 +1,38 @@
 {%- comment -%}
   Homepage photo tiles with optional collection links and imagery.
-  The designer grid fits five tiles across on larger screens.
+  Also supports a compact navigation row and a featured estate piece.
 {%- endcomment -%}
 {{ 'lmny-home.css' | asset_url | stylesheet_tag }}
 
 {%- assign tile_sizes = '(max-width: 749px) 100vw, 33vw' -%}
 {%- if section.settings.layout == 'designer-grid' -%}
-  {%- assign tile_sizes = '(max-width: 749px) 50vw, (max-width: 1199px) 33vw, 20vw' -%}
+  {%- assign tile_sizes = '(max-width: 749px) 50vw, 25vw' -%}
 {%- endif -%}
 
+{%- if section.settings.layout == 'shop-links' -%}
+  <nav class="lmh lmh-shop-links" aria-label="{{ section.settings.title | escape }}">
+    {%- for block in section.blocks -%}
+      {%- if block.settings.url != blank and block.settings.title != blank -%}
+        <a href="{{ block.settings.url }}" {{ block.shopify_attributes }}>{{ block.settings.title | escape }} {% render 'lmh-arrow' %}</a>
+      {%- endif -%}
+    {%- endfor -%}
+  </nav>
+{%- else -%}
 <section class="lmh lmh-split lmh-split--{{ section.settings.style | default: 'warm' }}{% if section.settings.layout == 'designer-grid' %} lmh-split--designers{% endif %}" aria-labelledby="LmhSplit-{{ section.id }}">
   <h2 class="lmh-h2 lmh-split__title" id="LmhSplit-{{ section.id }}">{{ section.settings.title | escape }}</h2>
+  {%- if section.settings.intro != blank -%}
+    <p class="lmh-split__intro">{{ section.settings.intro | escape }}</p>
+  {%- endif -%}
+  {%- assign featured_piece = section.settings.featured_product -%}
+  {%- if featured_piece != blank and featured_piece.available and featured_piece.featured_image != blank -%}
+    <a class="lmh-split__feature" href="{{ featured_piece.url }}">
+      {%- render 'lmh-img', img: featured_piece.featured_image, alt: '', sizes: '(max-width: 749px) 90vw, 40vw' -%}
+      <span>
+        <span class="lmh-split__label">{{ featured_piece.title | escape }}</span>
+        <span class="lmh-split__link">View this piece {% render 'lmh-arrow' %}</span>
+      </span>
+    </a>
+  {%- endif -%}
   <div class="lmh-split__grid">
     {%- for block in section.blocks -%}
       {%- liquid
@@ -19,7 +41,12 @@
         assign tile_title = block.settings.title | default: tile_collection.title
         assign tile_image = block.settings.image
         if tile_image == blank and block.settings.image_asset == blank
-          assign tile_image = tile_collection.image | default: tile_collection.featured_image
+          if section.settings.layout == 'designer-grid'
+            assign tile_product = tile_collection.products | where: 'available', true | first
+            assign tile_image = tile_product.featured_image | default: tile_collection.featured_image
+          else
+            assign tile_image = tile_collection.image | default: tile_collection.featured_image
+          endif
         endif
       -%}
       <a class="lmh-split__tile" href="{{ tile_url }}" {{ block.shopify_attributes }}>
@@ -35,6 +62,7 @@
     <p class="lmh-split__all"><a class="lmh-arrow" href="{{ section.settings.footer_url | default: '/collections/all' }}">{{ section.settings.footer_text | escape }} {% render 'lmh-arrow' %}</a></p>
   {%- endif -%}
 </section>
+{%- endif -%}
 
 {% schema %}
 {
@@ -42,8 +70,10 @@
   "tag": "div",
   "settings": [
     { "type": "text", "id": "title", "label": "Heading", "default": "Rings, your way." },
+    { "type": "text", "id": "intro", "label": "Introduction" },
+    { "type": "product", "id": "featured_product", "label": "Featured piece" },
     { "type": "select", "id": "style", "label": "Color", "default": "warm", "options": [ { "value": "warm", "label": "Warm white (matches the page)" }, { "value": "navy", "label": "Navy" }, { "value": "espresso", "label": "Espresso" } ] },
-    { "type": "select", "id": "layout", "label": "Tile layout", "default": "standard", "options": [ { "value": "standard", "label": "Standard" }, { "value": "designer-grid", "label": "Designer grid" } ] },
+    { "type": "select", "id": "layout", "label": "Tile layout", "default": "standard", "options": [ { "value": "standard", "label": "Standard" }, { "value": "designer-grid", "label": "Designer grid" }, { "value": "shop-links", "label": "Shop links" } ] },
     { "type": "text", "id": "footer_text", "label": "Link under the tiles" },
     { "type": "url", "id": "footer_url", "label": "Link under the tiles, URL" }
   ],

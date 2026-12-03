@@ -57,7 +57,6 @@ describe('loose diamond structured data matches the pages and refund policy', ()
 
   it.each<[string, { tags?: string[]; collections?: Array<{ handle: string }> }]>([
     ['Watch', {}],
-    ['Rings', { tags: ['Vintage'] }],
     ['Rings', { tags: ['high-jewelry'] }],
     ['Rings', { collections: [{ handle: 'high-jewelry' }] }],
   ])('marks %s excluded pieces not returnable', async (type, extra) => {
@@ -66,8 +65,14 @@ describe('loose diamond structured data matches the pages and refund policy', ()
     expect(offer.hasMerchantReturnPolicy?.merchantReturnDays).toBeUndefined();
   });
 
+  it('shows the seven-day vintage return window in structured data', async () => {
+    const offer = await offerFor('Rings', { tags: ['Vintage'] });
+    expect(offer.hasMerchantReturnPolicy?.returnPolicyCategory).toBe('https://schema.org/MerchantReturnFiniteReturnWindow');
+    expect(offer.hasMerchantReturnPolicy?.merchantReturnDays).toBe(7);
+  });
+
   it('agrees with the copy shoppers read', () => {
-    expect(themeFile('sections/main-product-diamond.liquid')).toContain('<li>30-day returns</li>');
-    expect(themeFile('templates/page.shipping-returns.json')).toContain('within <strong>30 days of delivery</strong>');
+    expect(themeFile('sections/main-product-diamond.liquid')).toContain('30-day returns on eligible diamonds');
+    expect(themeFile('sections/page-editorial.liquid')).toContain('shop.refund_policy.body');
   });
 });

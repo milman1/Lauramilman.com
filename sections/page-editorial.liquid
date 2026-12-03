@@ -27,12 +27,11 @@
 
           {%- when 'text' -%}
             <div class="lm-editorial__text" {{ block.shopify_attributes }}>
-              {{ block.settings.text }}
-              {%- if page.handle == 'shipping-returns' and block.id == 't-returns' -%}
-                {%- unless block.settings.text contains 'finished-ring-returns' -%}
-                  <p id="finished-ring-returns">Eligible unworn stones and jewelry in original condition and packaging may be returned or exchanged within <strong>30 days of delivery</strong>. Contact us for a prepaid, insured return label. Never ship jewelry back uninsured. Vintage, high jewelry, and watches are final sale and may not be returned. Engraved pieces are final sale.</p>
-                {%- endunless -%}
+              {%- if page.handle == 'shipping-returns' and block.id == 't-returns' and shop.refund_policy.body != blank -%}
+                <div id="finished-ring-returns">{{ shop.refund_policy.body }}</div>
+                <p><a href="{{ shop.refund_policy.url }}">Read our refund policy</a></p>
               {%- endif -%}
+              {{ block.settings.text }}
             </div>
 
           {%- when 'image_text' -%}

@@ -583,16 +583,61 @@
   .lmh-split__all { margin-top: 28px; }
 }
 
+.lmh-shop-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px 24px;
+  padding: 12px var(--lmh-gutter);
+  background: var(--lmh-ivory);
+  border-bottom: 1px solid var(--border-medium, #cfc7b8);
+}
+.lmh-shop-links a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px;
+  text-align: center;
+  line-height: 1.3;
+  color: var(--lmh-espresso);
+  text-underline-offset: 4px;
+}
+.lmh-shop-links a:hover { text-decoration: underline; }
+.lmh-split__intro { margin: -18px auto 28px; text-align: center; max-width: 40rem; }
+.lmh-split__feature {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  max-width: 830px;
+  gap: 28px;
+  margin: 0 auto 40px;
+  color: inherit;
+  text-decoration: none;
+}
+.lmh-split__feature img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  display: block;
+  background: #fff;
+}
+.lmh-split__feature .lmh-split__link { display: flex; margin-top: 14px; }
+.lmh-split__feature:hover .lmh-split__link { text-decoration: underline; }
+@media (max-width: 749px) {
+  .lmh-shop-links { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; padding: 6px 16px; }
+  .lmh-split__feature { grid-template-columns: minmax(0, 1fr); gap: 14px; text-align: center; }
+  .lmh-split__feature .lmh-split__link { justify-content: center; }
+}
+
 /* Vintage designer collection tiles */
-.lmh-split--designers .lmh-split__grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.lmh-split--designers .lmh-split__grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lmh-split--designers .lmh-split__tile { gap: 10px; text-align: center; }
 .lmh-split--designers .lmh-split__media { aspect-ratio: 1; }
 .lmh-split--designers .lmh-split__media img { object-fit: contain; background: #fff; }
 .lmh-split--designers .lmh-split__label { font-size: clamp(20px, 2.1vw, 29px); }
 .lmh-split--designers .lmh-split__tile:focus-visible { outline: 2px solid var(--lmh-bronze); outline-offset: 4px; }
-@media (max-width: 1199px) {
-  .lmh-split--designers .lmh-split__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
 @media (max-width: 749px) {
   .lmh-split--designers .lmh-split__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; }
 }

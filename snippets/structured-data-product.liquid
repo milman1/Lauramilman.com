@@ -2,8 +2,8 @@
 Renders Product and BreadcrumbList JSON-LD for a product detail page.
 
 Offers carry free insured US shipping and the return policy: 30 days for
-eligible stones and jewelry. Watches, vintage, and high jewelry are not
-returnable. Loose diamonds are in stock (merchant, 2026-11-26) and also
+eligible stones and jewelry and seven days for eligible vintage jewelry.
+Watches and high jewelry are final sale. Loose diamonds are in stock (merchant, 2026-11-26) and also
 carry their delivery time: about 1-2 business days door to door. Engraved
 pieces are final sale at checkout. additionalProperty lists only facts stored
 in metafields, so nothing is parsed or inferred from the title.
@@ -34,7 +34,7 @@ in metafields, so nothing is parsed or inferred from the title.
     render 'product-is-high-jewelry', product: product
   endcapture
   assign schema_not_returnable = false
-  if schema_is_watch == 'true' or is_vintage == 'true' or schema_is_high == 'true'
+  if schema_is_watch == 'true' or schema_is_high == 'true' or product.tags contains 'final-sale' or product.tags contains 'final sale' or product.tags contains 'custom-made' or product.tags contains 'bespoke'
     assign schema_not_returnable = true
   endif
   assign schema_is_loose = false
@@ -96,7 +96,7 @@ in metafields, so nothing is parsed or inferred from the title.
       "@type": "MerchantReturnPolicy",
       "applicableCountry": "US",
       "returnPolicyCategory": "https://schema.org/MerchantReturnFiniteReturnWindow",
-      "merchantReturnDays": 30,
+      "merchantReturnDays": {% if is_vintage == 'true' %}7{% else %}30{% endif %},
       "returnMethod": "https://schema.org/ReturnByMail"
     }
   {%- endif -%}

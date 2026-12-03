@@ -35,7 +35,7 @@
         "trust-2": {
           "type": "item",
           "settings": {
-            "text": "30-Day Returns"
+            "text": "30-Day Returns on Eligible Pieces"
           }
         },
         "trust-3": {
@@ -397,7 +397,7 @@
         "primary_cta_url": "/pages/private-clients",
         "secondary_cta_text": "Email Us",
         "secondary_cta_url": "/pages/contact",
-        "trust_line": "30-day returns · Watches: final sale"
+        "trust_line": "30-day returns on eligible pieces · Watches: final sale"
       }
     }
   },
