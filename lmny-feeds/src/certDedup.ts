@@ -4,10 +4,11 @@ import type { Hold, Publishable, StoneItem } from './types.js';
 /**
  * One listing per grading report, within one kind. Belgium Dia and LGD can
  * offer the same lab-grown stone; Belgium Dia and SRD can offer the same
- * natural. The merchant lists the cheaper one (decision 2026-11-30). Feeds
- * that share a kind are priced on the same tiers, so the lower retail is the
- * lower cost. A natural and a lab-grown stone are never treated as the same
- * listing.
+ * natural. The merchant lists the cheaper retail price (decision 2026-11-30).
+ * Lab suppliers share one chart, so the lower lab retail is the lower cost.
+ * SRD naturals use `SRD_STONE_TIERS` and Belgium Dia naturals use `STONE_TIERS`,
+ * so a lower SRD cost can still be the higher ticket. A natural and a
+ * lab-grown stone are never treated as the same listing.
  *
  * To stop a stone flipping between suppliers (each flip moves it to a new
  * URL) over small price moves, the one already live stays unless the other

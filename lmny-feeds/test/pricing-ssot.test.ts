@@ -4,6 +4,7 @@ import {
   LOOSE_LAB_GROWN,
   labGrownJewelryRetailFromCost,
   labRetailMultipleFromCost,
+  SRD_STONE_TIERS,
   STONE_TIERS,
   WATCH,
   WATCH_RETAIL_CAP_BY_STOCK,
@@ -11,9 +12,15 @@ import {
 } from '../config/pricing.js';
 
 describe('pricing SSOT — API + lab jewelry', () => {
-  it('keeps 1.40× through $4,000 Amount and 1.25× above', () => {
+  it('keeps Belgium Dia at 1.40× through $4,000 Amount and 1.25× above', () => {
     expect(STONE_TIERS.map((t) => t.multiplier)).toEqual([1.4, 1.25]);
     expect(STONE_TIERS[0]?.maxCostUsd).toBe(4000);
+  });
+
+  it('prices SRD naturals at 1.55× through $4,000 Amount and 1.40× above', () => {
+    expect(SRD_STONE_TIERS.map((t) => t.multiplier)).toEqual([1.55, 1.4]);
+    expect(SRD_STONE_TIERS[0]?.maxCostUsd).toBe(4000);
+    expect(SRD_STONE_TIERS).not.toBe(STONE_TIERS);
   });
 
   it('uses graduated tiers with monotonic boundary prices', () => {

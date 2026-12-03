@@ -118,15 +118,15 @@ describe('SRD normalize', () => {
     ]);
   });
 
-  it('prices white stones on the natural Amount tiers', () => {
+  it('prices white stones on the SRD Amount tiers', () => {
     const small = byStock('SX-4802372');
     const large = byStock('SX-5300367');
     expect(small.costUsd).toBe(2821.63);
     expect(large.costUsd).toBe(5051.93);
     const smallPrice = priceNatural(small);
     const largePrice = priceNatural(large);
-    expect(smallPrice.ok && smallPrice.priced.retailUsd).toBe(3950);
-    expect(largePrice.ok && largePrice.priced.retailUsd).toBe(6315);
+    expect(smallPrice.ok && smallPrice.priced.retailUsd).toBe(4374); // 2,821.63 × 1.55
+    expect(largePrice.ok && largePrice.priced.retailUsd).toBe(7073); // 5,051.93 × 1.40
   });
 
   it('uses a collision-free SKU and handle and an admin-only supplier', () => {
@@ -168,7 +168,7 @@ describe('SRD normalize', () => {
     expect(tagsFor(stone)).toEqual(expect.arrayContaining(['colored-natural-feed', 'Yellow', 'Fancy', 'Brownish', 'Cushion', 'GIA']));
     expect(tagsFor(stone)).not.toContain('lmny-feed');
     const priced = priceNatural(stone);
-    expect(priced.ok && priced.priced.retailUsd).toBe(1886);
+    expect(priced.ok && priced.priced.retailUsd).toBe(2088); // 1,347.19 × 1.55
   });
 
   it('never puts the stone city, the supplier, or Diamond District on the public product', () => {
@@ -215,10 +215,40 @@ describe('natural certificate dedup', () => {
 
   it('lists one natural stone per GIA report, from the cheaper supplier', () => {
     const belgium = stone('B4802372', 3000, 4200);
+    // These retails are dedupe inputs. 3,950 is the lower ticket, so SRD stays.
     const srd = stone('SX-4802372', 2821.63, 3950);
     const { kept, holds } = dedupeByCert([belgium, srd], new Set());
     expect(kept).toEqual([srd]);
     expect(holds).toEqual([{ kind: 'natural', stockRef: 'B4802372', reason: 'listed_from_other_supplier' }]);
+  });
+
+  it('keeps Belgium Dia when the SRD chart tickets a lower cost above the Belgium Dia price', () => {
+    const price = (stockRef: string, costUsd: number, supplier: string): Publishable => {
+      const item: StoneItem = {
+        kind: 'natural',
+        stockRef,
+        shape: 'Pear',
+        carat: 1.51,
+        color: 'D',
+        clarity: 'SI2',
+        lab: 'GIA',
+        certNumber: '6551637889',
+        costUsd,
+        imageUrls: [],
+        videoUrls: [],
+        supplier,
+      };
+      const priced = priceNatural(item);
+      if (!priced.ok) throw new Error(priced.hold.reason);
+      return { item, priced: priced.priced };
+    };
+    const belgium = price('B4802372', 3000, 'Belgium Dia');
+    const srd = price('SX-4802372', 2821.63, 'SRD');
+    expect(belgium.priced.retailUsd).toBe(4200); // 3,000 × 1.40
+    expect(srd.priced.retailUsd).toBe(4374); // 2,821.63 × 1.55
+    const { kept, holds } = dedupeByCert([belgium, srd], new Set());
+    expect(kept).toEqual([belgium]);
+    expect(holds).toEqual([{ kind: 'natural', stockRef: 'SX-4802372', reason: 'listed_from_other_supplier' }]);
   });
 
   it('does not treat a lab-grown report number as the same natural stone', () => {
