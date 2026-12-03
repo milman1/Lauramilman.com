@@ -1,11 +1,14 @@
 import {
   DIAMOND,
   LAB_GUARDS,
+  type LabTier,
   labRetailMultipleFromCost,
+  SRD_STONE_TIERS,
   STONE_TIERS as FALLBACK_RULES,
 } from '../config/pricing.js';
 import type { Hold, Priced, StoneItem, WatchItem } from './types.js';
 import { classifyWatchCondition } from './ebayCondition.js';
+import { SRD_STOCK_PREFIX, SRD_SUPPLIER } from './feeds/srd.js';
 import { priceWatchFromCost } from './watchPricing.js';
 
 export { FALLBACK_RULES };
@@ -70,12 +73,18 @@ function priceFromLmnyCost(item: StoneItem, multiple: number): PriceResult {
   return { ok: true, priced: { retailUsd, marginPct } };
 }
 
-function retailMultipleForCost(costUsd: number): number | undefined {
-  return FALLBACK_RULES.find((t) => costUsd <= t.maxCostUsd)?.multiplier;
+function retailMultipleForCost(costUsd: number, tiers: readonly LabTier[]): number | undefined {
+  return tiers.find((t) => costUsd <= t.maxCostUsd)?.multiplier;
+}
+
+/** SRD white and fancy naturals. Belgium Dia (supplier unset or any other label) stays on STONE_TIERS. */
+function naturalTiersFor(item: StoneItem): readonly LabTier[] {
+  if (item.supplier === SRD_SUPPLIER || item.stockRef.startsWith(SRD_STOCK_PREFIX)) return SRD_STONE_TIERS;
+  return FALLBACK_RULES;
 }
 
 export function priceNatural(item: StoneItem): PriceResult {
-  const multiple = retailMultipleForCost(item.costUsd);
+  const multiple = retailMultipleForCost(item.costUsd, naturalTiersFor(item));
   if (multiple === undefined) {
     return { ok: false, hold: { kind: item.kind, stockRef: item.stockRef, reason: 'natural_no_markup_tier' } };
   }

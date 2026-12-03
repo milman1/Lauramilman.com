@@ -29,7 +29,7 @@ export function lmnyStoneCost(amountUsd: number): number {
   return Math.round(amountUsd * 100) / 100;
 }
 
-/** Naturals use the tiered STONE_TIERS chart. */
+/** Belgium Dia naturals use the tiered STONE_TIERS chart. SRD uses SRD_STONE_TIERS. */
 export const NATURAL = DIAMOND;
 
 export interface LabTier {
@@ -40,9 +40,8 @@ export interface LabTier {
 }
 
 /**
- * Natural-diamond markup on **Amount** (invoice cost). First match wins.
- * Belgium Dia naturals and SRD naturals (white and fancy) both use this
- * chart. SRD does not have its own multiplier.
+ * Belgium Dia natural-diamond markup on **Amount** (invoice cost). First
+ * match wins. SRD naturals use `SRD_STONE_TIERS`, not this chart.
  *
  *   ≤ $4,000   1.40×  ~29% margin
  *   above      1.25×  20% margin
@@ -54,6 +53,23 @@ export interface LabTier {
 export const STONE_TIERS: LabTier[] = [
   { maxCostUsd: 4000, multiplier: 1.4 },
   { maxCostUsd: Number.POSITIVE_INFINITY, multiplier: DIAMOND.amountMultiple },
+];
+
+/**
+ * SRD natural-diamond markup on **Amount** (invoice cost). First match wins.
+ * White stones (`lmny-feed`) and fancy stones (`colored-natural-feed`) both
+ * use this chart. Belgium Dia naturals stay on `STONE_TIERS`. Lab-grown,
+ * colored lab, and watch feeds do not read it.
+ *
+ *   ≤ $4,000   1.55×  ~35% margin
+ *   above      1.40×  ~29% margin
+ *
+ * Same $4,000 break as Belgium Dia, and the same round-to-the-dollar rule
+ * in `markup.ts`. Change SRD here; do not edit `STONE_TIERS` to move SRD.
+ */
+export const SRD_STONE_TIERS: LabTier[] = [
+  { maxCostUsd: 4000, multiplier: 1.55 },
+  { maxCostUsd: Number.POSITIVE_INFINITY, multiplier: 1.4 },
 ];
 
 /**

@@ -36,14 +36,23 @@ holds a stones table — Shopify products are the only live copy.
    - naturals and lab: LMNY cost is Belgium Dia **Amount $** (invoice cost,
      confirmed 2026-08-31). Stock 350393: Amount $106,463. Rap ($) is per
      carat and is not the ticket.
-   - naturals: retail = round(Amount × chart). Amount ≤ $4,000 is 1.40×
-     (~29% margin); above $4,000 stays 1.25× (20%). Held under the 20%
+   - Belgium Dia naturals: retail = round(Amount × `STONE_TIERS`). Amount ≤ $4,000
+     is 1.40× (~29% margin); above $4,000 stays 1.25× (20%). Held under the 20%
      floor.
 
      | Amount (cost) | Multiplier | Margin |
      |---|---|---|
      | ≤ $4,000 | 1.40× | ~29% |
      | above $4,000 | 1.25× | 20% |
+
+   - SRD naturals (white `lmny-feed` and fancy `colored-natural-feed`): the same
+     round-to-the-dollar rule on SRD `Amount`, from `SRD_STONE_TIERS` only.
+     Belgium Dia naturals stay on the table above.
+
+     | Amount (cost) | Multiplier | Margin |
+     |---|---|---|
+     | ≤ $4,000 | 1.55× | ~35% |
+     | above $4,000 | 1.40× | ~29% |
    - lab: retail = round(Amount × the graduated effective multiplier), with monotonic price protection. Mapping guards still catch
      a Buy_Price used as a total. The 10% welcome discount remains eligible
      (10% welcome discount applies; effective multiplier varies by cost).
@@ -81,7 +90,7 @@ holds a stones table — Shopify products are the only live copy.
      money is ignored. 114200 (RW3087) and 126234 (T3691) stay on the rule.
    - lab-grown jewelry (Peaceful Diamonds / finished pieces):
      `retail = cost × 2` (rounded to cents), or `round(cost × 2.75)` for engagement-style rings (SKU `RG..SO/HH/3/SDS..`), via `config/pricing.ts` `LAB_GROWN_JEWELRY`.
-     Not Belgium Dia API inventory; never use `STONE_TIERS` or watch tiers.
+     Not Belgium Dia API inventory; never use `STONE_TIERS`, `SRD_STONE_TIERS`, or watch tiers.
 4. **Diff** by handle + `content_hash` (`src/diff.ts`): create / update /
    archive / skip. Unchanged hashes are skipped entirely. Diamonds and watches
    that leave a successfully fetched feed are archived, never deleted. A
@@ -712,12 +721,13 @@ artifact. Needs `ANTHROPIC_API_KEY` alongside the usual Shopify secrets.
   (same IGI report) is listed once, from the cheaper one (`src/certDedup.ts`).
   LGD stones are their own segment: a failed LGD fetch archives none of them.
 - **SRD natural diamonds** → add `srd` to `SYNC_FEEDS` (needs the
-  `SRD_API_TOKEN` secret). Same natural tiers (`STONE_TIERS`) on SRD `Amount`.
+  `SRD_API_TOKEN` secret). `SRD_STONE_TIERS` on SRD `Amount`: 1.55× through
+  $4,000 and 1.40× above. Belgium Dia naturals stay on `STONE_TIERS`.
   GIA and IGI only, white and fancy. Handle `nd-sx-`, SKU `SX-<StockNo>`,
   admin-only supplier `SRD`. White stones use `lmny-feed`. Fancy stones use
   `colored-natural-feed` and the Colored Natural Diamonds collection. The
   stone's city is not stored. A GIA/IGI report already listed by another
-  natural supplier is listed once, from the cheaper one. A failed SRD fetch
+  natural supplier is listed once, from the cheaper retail price. A failed SRD fetch
   archives none of them. The fetch is a direct https POST, not the Belgium
   Dia cache Worker.
 - **Supplier label** → every product the sync writes gets the admin-only

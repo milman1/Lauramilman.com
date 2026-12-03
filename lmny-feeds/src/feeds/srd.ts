@@ -1,6 +1,6 @@
 /**
  * SRD natural loose diamonds (white and fancy color), listed in the main
- * sync next to Belgium Dia naturals, on the same price tiers.
+ * sync next to Belgium Dia naturals, on SRD_STONE_TIERS.
  *
  * - Feed: POST https://api.srd.world/webservice.asmx/GetSearchDiamond_JSON
  *   (http answers 500). Enabled by adding `srd` to the SYNC_FEEDS repo
@@ -15,7 +15,8 @@
  * - White stones (D–L) join the natural feed (`lmny-feed`). Fancy stones
  *   are tagged `colored-natural-feed` and stay out of that white collection.
  * - Cost is `Amount` (total wholesale) and must agree with PricePerCarat × Carat.
- *   Retail is `priceNatural` / STONE_TIERS, the same chart as Belgium Dia.
+ *   Retail is `priceNatural` on `SRD_STONE_TIERS` (1.55× through $4,000 Amount,
+ *   1.40× above). Belgium Dia naturals stay on `STONE_TIERS`.
  */
 import {
   APP_NAMESPACE,

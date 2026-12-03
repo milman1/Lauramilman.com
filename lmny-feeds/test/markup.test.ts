@@ -38,6 +38,36 @@ describe('natural pricing', () => {
     const r = priceNatural(naturalStone({ costUsd: 3101.71 }));
     expect(r.ok && r.priced.retailUsd).toBe(4342);
   });
+
+  it('prices SRD at 1.55× through $4,000 and 1.40× above, and leaves Belgium Dia at 1.40× / 1.25×', () => {
+    const srdLow = priceNatural(naturalStone({ supplier: 'SRD', stockRef: 'SX-3000', costUsd: 3_000 }));
+    const srdHigh = priceNatural(naturalStone({ supplier: 'SRD', stockRef: 'SX-5000', costUsd: 5_000 }));
+    const fancyLow = priceNatural(naturalStone({
+      supplier: 'SRD',
+      stockRef: 'SX-fancy',
+      costUsd: 3_000,
+      fancy: { hue: 'Yellow', intensity: 'Fancy' },
+    }));
+    const fancyHigh = priceNatural(naturalStone({
+      supplier: 'SRD',
+      stockRef: 'SX-fancy-high',
+      costUsd: 5_000,
+      fancy: { hue: 'Yellow', intensity: 'Fancy' },
+    }));
+    const byPrefix = priceNatural(naturalStone({ stockRef: 'SX-prefix', costUsd: 3_000 }));
+    const belgiumLow = priceNatural(naturalStone({ supplier: 'Belgium Dia', stockRef: '350393', costUsd: 3_000 }));
+    const belgiumHigh = priceNatural(naturalStone({ supplier: 'Belgium Dia', stockRef: '350394', costUsd: 5_000 }));
+    const belgiumUnset = priceNatural(naturalStone({ costUsd: 5_000 }));
+
+    expect(srdLow.ok && srdLow.priced.retailUsd).toBe(4_650); // 3,000 × 1.55
+    expect(srdHigh.ok && srdHigh.priced.retailUsd).toBe(7_000); // 5,000 × 1.40
+    expect(fancyLow.ok && fancyLow.priced.retailUsd).toBe(4_650);
+    expect(fancyHigh.ok && fancyHigh.priced.retailUsd).toBe(7_000);
+    expect(byPrefix.ok && byPrefix.priced.retailUsd).toBe(4_650);
+    expect(belgiumLow.ok && belgiumLow.priced.retailUsd).toBe(4_200); // 3,000 × 1.40
+    expect(belgiumHigh.ok && belgiumHigh.priced.retailUsd).toBe(6_250); // 5,000 × 1.25
+    expect(belgiumUnset.ok && belgiumUnset.priced.retailUsd).toBe(6_250);
+  });
 });
 
 describe('lab pricing', () => {
