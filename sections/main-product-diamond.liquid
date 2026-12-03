@@ -164,6 +164,8 @@
           {%- if c.cut -%}<div class="dpdp__stat"><span class="dpdp__stat-value">{{ c.cut }}</span><span class="dpdp__stat-label">Cut</span></div>{%- endif -%}
         </div>
 
+        <a class="dpdp__details-link" href="#PdpInquire">{{ 'product_appointments.email_about_stone' | t }}</a>
+
         <a class="dpdp__details-link" href="#DiamondSpecs-{{ section.id }}">{{ 'diamond_purchase.view_details' | t }} →</a>
 
         <div class="dpdp__purchase" data-diamond-actions>
@@ -198,6 +200,7 @@
             {%- endif -%}
           </div>
         {%- endform -%}
+        <p class="dpdp__purchase-note"><a href="/pages/shipping-returns">30-day returns on eligible diamonds</a></p>
 
           </div>
         </div>
@@ -248,7 +251,6 @@
 
         <ul class="dpdp__trust" role="list">
           <li>Free insured U.S. shipping</li>
-          <li>30-day returns</li>
           <li>1-year warranty</li>
           {%- if m.lab == 'IGI' or m.lab == 'GIA' -%}<li>Graded by {{ m.lab }}</li>{%- endif -%}
         </ul>

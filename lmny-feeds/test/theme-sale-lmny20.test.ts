@@ -28,20 +28,10 @@ describe('LMNY20 sale messaging', () => {
     expect(window).not.toMatch(/'now'\s*\|\s*date/);
   });
 
-  it('keeps the Black Friday top bar hidden and shows the normal announcement', () => {
-    expect(header).toContain('data-sale-live hidden');
-    expect(header).toContain('Black Friday · 20% off all jewelry with code LMNY20 · Ends Dec 1');
-    expect(header).toContain('20% off jewelry · Code LMNY20');
-    expect(header).toContain('href="/discount/LMNY20?redirect=/collections/all"');
-    expect(header).not.toMatch(/data-sale-over hidden/);
-    expect(header).toMatch(/data-sale-over>\s*<span>\{\{ section\.settings\.announce_text \| escape \}\}<\/span>/);
-    expect(header.indexOf("render 'sale-window'")).toBeGreaterThan(header.indexOf('data-sale-over'));
-    expect(header).toContain('.lmhh__announce-set[hidden] { display: none; }');
-  });
-
-  it('says jewelry, never diamonds, in the top bar', () => {
-    const bar = header.slice(header.indexOf('data-sale-live'), header.indexOf('data-sale-over'));
-    expect(bar).not.toMatch(/diamond/i);
+  it('shows the normal announcement without the expired Black Friday promotion', () => {
+    expect(header).toContain('{{ section.settings.announce_text | escape }}');
+    expect(header).not.toContain('data-sale-live');
+    expect(header).not.toContain('/discount/LMNY20');
   });
 
   it('shows a one-line offer on jewelry product pages only', () => {

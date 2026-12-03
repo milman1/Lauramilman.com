@@ -5,6 +5,10 @@
 {%- endcomment -%}
 {%- liquid
   assign handles = '2-carat-round-lab-grown-diamonds,1-5-carat-round-lab-grown-diamonds,1-carat-round-lab-grown-diamonds,2-carat-oval-lab-grown-diamonds,3-carat-round-lab-grown-diamonds,1-5-carat-oval-lab-grown-diamonds,3-carat-oval-lab-grown-diamonds,3-carat-radiant-lab-grown-diamonds,4-carat-round-lab-grown-diamonds,4-carat-oval-lab-grown-diamonds,5-carat-and-up-round-lab-grown-diamonds,5-carat-and-up-oval-lab-grown-diamonds' | split: ','
+  if quick
+    assign handles = '2-carat-oval-lab-grown-diamonds,3-carat-oval-lab-grown-diamonds,2-carat-round-lab-grown-diamonds,3-carat-radiant-lab-grown-diamonds' | split: ','
+    assign labels = '2 ct Oval,3 ct Oval,2 ct Round,3 ct Radiant' | split: ','
+  endif
   assign shown = 0
 -%}
 {%- capture links -%}
@@ -12,17 +16,18 @@
     {%- assign c = collections[handle] -%}
     {%- if c.handle != blank and c.products_count > 0 -%}
       {%- assign shown = shown | plus: 1 -%}
-      <li><a href="{{ c.url }}">{{ c.title | escape }}</a></li>
+      <li><a href="{{ c.url }}">{% if quick %}{{ labels[forloop.index0] | escape }}{% else %}{{ c.title | escape }}{% endif %}</a></li>
     {%- endif -%}
   {%- endfor -%}
 {%- endcapture -%}
 {%- if shown > 0 -%}
-  <nav class="lm-popular" aria-labelledby="lm-popular-title">
-    <h2 class="lm-popular__title" id="lm-popular-title">Popular lab-grown searches</h2>
+  <nav class="lm-popular{% if quick %} lm-popular--quick{% endif %}" aria-label="Popular lab-grown searches">
+    {%- unless quick -%}<h2 class="lm-popular__title">Popular lab-grown searches</h2>{%- endunless -%}
     <ul class="lm-popular__list" role="list">{{ links }}</ul>
   </nav>
   <style>
     .lm-popular { margin: 2.5rem 0 0; }
+    .lm-popular--quick { margin: 1rem 0; }
     .lm-popular__title {
       font-family: var(--font-heading, 'Cormorant Garamond', Georgia, serif);
       font-weight: 400;
@@ -44,6 +49,7 @@
     .lm-popular__list a:hover, .lm-popular__list a:focus-visible { border-color: var(--gold, #C9A050); }
     @media (max-width: 749px) {
       .lm-popular__list { flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: 0.4rem; scrollbar-width: none; }
+      .lm-popular--quick .lm-popular__list { flex-wrap: wrap; overflow: visible; }
       .lm-popular__list::-webkit-scrollbar { display: none; }
       .lm-popular__list li { flex: 0 0 auto; scroll-snap-align: start; }
       .lm-popular__list a { white-space: nowrap; }

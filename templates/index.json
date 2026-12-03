@@ -359,7 +359,7 @@
         "promise-4": {
           "type": "item",
           "settings": {
-            "text": "30-Day Returns",
+            "text": "30-Day Returns on Eligible Pieces",
             "short": ""
           }
         }
@@ -539,54 +539,48 @@
         "embed_id": "25717519"
       }
     },
-    "rings-your-way": {
+    "shop-links": {
       "type": "lmh-split-tiles",
       "blocks": {
-        "tile-1": {
+        "diamonds": {
           "type": "tile",
           "settings": {
-            "title": "Rings",
-            "link_text": "Shop complete rings",
-            "url": "/collections/rings",
-            "image": "shopify://shop_images/home-rings-supplier-model.jpg",
-            "image_asset": "",
-            "image_alt": "Model in an ivory suit wearing stacked rings and delicate bracelets",
-            "position": "50% 50%"
+            "title": "Shop Loose Diamonds",
+            "url": "/collections/lab-grown-diamonds"
           }
         },
-        "tile-2": {
+        "rings": {
           "type": "tile",
           "settings": {
-            "title": "Necklaces",
-            "link_text": "Shop necklaces",
-            "url": "/collections/necklaces",
-            "image_asset": "home-rings-work.webp",
-            "image_alt": "Woman in a white shirt wearing a diamond ring, layered gold necklaces and a tennis bracelet",
-            "position": "60% 30%"
+            "title": "Build a Ring",
+            "url": "/pages/ring-builder"
           }
         },
-        "tile-3": {
+        "gold": {
           "type": "tile",
           "settings": {
-            "title": "Bracelets",
-            "link_text": "Shop bracelets",
-            "url": "/collections/all-bracelets",
-            "image_asset": "home-bracelets.webp",
-            "image_alt": "Stack of gold chain bracelets with colored stones on a woman's wrist",
-            "position": "60% 50%"
+            "title": "Shop Gold Jewelry",
+            "url": "/collections/gold-jewelry"
+          }
+        },
+        "vintage": {
+          "type": "tile",
+          "settings": {
+            "title": "Shop Vintage & Pre-Owned",
+            "url": "/collections/estate-jewelry"
           }
         }
       },
       "block_order": [
-        "tile-1",
-        "tile-2",
-        "tile-3"
+        "diamonds",
+        "rings",
+        "gold",
+        "vintage"
       ],
       "settings": {
-        "title": "Find your next favorite",
-        "style": "warm",
-        "footer_text": "",
-        "footer_url": ""
+        "title": "Shop by collection",
+        "layout": "shop-links",
+        "style": "warm"
       }
     },
     "gold": {
@@ -1102,7 +1096,7 @@
         "eyebrow": "Pre-Owned",
         "title": "Pre-owned watches and",
         "title_emphasis": "signed jewelry.",
-        "text": "Every watch listing states what its record confirms: reference, case size, and whether the box and papers are included. Missing items are never implied. Signed jewelry is authenticated and hand-inspected by Laura Milman New York. Vintage, high jewelry, and watches are final sale.",
+        "text": "Every watch listing states what its record confirms: reference, case size, and whether the box and papers are included. Missing items are never implied. Signed jewelry is authenticated and hand-inspected by Laura Milman New York.",
         "watch_title": "Watches",
         "watch_all_text": "All watches",
         "watch_all_short": "All watches",
@@ -1158,24 +1152,18 @@
             "title": "David Webb",
             "collection": "david-webb"
           }
-        },
-        "bvlgari": {
-          "type": "tile",
-          "settings": {
-            "title": "Bvlgari",
-            "collection": "bvlgari"
-          }
         }
       },
       "block_order": [
         "cartier",
         "van-cleef-arpels",
         "tiffany",
-        "david-webb",
-        "bvlgari"
+        "david-webb"
       ],
       "settings": {
-        "title": "Vintage & pre-owned jewelry",
+        "title": "Vintage & Pre-Owned Jewelry",
+        "intro": "Signed pieces and estate jewelry, selected by Laura and authenticated in New York.",
+        "featured_product": "1930s-art-deco-4-ct-square-emerald-cut-diamond-ring-platinum",
         "style": "warm",
         "layout": "designer-grid",
         "footer_text": "Shop all vintage & pre-owned",
@@ -1186,18 +1174,18 @@
   "order": [
     "holiday",
     "holiday-editorial",
+    "shop-links",
     "hero",
     "trust-strip",
     "ring-builder",
     "meet-laura",
     "finished-engagement-rings",
     "gold",
+    "estate-edit",
     "reviews",
-    "rings-your-way",
     "chains-carousel",
     "lab-grown",
     "pre-owned",
-    "estate-edit",
     "private-clients"
   ]
 }

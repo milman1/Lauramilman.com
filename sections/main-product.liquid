@@ -70,9 +70,27 @@
 {%- capture is_high_jewelry -%}{% render 'product-is-high-jewelry', product: product %}{%- endcapture -%}
 {%- liquid
   assign final_sale = false
-  if is_watch == 'true' or is_vintage == 'true' or is_high_jewelry == 'true'
+  if is_high_jewelry == 'true' or product.tags contains 'final-sale' or product.tags contains 'final sale' or product.tags contains 'custom-made' or product.tags contains 'bespoke'
     assign final_sale = true
+  endif
+  if is_watch == 'true' or is_vintage == 'true' or final_sale
     assign finished_ring_layout = false
+  endif
+  if is_vintage == 'true' and is_watch != 'true' and product.available
+    assign show_private_viewing = true
+  endif
+  if is_watch == 'true' or final_sale
+    assign return_label = 'Final Sale'
+    assign return_detail = 'conversion.returns_final' | t
+  elsif is_vintage == 'true'
+    assign return_label = '7-Day Returns · 5% Restocking Fee'
+    assign return_detail = 'Eligible unworn vintage and pre-owned jewelry may be returned within 7 days of delivery in its original condition. A 5% restocking fee applies.'
+  elsif finished_ring_layout
+    assign return_label = '30-Day Returns'
+    assign return_detail = 'Eligible unworn finished engagement rings may be returned or exchanged within 30 days of delivery in original condition and packaging.'
+  else
+    assign return_label = '30-Day Returns on Eligible Pieces'
+    assign return_detail = 'conversion.returns_standard' | t
   endif
 -%}
 {%- liquid
@@ -497,7 +515,11 @@
         {%- endif -%}
 
         {%- endcapture -%}
-        {%- unless compact_purchase_layout -%}{{ private_viewing_link }}{%- endunless -%}
+        {%- if show_private_viewing -%}
+          {{ private_viewing_link }}
+        {%- elsif finished_ring_layout and current_variant.available -%}
+          <p><a href="#PdpClientHelp-{{ section.id }}">Book a Private Viewing</a></p>
+        {%- endif -%}
 
         <div class="pdp-installments">
           {{ form | payment_terms }}
@@ -524,10 +546,8 @@
                     {%- endcase -%}
                   </span>
                   <span class="pdp-trust__label">
-                    {%- if block.settings.icon == 'returns' and final_sale -%}
-                      <a href="{{ routes.root_url }}pages/shipping-returns">Final Sale</a>
-                    {%- elsif block.settings.icon == 'returns' -%}
-                      <a href="{{ routes.root_url }}pages/shipping-returns">30-Day Returns</a>
+                    {%- if block.settings.icon == 'returns' -%}
+                      <a href="{{ routes.root_url }}pages/shipping-returns">{{ return_label | escape }}</a>
                     {%- else -%}
                       {{ block.settings.label }}
                     {%- endif -%}
@@ -603,7 +623,7 @@
         {%- capture purchase_guidance -%}
         <div class="pdp-purchase-guidance" style="font-size:12px;line-height:1.6;margin:12px 0 18px">
           <p>{% if made_to_order %}{{ 'conversion.delivery_custom' | t }}{% else %}{{ 'conversion.delivery_unknown' | t }}{% endif %}</p>
-          <p>{% if final_sale %}{{ 'conversion.returns_final' | t }}{% else %}{{ 'conversion.returns_standard' | t }}{% endif %} <a href="{{ routes.root_url }}pages/shipping-returns">{{ 'conversion.policy_link' | t }}</a></p>
+          <p>{{ return_detail | escape }} <a href="{{ routes.root_url }}pages/shipping-returns">{{ 'conversion.policy_link' | t }}</a></p>
         </div>
 
         {%- endcapture -%}
@@ -651,7 +671,6 @@
           <p>{% if finished_ring_layout %}See the ring in Midtown or meet by video.{% else %}See this piece in Midtown or meet by video.{% endif %}</p>
           <div class="pdp-client-actions" id="PdpInquire">
             {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title -%}
-            {{ private_viewing_link }}
             {% render 'product-inquiry', product: product, compact: true %}
           </div>
         </section>

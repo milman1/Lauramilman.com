@@ -37,7 +37,7 @@
           "type": "qa",
           "settings": {
             "question": "What is your return policy?",
-            "answer": "<p>Eligible unworn stones and jewelry in original condition and packaging may be returned or exchanged within 30 days of delivery. Vintage, high jewelry, and watches are final sale and may not be returned. Engraved pieces are final sale.</p>"
+            "answer": "<p>Return terms vary by purchase type. Read our <a href=\"/pages/shipping-returns\">shipping and returns page</a> for eligibility, time limits, and any fees.</p>"
           }
         },
         "qa-sizing": {
