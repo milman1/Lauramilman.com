@@ -800,9 +800,12 @@
       });
     });
 
-    /* Grading labs refuse to be embedded, so the certificate opens in a
+    /* Grading labs refuse to be framed, so those certificates open in a
        sized window. A blocked popup falls through to the link's new tab.
-       Command-click keeps the browser's own new-tab behavior. */
+       Command-click keeps the browser's own new-tab behavior.
+       S3 certificate PDFs are framed in the in-page dialog instead
+       (assets/certificate-popout.js). A popup window opens those as a
+       full tab, and the capture listener stops this handler for them. */
     root.querySelectorAll('[data-cert-popout]').forEach(function (link) {
       link.addEventListener('click', function (event) {
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
