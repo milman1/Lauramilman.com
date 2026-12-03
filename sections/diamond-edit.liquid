@@ -1,0 +1,87 @@
+{{ 'diamond-edit.css' | asset_url | stylesheet_tag }}
+{%- liquid
+  assign old_mine_guide = pages['old-mine-cut-diamonds']
+  assign viewing_url = routes.root_url | append: '/pages/private-clients' | replace: '//', '/'
+-%}
+
+<section class="lm-diamond-edit" aria-labelledby="DiamondEdit-{{ section.id }}">
+  <div class="lmde-intro">
+    <h2 id="DiamondEdit-{{ section.id }}">The Diamond Edit</h2>
+    <p>Explore loose lab-grown and natural diamonds, from fancy yellow stones to distinctive cuts like Old Mine.</p>
+  </div>
+  <section class="lmde-collection-grid" aria-label="Shop loose diamonds">
+    <article class="lmde-card">
+      <a href="{{ routes.collections_url }}/colored-lab-grown-diamonds" aria-label="Explore lab-grown color diamonds" class="lmde-stone-stage lmde-stone-stage--yellow">
+        <img src="https://cdn.shopify.com/s/files/1/1727/2565/files/still_b3411244-7f28-41e2-a91b-764bce3cc30d.jpg?v=1791750043&amp;width=660" width="660" height="518" alt="Cushion-cut lab-grown diamond graded Fancy Intense Yellow" loading="lazy" decoding="async">
+      </a>
+      <div class="lmde-card-body">
+        <h3>Fancy Yellow</h3>
+        <p>From soft golden tones to deeper yellows. Explore natural and lab-grown color.</p>
+        <div class="lmde-card-links">
+          <a class="lmde-cta" href="{{ routes.collections_url }}/colored-natural-diamonds">Natural Color</a>
+          <a class="lmde-cta" href="{{ routes.collections_url }}/colored-lab-grown-diamonds">Lab-Grown Color</a>
+        </div>
+      </div>
+    </article>
+    <article class="lmde-card">
+      <a href="{{ routes.collections_url }}/lab-grown-diamonds" aria-label="Shop lab-grown diamonds" class="lmde-stone-stage lmde-stone-stage--lab">
+        <img src="https://cdn.shopify.com/s/files/1/1727/2565/files/still_79c3a537-eb55-4c25-bea4-feacc88392fa.jpg?v=1793543215&amp;width=700" width="700" height="550" alt="Oval lab-grown diamond shown face-up" loading="lazy" decoding="async">
+      </a>
+      <div class="lmde-card-body">
+        <h3>Lab-Grown Diamonds</h3>
+        <p>Classic ovals and emerald cuts, with distinctive shapes to explore.</p>
+        <a class="lmde-cta" href="{{ routes.collections_url }}/lab-grown-diamonds">Shop Lab-Grown</a>
+      </div>
+    </article>
+    <article class="lmde-card">
+      <a href="{{ routes.collections_url }}/natural-diamonds" aria-label="Shop natural diamonds" class="lmde-stone-stage lmde-stone-stage--natural">
+        <img src="https://cdn.shopify.com/s/files/1/1727/2565/files/still_613e1b76-ab01-4ac9-a47b-d1f03d9a5f77.jpg?v=1793061551&amp;width=700" width="700" height="700" alt="Oval natural diamond shown face-up" loading="lazy" decoding="async">
+      </a>
+      <div class="lmde-card-body">
+        <h3>Natural Diamonds</h3>
+        <p>Compare individually graded stones by cut, proportions, and character.</p>
+        <a class="lmde-cta" href="{{ routes.collections_url }}/natural-diamonds">Shop Natural</a>
+      </div>
+    </article>
+  </section>
+  <section class="lmde-cuts" aria-labelledby="DiamondCuts-{{ section.id }}">
+    <h3 id="DiamondCuts-{{ section.id }}">Explore distinctive cuts</h3>
+    <article class="lmde-cut-card">
+      <div class="lmde-stone-stage lmde-stone-stage--old-mine">
+        <img src="https://cdn.shopify.com/s/files/1/1727/2565/files/still_ce33708a-c32a-4b6e-a9b8-c32c8ebc6af3.jpg?v=1792633385&amp;width=420" width="420" height="420" alt="Loose lab-grown Old Mine Cut diamond" loading="lazy" decoding="async">
+      </div>
+      <div>
+        <h4>Old Mine Cut</h4>
+        <p>An antique-style cut with broad facets.</p>
+        {%- if old_mine_guide != blank -%}
+          <a class="lmde-guide-link" href="{{ old_mine_guide.url }}">Explore Old Mine Cut Diamonds</a>
+        {%- endif -%}
+        <div class="lmde-cut-links">
+          <a href="{{ routes.collections_url }}/lab-grown-diamonds?shape=Old+Miner">Lab-Grown Old Mine</a>
+          <a href="{{ routes.collections_url }}/natural-diamonds?shape=Old+Miner">Natural Old Mine</a>
+        </div>
+      </div>
+    </article>
+    <article class="lmde-cut-card">
+      <div class="lmde-stone-stage lmde-stone-stage--ashoka">
+        <img src="https://cdn.shopify.com/s/files/1/1727/2565/files/still_3a3ff00d-22df-4223-bf39-a645131af8f1.jpg?v=1785867481&amp;width=420" width="420" height="420" alt="Elongated lab-grown diamond with clipped corners" loading="lazy" decoding="async">
+      </div>
+      <div>
+        <h4>Ashoka-Style</h4>
+        <p>An elongated outline with clipped corners.</p>
+        <div class="lmde-cut-links">
+          <a href="{{ routes.collections_url }}/lab-grown-diamonds?shape=Ashoka">Explore Ashoka-Style Diamonds</a>
+        </div>
+      </div>
+    </article>
+  </section>
+  <div class="lmde-viewing">Want to compare diamonds in person or by video? <a class="lmde-cta" href="{{ viewing_url }}">Book a Private Viewing</a></div>
+</section>
+
+{% schema %}
+{
+  "name": "The Diamond Edit",
+  "enabled_on": { "templates": ["index"] },
+  "presets": [{ "name": "The Diamond Edit" }]
+}
+{% endschema %}
