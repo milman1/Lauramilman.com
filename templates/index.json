@@ -245,19 +245,19 @@
             "mobile_image_asset": "holiday-gifts-engagement-mobile.webp",
             "image_alt": "A woman's hand wearing an emerald-cut diamond engagement ring and tennis bracelet on a black tailored jacket",
             "image_focus": "right",
-            "heading": "Give Forever This Holiday Season.",
+            "heading": "Find Your Diamond. Build Your Engagement Ring.",
             "subtext": "Exceptional diamonds, timeless settings and the guidance of your personal jeweler.",
-            "button_label": "Explore Diamonds",
-            "button_link": "/collections/lab-grown-diamonds",
+            "button_label": "Explore Loose Diamonds",
+            "button_link": "/#home-diamond-edit",
             "second_button_label": "Build Your Ring",
             "second_button_link": "/pages/ring-builder"
           }
         }
       },
       "block_order": [
+        "engagement",
         "gift-diamonds",
-        "gift-gold",
-        "engagement"
+        "gift-gold"
       ],
       "settings": {
         "autoplay": false,
