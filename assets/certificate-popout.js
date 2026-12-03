@@ -65,7 +65,7 @@
       dialog.id = 'LmCertDialog';
       dialog.className = 'pdp-dialog pdp-dialog--certificate';
       dialog.setAttribute('aria-labelledby', 'LmCertDialogTitle');
-      dialog.innerHTML = '<div class="pdp-dialog__header"><h2 id="LmCertDialogTitle">Certificate</h2><button type="button" class="pdp-dialog__close" data-pdp-dialog-close aria-label="Close">×</button></div><iframe class="pdp-dialog__cert-frame" title="Grading certificate" referrerpolicy="no-referrer"></iframe>';
+      dialog.innerHTML = '<div class="pdp-dialog__header"><h2 id="LmCertDialogTitle">Certificate</h2><button type="button" class="pdp-dialog__close" data-pdp-dialog-close aria-label="Close">X</button></div><iframe class="pdp-dialog__cert-frame" title="Grading certificate" referrerpolicy="no-referrer"></iframe>';
       dialog.addEventListener('click', function (event) {
         if (event.target === dialog) dialog.close();
         else if (event.target.closest && event.target.closest('[data-pdp-dialog-close]')) dialog.close();

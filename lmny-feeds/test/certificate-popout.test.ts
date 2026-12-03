@@ -212,6 +212,7 @@ describe('S3 certificate pop-out', () => {
     expect(opened.dialog?.open).toBe(true);
     expect(opened.dialog?.className).toContain('pdp-dialog--certificate');
     expect(opened.dialog?.innerHTML).toContain('>Certificate<');
+    expect(opened.dialog?.innerHTML).toContain('aria-label="Close">X</button>');
     expect(opened.dialog?.innerHTML).toContain('title="Grading certificate"');
     expect(opened.dialog?.innerHTML).not.toMatch(/https?:|amazonaws|s3media/i);
     expect(opened.dialog?.iframe.src).toBe(cert.inlineCertificateUrl(liveSrdCert));
@@ -234,6 +235,8 @@ describe('S3 certificate pop-out', () => {
     expect(themeFile('assets/theme.css')).toContain('.pdp-dialog--certificate');
     expect(popout).toContain("addEventListener('click'");
     expect(popout).toContain('true);');
+    expect(popout).toContain('aria-label="Close">X</button>');
+    expect(popout).not.toMatch(/[^\x00-\x7F]/);
     expect(popout).not.toMatch(/\bsrd\b|srd\.world|vision360/i);
     expect(diamond.match(/href="\{\{ m\.cert_url \}\}" data-cert-popout/g)).toHaveLength(2);
     expect(diamond).toContain("window.open(url, 'lmny-certificate'");
