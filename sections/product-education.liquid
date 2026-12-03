@@ -24,7 +24,7 @@
     render 'product-is-high-jewelry', product: product
   endcapture
   assign edu_final_sale = false
-  if edu_is_watch == 'true' or edu_is_vintage == 'true' or edu_is_high == 'true'
+  if edu_is_watch == 'true' or edu_is_high == 'true' or product.tags contains 'final-sale' or product.tags contains 'final sale' or product.tags contains 'custom-made' or product.tags contains 'bespoke'
     assign edu_final_sale = true
   endif
   assign edu_mode = 'heritage'
@@ -87,6 +87,8 @@
           <h3 class="pdp-edu__guarantee-title">{{ section.settings.guarantee_title }}</h3>
           {%- if edu_final_sale -%}
             <p class="pdp-edu__guarantee-text">Final sale. This piece may not be returned or exchanged. A 1-year warranty covers manufacturing defects.</p>
+          {%- elsif edu_is_vintage == 'true' -%}
+            <p class="pdp-edu__guarantee-text">Eligible unworn jewelry may be returned within 7 days of delivery in its original condition and packaging. A 5% restocking fee applies. <a href="/pages/shipping-returns">Shipping &amp; returns</a></p>
           {%- elsif section.settings.guarantee_text != blank -%}
             <p class="pdp-edu__guarantee-text">{{ section.settings.guarantee_text }}</p>
           {%- endif -%}
