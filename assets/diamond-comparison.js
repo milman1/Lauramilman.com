@@ -22,7 +22,11 @@
     const label = [stone.lab, stone.cert_number].filter(Boolean).join(' ');
     try {
       const url = new URL(stone.cert_url);
-      if (url.protocol === 'https:') return link(label || 'View report', url.href);
+      if (url.protocol === 'https:') {
+        const anchor = link(label || 'View report', url.href);
+        if (anchor instanceof Element) anchor.setAttribute('data-cert-popout', '');
+        return anchor;
+      }
     } catch (_) {}
     return label || '—';
   }

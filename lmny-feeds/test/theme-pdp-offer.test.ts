@@ -200,6 +200,7 @@ describe('loose-stone trust block', () => {
     expect(diamondProduct).toContain("window.open(url, 'lmny-certificate'");
     expect(diamondProduct).toContain('popup=yes,width=');
     expect(diamondProduct).toContain('event.preventDefault()');
+    expect(diamondProduct).toContain('assets/certificate-popout.js');
     expect(diamondProduct).not.toContain('Certificate ↗');
   });
 });
