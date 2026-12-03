@@ -38,6 +38,9 @@ describe('storefront warranty and return policy', () => {
     expect(pdp).toContain('7-Day Returns · 5% Restocking Fee');
     expect(pdp).toContain('30-Day Returns on Eligible Pieces');
     expect(pdp).toContain('Final Sale');
+    const education = themeFile('sections/product-education.liquid');
+    expect(education).not.toContain("or edu_is_vintage == 'true' or");
+    expect(education).toMatch(/elsif edu_is_vintage == 'true'[\s\S]*within 7 days[\s\S]*5% restocking fee/);
     expect(themeFile('sections/main-product-diamond.liquid')).toContain('30-day returns on eligible diamonds');
     expect(themeFile('sections/footer.liquid')).toContain('designed in New York and crafted in Italy');
   });
