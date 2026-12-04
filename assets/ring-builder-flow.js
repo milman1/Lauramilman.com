@@ -216,17 +216,26 @@
       let timer;
       const timed = new Promise((_, reject) => {
         timer = setTimeout(() => {
-          controller.abort();
           const error = new Error(t('load_timeout'));
           error.name = 'TimeoutError';
           reject(error);
+          controller.abort();
         }, timeout);
       });
       try {
-        const res = await Promise.race([fetch(url, { ...rest, signal: controller.signal }), timed]);
-        const data = await res.json();
-        if (!res.ok || data.status >= 400) throw new Error(data.description || data.error || t('request_failed'));
-        return data;
+        return await Promise.race([fetch(url, { ...rest, signal: controller.signal }).then(async res => {
+          const data = await res.json().catch(error => {
+            if (res.ok) throw error;
+            return {};
+          });
+          if (!res.ok || data.status >= 400) {
+            const error = new Error(data.description || data.error || t('request_failed'));
+            error.status = res.ok ? data.status : res.status;
+            error.retryAfter = res.headers.get('Retry-After');
+            throw error;
+          }
+          return data;
+        }), timed]);
       } finally {
         clearTimeout(timer);
         if (parent) parent.removeEventListener('abort', stopParent);
@@ -281,19 +290,28 @@
       root.querySelector('[data-flow-dock]').hidden = aside.hidden;
       document.body.classList.toggle('has-pdp-sticky', !aside.hidden);
       if (aside.hidden) return;
+      const designForm = main.querySelector('[data-design-checkout][open] [data-buy-design]');
+      const design = designForm && supplierDesigns.find(item => item.reference === designForm.dataset.buyDesign);
+      const combined = design ? designRingPrice(design, state.diamond) : null;
+      const total = design ? combined == null ? t('total_at_checkout') : money(combined, 'USD') : money(subtotal());
+      const totalLabel = t(!design && hasBands() ? 'order_subtotal' : both() || design ? 'subtotal' : 'selected_total');
+      const size = designForm?.elements.namedItem('size');
+      const designAction = design ? button(size?.value ? 'continue_shopify_checkout' : 'choose_ring_size', 'advance-design', 'primary', state.busy ? 'disabled' : '') : '';
       aside.innerHTML = `<h2>${esc(t('your_ring'))}</h2><div class="summary-items">${['setting', 'diamond'].map(k => {
-        const p = state[k];
-        const price = k === 'setting' ? variantPrice(p) : p?.price;
-        const detail = k === 'setting' ? chosenDetails(p) : '';
-        return `<div class="sum-item"><div class="sum-title"><span class="eyebrow">${esc(t(k))}</span>${p ? button('change', 'change-' + k, 'link') : ''}</div>${p ? `<div class="sum-product">${image(p.image, '', 'thumb')}<div>${esc(p.title)}${detail ? ' · ' + esc(detail) : ''}<br>${price != null ? money(price) : esc(t(k === 'setting' && state.size && !optionsReady() ? 'metal_required' : 'size_unavailable'))}</div></div>` : `<p class="quiet">${esc(t('empty_selection'))}</p>`}</div>`;
-      }).join('')}${bandSummary()}</div><div class="summary-checkout"><div class="row"><span>${esc(t(hasBands() ? 'order_subtotal' : both() ? 'subtotal' : 'selected_total'))}</span><span class="total">${money(subtotal())}</span></div><p class="quiet">${esc(t(both() ? 'included' : state.setting ? 'missing_diamond' : state.diamond ? 'missing_setting' : 'intro'))}</p><p class="quiet">${esc(t('tax_shipping'))}</p>${both() ? `<p class="quiet pairing-note">${esc(t('pairing_note'))}</p>` : ''}${state.screen === 'review' ? button(state.busy ? 'adding' : chosenBands().length > 1 ? 'add_with_bands' : hasBands() ? 'add_with_band' : 'add', 'add', 'primary', !state.size || !optionsReady() || !pickedVariant() || state.busy || !both() || !bandsValid() ? 'disabled' : '') + (!state.size ? `<p class="${state.choicePrompt ? 'error' : 'quiet'}">${esc(t('size_required'))}</p>` : !optionsReady() ? `<p class="${state.choicePrompt ? 'error' : 'quiet'}">${esc(t('metal_required'))}</p>` : !pickedVariant() ? `<p class="error">${esc(t('size_unavailable'))}</p>` : !bandsValid() ? `<p class="quiet">${esc(t('band_options_required'))}</p>` : '') : both() ? button('review_ring', 'review') : ''}<p class="quiet promise">${esc(t('promise'))}</p><a class="link" href="${esc(cfg.cartUrl)}">${esc(t('view_bag'))}</a></div>`;
+        const customSetting = k === 'setting' && design;
+        const p = customSetting || state[k];
+        const price = customSetting ? design.price : k === 'setting' ? variantPrice(p) : p?.price;
+        const detail = customSetting ? design.metal : k === 'setting' ? chosenDetails(p) : '';
+        const formattedPrice = price == null ? esc(t(k === 'setting' && state.size && !optionsReady() ? 'metal_required' : 'size_unavailable')) : customSetting ? money(price, 'USD') + (cfg.currency === 'USD' ? '' : ' USD') : money(price);
+        return `<div class="sum-item"><div class="sum-title"><span class="eyebrow">${esc(t(k))}</span>${p ? button('change', customSetting ? 'browse-settings' : 'change-' + k, 'link') : ''}</div>${p ? `<div class="sum-product">${image(p.image, '', 'thumb')}<div>${esc(p.title)}${detail ? ' · ' + esc(detail) : ''}<br>${formattedPrice}</div></div>` : `<p class="quiet">${esc(t('empty_selection'))}</p>`}</div>`;
+      }).join('')}${design ? '' : bandSummary()}</div><div class="summary-checkout"><div class="row"><span>${esc(totalLabel)}</span><span class="total">${esc(total)}</span></div><p class="quiet">${esc(t(both() || design ? 'included' : state.setting ? 'missing_diamond' : state.diamond ? 'missing_setting' : 'intro'))}</p><p class="quiet">${esc(t('tax_shipping'))}</p>${both() && !design ? `<p class="quiet pairing-note">${esc(t('pairing_note'))}</p>` : ''}${state.screen === 'review' ? button(state.busy ? 'adding' : chosenBands().length > 1 ? 'add_with_bands' : hasBands() ? 'add_with_band' : 'add', 'add', 'primary', !state.size || !optionsReady() || !pickedVariant() || state.busy || !both() || !bandsValid() ? 'disabled' : '') + (!state.size ? `<p class="${state.choicePrompt ? 'error' : 'quiet'}">${esc(t('size_required'))}</p>` : !optionsReady() ? `<p class="${state.choicePrompt ? 'error' : 'quiet'}">${esc(t('metal_required'))}</p>` : !pickedVariant() ? `<p class="error">${esc(t('size_unavailable'))}</p>` : !bandsValid() ? `<p class="quiet">${esc(t('band_options_required'))}</p>` : '') : designAction || (both() ? button('review_ring', 'review') : '')}<p class="quiet promise">${esc(t('promise'))}</p><a class="link" href="${esc(cfg.cartUrl)}">${esc(t('view_bag'))}</a></div>`;
       const dock = root.querySelector('[data-flow-dock]');
       const next = state.screen === 'review' ? reviewAction('dock-add') : both() ? button('review_ring', 'review') : button('choose_' + (state.setting ? 'diamond' : state.diamond ? 'setting' : state.kind), 'catalog', 'primary');
-      const selections = ['setting', 'diamond'].map(k => `<span class="dock-selection" title="${esc(state[k]?.title || t('empty_selection'))}">${esc(t(k))}: ${esc(state[k]?.title || t('empty_selection'))}</span>`).join('');
+      const selections = ['setting', 'diamond'].map(k => `<span class="dock-selection" title="${esc((k === 'setting' ? design?.title : '') || state[k]?.title || t('empty_selection'))}">${esc(t(k))}: ${esc((k === 'setting' ? design?.title : '') || state[k]?.title || t('empty_selection'))}</span>`).join('');
       const quote = state.screen === 'catalog' && state.kind === 'setting' && state.diamond && settingQuote;
       const designCheckout = state.screen === 'catalog' && state.kind === 'setting' && main.querySelector('[data-design-checkout]');
-      const dockAction = designCheckout ? button('Browse settings', 'browse-settings', 'primary') : quote ? `<a class="primary" href="${esc(quote)}">Request a setting quote</a>` : next;
-      dock.innerHTML = `<div><span class="eyebrow">${esc(t(hasBands() ? 'order_subtotal' : both() ? 'subtotal' : 'selected_total'))}</span>${selections}<span class="total">${money(subtotal())}</span></div><div class="dock-action">${dockAction}</div>`;
+      const dockAction = designAction || (designCheckout ? button('Browse settings', 'browse-settings', 'primary') : quote ? `<a class="primary" href="${esc(quote)}">Request a setting quote</a>` : next);
+      dock.innerHTML = `<div><span class="eyebrow">${esc(totalLabel)}</span>${selections}<span class="total">${esc(total)}</span></div><div class="dock-action">${dockAction}</div>`;
       const purchase = main.querySelector('[data-review-purchase]');
       if (purchase) purchase.innerHTML = `<div class="row"><span>${esc(t(hasBands() ? 'order_subtotal' : 'subtotal'))}</span><strong class="total">${money(subtotal())}</strong></div>${reviewAction('review-add')}<p class="quiet">${esc(t('production_note'))} <a class="link" href="${esc(consultationLink())}">${esc(t('compare_with_laura'))}</a></p>`;
       if (state.busy) lockControls();
@@ -1963,11 +1981,16 @@
       url.searchParams.set('quote_diamond', [diamond.title || stoneTitle(diamond), diamond.handle].filter(Boolean).join(' · '));
       return url.href;
     }
+    function designRingPrice(design, diamond) {
+      const diamondPrice = Number(diamond?.price);
+      return cfg.currency === 'USD' && Number.isFinite(design.price) && Number.isFinite(diamondPrice) && diamondPrice > 0
+        ? design.price + diamondPrice : null;
+    }
     function settingPrice(design, diamond) {
       if (!Number.isFinite(design.price)) return '<div class="price">Setting priced by quote</div>';
-      const diamondPrice = Number(diamond?.price);
-      const total = cfg.currency === 'USD' && Number.isFinite(diamondPrice) && diamondPrice > 0
-        ? `<p class="quiet"><strong>${esc(money(design.price + diamondPrice, 'USD'))}</strong> with your diamond</p>`
+      const combined = designRingPrice(design, diamond);
+      const total = combined != null
+        ? `<p class="quiet"><strong>${esc(money(combined, 'USD'))}</strong> with your diamond</p>`
         : '';
       const currencyNote = cfg.currency === 'USD' ? '' : ' USD';
       return `<div class="price">${esc(money(design.price, 'USD'))}${currencyNote} setting</div>${total || (diamond && currencyNote ? '<p class="quiet">See the total in your currency at Shopify checkout.</p>' : '')}`;
@@ -1978,7 +2001,7 @@
       if (!diamond || !Number.isFinite(design.price)) {
         return `<a class="secondary" href="${esc(quote)}">Request a setting quote</a>`;
       }
-      return `<details data-design-checkout><summary>Choose this setting</summary><form data-buy-design="${esc(design.reference)}"><label>US ring size<select name="size" required><option value="">Choose your size</option>${madeToOrderSizes.map(size => `<option value="${size}">${size}</option>`).join('')}</select></label><button type="submit" class="primary">Continue to Shopify checkout</button></form></details>`;
+      return `<details name="lmny-design-choice" data-design-checkout><summary>Choose this setting</summary><form data-buy-design="${esc(design.reference)}"><label>${esc(t('choose_ring_size'))}<select name="size" required><option value="">${esc(t('choose_size'))}</option>${madeToOrderSizes.map(size => `<option value="${size}">${size}</option>`).join('')}</select></label><button type="submit" class="primary">${esc(t('continue_shopify_checkout'))}</button></form></details>`;
     }
     function supplierDesignCards(diamond) {
       const shape = diamond?.shape || state.filters.shape;
@@ -2094,6 +2117,23 @@
       if (count) count.textContent = '';
       if (result?.isConnected) result.innerHTML = `<p>${esc(t(timedOut ? 'load_timeout' : 'load_failed'))}</p>${button('retry', 'retry', 'secondary')} <a class="link" href="${esc(cfg.contact)}">${esc(t('help'))}</a>`;
     }
+    async function searchInventory(key, signal) {
+      const url = cfg.apiBase + '?' + key;
+      const options = { headers: apiHeaders(), signal, timeout: 12000 };
+      try {
+        return await request(url, options);
+      } catch (error) {
+        const transient = error.name === 'TimeoutError' || error.name === 'TypeError' ||
+          [408, 429, 500, 502, 503, 504].includes(error.status);
+        const retryAfter = error.retryAfter;
+        const seconds = Number(retryAfter);
+        const delay = retryAfter == null ? 350 : Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter) - Date.now();
+        if (signal.aborted || !transient || !Number.isFinite(delay) || delay > 2000) throw error;
+        await new Promise(resolve => setTimeout(resolve, Math.max(350, delay)));
+        if (signal.aborted) throw error;
+        return request(url, options);
+      }
+    }
     async function search() {
       clearTimeout(searchTimer);
       const generation = ++state.generation;
@@ -2114,14 +2154,16 @@
         if (pager) pager.innerHTML = '';
       }
       try {
-        const response = await request(cfg.apiBase + '?' + key, { headers: apiHeaders(), signal: controller.signal, timeout: 12000 });
+        const response = await searchInventory(key, controller.signal);
         if (generation !== state.generation || state.screen !== 'catalog' || state.kind !== 'diamond') return;
         rememberSearch(key, response);
         paintDiamonds(response, result);
       } catch (error) {
         if (generation !== state.generation || state.screen !== 'catalog' || state.kind !== 'diamond') return;
         if (error?.name === 'AbortError') return;
-        searchFailed(result, error?.name === 'TimeoutError');
+        if (cached && result.isConnected) {
+          result.insertAdjacentHTML('afterbegin', `<p class="quiet">${esc(t('cached_inventory'))} ${button('retry', 'retry', 'secondary')}</p>`);
+        } else searchFailed(result, error?.name === 'TimeoutError');
       }
     }
     function cardActions(i) { return `<div class="card-actions">${button('view_details', 'details-' + i, 'secondary')}${button('select_short', 'quick-' + i)}</div>`; }
@@ -2558,7 +2600,21 @@
       const media = event.target.closest('[data-video]');
       if (media && !media.contains(event.relatedTarget)) media.querySelector('video')?.remove();
     });
+    root.addEventListener('toggle', event => {
+      const details = event.target;
+      if (!details.matches('[data-design-checkout]') || state.busy) return;
+      summary();
+      const size = details.querySelector('select');
+      if (details.open && size && !size.value) {
+        reveal(size);
+        size.focus({ preventScroll: true });
+      }
+    }, true);
     root.addEventListener('click', async event => {
+      const designChoice = event.target.closest('[data-design-checkout] > summary');
+      if (designChoice && !designChoice.parentElement.open && !state.busy) {
+        track('setting_selected', { product_kind: 'setting' });
+      }
       const originLink = event.target.closest('[data-origin]');
       if (originLink) {
         event.preventDefault();
@@ -2571,6 +2627,13 @@
       const el = event.target.closest('[data-action]');
       if (!el || el.disabled || state.busy) return;
       const action = el.dataset.action;
+      if (action === 'advance-design') {
+        const form = main.querySelector('[data-design-checkout][open] [data-buy-design]');
+        const size = form?.elements.namedItem('size');
+        if (size?.value) form.requestSubmit();
+        else if (size) { reveal(size); size.focus({ preventScroll: true }); }
+        return;
+      }
       if (action === 'browse-settings') {
         const gallery = main.querySelector('.setting-gallery');
         reveal(gallery);
@@ -2665,7 +2728,7 @@
       }
       else if (action === 'reset') resetSearch();
       else if (action === 'retry') search();
-      else if (action === 'next' || action === 'previous') { state.page += action === 'next' ? 1 : -1; reveal(main.querySelector('.toolbar')); if (state.kind === 'setting') settingResults(); else search(); persist(); }
+      else if (action === 'next' || action === 'previous') { state.page += action === 'next' ? 1 : -1; reveal(main.querySelector('.toolbar')); if (state.kind === 'setting') { settingResults(); summary(); } else search(); persist(); }
       else if (action === 'dock-summary') reveal(aside);
       else if (action === 'share') share();
       else if (action === 'review-video') {
@@ -2719,6 +2782,7 @@
     root.addEventListener('change', async event => {
       if (state.busy) return;
       const el = event.target;
+      if (el.matches('[data-buy-design] select[name="size"]')) { summary(); return; }
       if (el.hasAttribute('data-band-filter')) { state[el.dataset.bandFilter === 'metal' ? 'bandMetal' : 'bandStyle'] = el.value; render(); main.querySelector('[data-band-filter="' + el.dataset.bandFilter + '"]')?.focus({ preventScroll: true }); return; }
       if (el.hasAttribute('data-band-product')) {
         await chooseBand(el.value);
