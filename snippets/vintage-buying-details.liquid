@@ -15,6 +15,7 @@
   endif
   assign box = facts.box.value | append: '' | strip
   assign papers = facts.papers.value | append: '' | strip
+  assign authentication_document = facts.authentication_document.value | append: '' | strip
   assign report = facts.grading_report.value | append: '' | strip
   assign placeholders = '|—|-|n/a|unknown|'
   assign condition_key = condition | downcase | prepend: '|' | append: '|'
@@ -31,6 +32,9 @@
     {%- endif -%}
     <dt>Box</dt><dd>{{ box | default: 'To be confirmed' | escape }}</dd>
     <dt>Papers</dt><dd>{{ papers | default: 'To be confirmed' | escape }}</dd>
+    {%- if authentication_document != blank -%}
+      <dt>Authentication document</dt><dd>{{ authentication_document | escape }}</dd>
+    {%- endif -%}
     {%- if report != blank -%}
       <dt>Grading report</dt><dd>{{ report | escape }}</dd>
     {%- endif -%}

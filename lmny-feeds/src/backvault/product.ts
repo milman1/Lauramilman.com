@@ -21,6 +21,8 @@ export const LEGACY_FEED_TAG = 'backvault-feed';
 export const BACKVAULT_SUPPLIER = 'The Back Vault';
 export const CUSTOM_NAMESPACE = 'custom';
 export const METAFIELD_NAMESPACE = 'backvault_feed';
+export const ESTATE_DOCUMENT_KEYS = ['box', 'papers', 'authentication_document', 'grading_report'] as const;
+export type EstateDocumentation = Partial<Record<typeof ESTATE_DOCUMENT_KEYS[number], { type: string; value: string }>>;
 
 /** Bump when the payload shape changes, so an unchanged supplier row still refreshes once. */
 export const PRODUCT_SCHEMA_VERSION = 7;
@@ -160,6 +162,7 @@ export function contentHashFor(item: BackVaultItem): string {
 export interface ExistingProduct {
   id: string;
   imageCount: number;
+  documentation?: EstateDocumentation;
   /** The remembered supplier video lookup, carried through so productSet does not delete it. */
   video?: VideoRecord;
   /**
@@ -209,6 +212,13 @@ export function buildProductSetInput(
   // marketplace: drop the ebay tag along with adding media-missing.
   const baseTags = hasImages ? tags : [...tags.filter((t) => t !== 'ebay'), 'media-missing'];
   const finalTags = [...new Set(existing?.hasLegacyTag ? [...baseTags, LEGACY_FEED_TAG] : baseTags)].sort();
+  const documentation: MetafieldValue[] = [];
+  for (const key of ESTATE_DOCUMENT_KEYS) {
+    const field = existing?.documentation?.[key];
+    if (!field?.value) continue;
+    assertScrubbed({ [key]: field.value });
+    documentation.push({ namespace: CUSTOM_NAMESPACE, key, type: field.type, value: field.value });
+  }
 
   const input: Record<string, unknown> = {
     handle,
@@ -223,6 +233,7 @@ export function buildProductSetInput(
     // is written on every rewrite. It is app-owned: never on the storefront.
     metafields: [
       ...metafieldsFor(item, hash, syncedAt),
+      ...documentation,
       ...videoMetafields(existing?.video),
       { namespace: '$app', key: 'supplier', type: 'single_line_text_field', value: BACKVAULT_SUPPLIER },
     ],

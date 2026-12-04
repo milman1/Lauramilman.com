@@ -33,6 +33,10 @@
       </span>
     </a>
   {%- endif -%}
+  {%- if section.settings.layout == 'designer-grid' and section.settings.vintage_edit != blank -%}
+    {%- assign vintage_edit_id = 'VintageEdit-' | append: section.id -%}
+    {%- render 'curated-jewelry-edit', products: section.settings.vintage_edit, heading_id: vintage_edit_id -%}
+  {%- endif -%}
   <div class="lmh-split__grid">
     {%- for block in section.blocks -%}
       {%- liquid
@@ -72,6 +76,7 @@
     { "type": "text", "id": "title", "label": "Heading", "default": "Rings, your way." },
     { "type": "text", "id": "intro", "label": "Introduction" },
     { "type": "product", "id": "featured_product", "label": "Featured piece" },
+    { "type": "product_list", "id": "vintage_edit", "label": "New in Vintage", "limit": 6, "info": "Shown above the designer links. Only available pieces with a product photo appear." },
     { "type": "select", "id": "style", "label": "Color", "default": "warm", "options": [ { "value": "warm", "label": "Warm white (matches the page)" }, { "value": "navy", "label": "Navy" }, { "value": "espresso", "label": "Espresso" } ] },
     { "type": "select", "id": "layout", "label": "Tile layout", "default": "standard", "options": [ { "value": "standard", "label": "Standard" }, { "value": "designer-grid", "label": "Designer grid" }, { "value": "shop-links", "label": "Shop links" } ] },
     { "type": "text", "id": "footer_text", "label": "Link under the tiles" },

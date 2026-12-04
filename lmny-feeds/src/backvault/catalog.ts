@@ -1,6 +1,6 @@
 import { channelsFor, publicationMatchesChannel } from '../../config/channels.js';
 import type { ShopifyClient } from '../shopify.js';
-import { FEED_TAG, LEGACY_FEED_TAG, METAFIELD_NAMESPACE } from './product.js';
+import { CUSTOM_NAMESPACE, ESTATE_DOCUMENT_KEYS, FEED_TAG, LEGACY_FEED_TAG, METAFIELD_NAMESPACE, type EstateDocumentation } from './product.js';
 import type { VideoRecord } from './video.js';
 
 /** The five channels every estate piece belongs on (config/channels.ts). */
@@ -47,6 +47,7 @@ export interface BackVaultCatalogEntry {
   /** Still carries LEGACY_FEED_TAG (before the supplier-privacy rename finished). */
   hasLegacyTag?: boolean;
   imageCount: number;
+  documentation?: EstateDocumentation;
   /**
    * True when the product is published to every channel in
    * `channelsFor('estate')` that is installed on the store.
@@ -115,7 +116,7 @@ export async function fetchBackVaultCatalog(
               inventoryItem?: { id?: string; tracked?: boolean } | null;
             }>;
           } | null;
-        }>;
+        } & EstateDocumentation>;
       };
     } = await client.gql(
       `query($cursor: String, $q: String!) {
@@ -132,6 +133,7 @@ export async function fetchBackVaultCatalog(
             videoSource: metafield(namespace: "${METAFIELD_NAMESPACE}", key: "video_source") { value }
             videoCheckedAt: metafield(namespace: "${METAFIELD_NAMESPACE}", key: "video_checked_at") { value }
             feedVideo: metafield(namespace: "${METAFIELD_NAMESPACE}", key: "video") { value }
+            ${ESTATE_DOCUMENT_KEYS.map(key => `${key}: metafield(namespace: "${CUSTOM_NAMESPACE}", key: "${key}") { type value }`).join('\n')}
             media(first: 50) { edges { node { status mediaContentType } } }
             resourcePublications(first: 30) { nodes { isPublished publication { name } } }
             variants(first: 1) { nodes { inventoryQuantity inventoryItem { id tracked } } }
@@ -157,6 +159,11 @@ export async function fetchBackVaultCatalog(
       // piece at half its cost, so a missing value stays null rather than
       // going through Number().
       const rawRemembered = node.competitorPrice?.value == null ? Number.NaN : Number(node.competitorPrice.value);
+      const documentation: EstateDocumentation = {};
+      for (const key of ESTATE_DOCUMENT_KEYS) {
+        const field = node[key];
+        if (field?.value) documentation[key] = field;
+      }
       entries.push({
         id: node.id,
         handle: node.handle,
@@ -164,6 +171,7 @@ export async function fetchBackVaultCatalog(
         contentHash: node.contentHash?.value ?? null,
         hasLegacyTag: (node.tags ?? []).includes(LEGACY_FEED_TAG),
         imageCount,
+        documentation,
         published,
         missingChannels,
         inventoryTracked: variant?.inventoryItem?.tracked,

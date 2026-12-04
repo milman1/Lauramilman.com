@@ -127,6 +127,11 @@
       {%- render 'collection-guide', collection: collection -%}
     </header>
 
+    {%- if collection.handle == 'high-jewelry' and paginate.current_page == 1 and has_active_filters == false and section.settings.private_viewing_pieces != blank -%}
+      {%- assign viewing_edit_id = 'PrivateViewingEdit-' | append: section.id -%}
+      {%- render 'curated-jewelry-edit', products: section.settings.private_viewing_pieces, heading_id: viewing_edit_id, private_viewing: true -%}
+    {%- endif -%}
+
     {%- render 'wedding-subnav', part: 'chips' -%}
     {%- if template.suffix == 'diamond-seo' -%}
       {%- render 'diamond-search-links' -%}
@@ -1378,6 +1383,13 @@
   "tag": "section",
   "class": "section-main-collection",
   "settings": [
+    {
+      "type": "product_list",
+      "id": "private_viewing_pieces",
+      "label": "High Jewelry private viewing selection",
+      "limit": 3,
+      "info": "Shown only on the main High Jewelry collection. Only available pieces with a product photo appear."
+    },
     {
       "type": "range",
       "id": "products_per_page",
