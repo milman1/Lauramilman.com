@@ -4,6 +4,8 @@
   the whole catalog). Renders nothing at all when there's nothing related.
 {%- endcomment -%}
 
+{%- capture vintage -%}{% render 'product-is-vintage', product: product %}{%- endcapture -%}
+{%- capture watch -%}{% render 'product-is-watch', product: product %}{%- endcapture -%}
 {%- liquid
   assign limit = section.settings.product_count | default: 4
   assign rec_collection = collection | default: product.collections.first
@@ -19,6 +21,9 @@
   if high_jewelry
     assign rec_collection = collections['high-jewelry']
     assign title = 'More High Jewelry to View'
+  elsif vintage == 'true' and watch != 'true'
+    assign rec_collection = collections['estate-jewelry']
+    assign title = 'More Vintage & Pre-Owned Jewelry'
   endif
 
   capture rec_grid
@@ -38,6 +43,50 @@
               continue
             endif
             render 'product-card', product: rec
+            assign shown = shown | plus: 1
+            if shown >= limit
+              break
+            endif
+          endfor
+          if shown >= limit
+            break
+          endif
+        endfor
+      elsif vintage == 'true' and watch != 'true'
+        assign designer_handle = product.vendor | handleize
+        if designer_handle == 'tiffany-co'
+          assign designer_handle = 'tiffany'
+        endif
+        assign designer_collection = collections[designer_handle]
+        assign rec_type = product.type | downcase | strip
+        assign selected_ids = product.id | prepend: '|' | append: '|'
+        for pass in (1..3)
+          assign source = designer_collection
+          if pass == 3
+            assign source = rec_collection
+          endif
+          for rec in source.products limit: 50
+            assign rec_id = rec.id | prepend: '|' | append: '|'
+            if selected_ids contains rec_id or rec.available == false or rec.featured_image == blank
+              continue
+            endif
+            assign candidate_type = rec.type | downcase | strip
+            if pass == 1 or pass == 3
+              if candidate_type != rec_type
+                continue
+              endif
+            endif
+            capture candidate_vintage
+              render 'product-is-vintage', product: rec
+            endcapture
+            capture candidate_watch
+              render 'product-is-watch', product: rec
+            endcapture
+            if candidate_vintage != 'true' or candidate_watch == 'true'
+              continue
+            endif
+            render 'product-card', product: rec
+            assign selected_ids = selected_ids | append: rec_id
             assign shown = shown | plus: 1
             if shown >= limit
               break

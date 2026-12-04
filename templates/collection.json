@@ -22,7 +22,12 @@
       "settings": {
         "products_per_page": 48,
         "chips_label": "Shop by budget",
-        "navy_mode": false
+        "navy_mode": false,
+        "private_viewing_pieces": [
+          "fc-je07",
+          "fc-jr09",
+          "pre-owned-van-cleef-arpels-24-29-ct-yellow-diamond-ring"
+        ]
       }
     }
   },

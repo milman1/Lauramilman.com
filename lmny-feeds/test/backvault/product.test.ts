@@ -69,6 +69,24 @@ describe('contentHashFor', () => {
 });
 
 describe('buildProductSetInput', () => {
+  it('carries verified estate documentation through a supplier refresh', () => {
+    const type = 'single_line_text_field';
+    const input = buildProductSetInput(item(), '2026-12-04T00:00:00.000Z', {
+      id: 'gid://shopify/Product/1',
+      imageCount: 1,
+      documentation: {
+        box: { type, value: 'Original box included' },
+        authentication_document: { type, value: 'Certificate included' },
+      },
+    });
+    expect(input.metafields).toEqual(expect.arrayContaining([
+      { namespace: 'custom', key: 'box', type, value: 'Original box included' },
+      { namespace: 'custom', key: 'authentication_document', type, value: 'Certificate included' },
+    ]));
+    expect(input.metafields).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: 'papers' }),
+    ]));
+  });
   it('builds a valid ProductSetInput for a new product', () => {
     const input = buildProductSetInput(item(), '2026-08-17T00:00:00.000Z');
     expect(input.handle).toBe('bv-cartier-love-bracelet-yg');

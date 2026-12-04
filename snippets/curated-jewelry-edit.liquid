@@ -1,0 +1,104 @@
+{% doc %}
+  Renders a selection of available catalog pieces with real product photography.
+  @param {product[]} products - The products selected in the theme editor.
+  @param {string} heading_id - A unique ID for the heading.
+  @param {boolean} [private_viewing] - Present high jewelry with piece-specific viewing links.
+{% enddoc %}
+{%- assign available_pieces = products | where: 'available', true -%}
+{%- assign image_sizes = '(max-width: 599px) 46vw, (max-width: 1100px) 31vw, 16vw' -%}
+{%- if private_viewing -%}
+  {%- assign image_sizes = '(max-width: 599px) 85vw, 30vw' -%}
+{%- endif -%}
+{%- capture cards -%}
+  {%- for piece in available_pieces -%}
+    {%- if piece.featured_image == blank -%}{%- continue -%}{%- endif -%}
+    {%- assign piece_title = piece.title | strip_html -%}
+    <li class="jewelry-edit__card">
+      <a class="jewelry-edit__product" href="{{ piece.url }}">
+        <div class="jewelry-edit__media">
+          {{ piece.featured_image | image_url: width: 800 | image_tag: widths: '200, 360, 540, 800', sizes: image_sizes, alt: '', loading: 'lazy' }}
+        </div>
+        <span class="jewelry-edit__title">{{ piece_title | escape }}</span>
+      </a>
+      <span class="jewelry-edit__price">{{ piece.price | money }}</span>
+      {%- if private_viewing -%}
+        {%- capture estate_piece -%}{%- render 'product-is-vintage', product: piece -%}{%- endcapture -%}
+        {%- assign viewing_page = routes.root_url | append: '/pages/private-clients' | replace: '//', '/' -%}
+        <a class="jewelry-edit__viewing" href="{{ viewing_page }}?interest={% if estate_piece == 'true' %}estate{% else %}jewelry{% endif %}&amp;piece={{ piece_title | url_encode | escape }}#LmConsultContact" aria-label="Request a private viewing for {{ piece_title | escape }}">
+          Request a Private Viewing
+        </a>
+      {%- endif -%}
+    </li>
+  {%- endfor -%}
+{%- endcapture -%}
+{%- if cards != blank -%}
+  <section class="jewelry-edit{% if private_viewing %} jewelry-edit--viewing{% endif %}" aria-labelledby="{{ heading_id }}">
+    {%- if private_viewing -%}
+      <h2 class="jewelry-edit__heading" id="{{ heading_id }}">Selected for Private Viewing</h2>
+      <p class="jewelry-edit__intro">Compare these pieces with Laura in Midtown Manhattan or by video.</p>
+    {%- else -%}
+      <h3 class="jewelry-edit__heading" id="{{ heading_id }}">New in Vintage</h3>
+    {%- endif -%}
+    <ul class="jewelry-edit__grid" role="list">{{ cards }}</ul>
+  </section>
+{%- endif -%}
+
+{% stylesheet %}
+  .jewelry-edit {
+    margin: 0 0 44px;
+    color: var(--espresso, #30201c);
+  }
+  .jewelry-edit--viewing {
+    margin: 16px 0 36px;
+    padding: 28px clamp(16px, 3vw, 40px);
+    background: #f0e8da;
+  }
+  .jewelry-edit .jewelry-edit__heading {
+    margin: 0 0 16px;
+    color: var(--wine, #4a1428);
+    text-align: center;
+    font-family: var(--font-heading, Georgia, serif);
+    font-size: clamp(27px, 3vw, 40px);
+    font-weight: 400;
+    line-height: 1.1;
+    text-transform: none;
+  }
+  .jewelry-edit__intro { margin: -4px 0 20px; text-align: center; }
+  .jewelry-edit__grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 20px 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .jewelry-edit--viewing .jewelry-edit__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
+  }
+  .jewelry-edit__product, .jewelry-edit__viewing { color: inherit; }
+  .jewelry-edit__product { display: block; text-decoration: none; }
+  .jewelry-edit__product:hover .jewelry-edit__title { text-decoration: underline; text-underline-offset: 3px; }
+  .jewelry-edit__media { aspect-ratio: 1; background: #fff; }
+  .jewelry-edit__media img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .jewelry-edit__title { display: block; margin-top: 8px; font-size: 13px; line-height: 1.4; }
+  .jewelry-edit__price { display: block; margin-top: 4px; font-size: 13px; }
+  .jewelry-edit__viewing {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 4px;
+    color: var(--wine, #4a1428);
+    font-weight: 600;
+    font-size: 12px;
+    text-underline-offset: 4px;
+  }
+  .jewelry-edit a:focus-visible { outline: 2px solid var(--wine, #4a1428); outline-offset: 3px; }
+  @media (max-width: 1100px) {
+    .jewelry-edit__grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 599px) {
+    .jewelry-edit__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .jewelry-edit--viewing .jewelry-edit__grid { grid-template-columns: 1fr; }
+  }
+{% endstylesheet %}
