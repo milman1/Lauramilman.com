@@ -455,6 +455,11 @@
         "color_image": "shopify://shop_images/lmny-gallery-color-lab-pink.png",
         "title": "Make it yours.",
         "subtitle": "Start with the stone or the ring.",
+        "booking_note": "Meet us in person at our Midtown, New York City office, or by video call on FaceTime or Google Meet.",
+        "in_person_label": "Book an in-person meeting",
+        "in_person_url": "https://calendly.com/hello-lauramilman/30min",
+        "virtual_label": "Book a virtual meeting",
+        "virtual_url": "https://calendly.com/hello-lauramilman/virtual-meeting",
         "rings": [
           "north-south-solitaire-prong-engagement-ring-setting-in-18k-yellow-gold",
           "emerald-pave-hidden-halo-engagement-ring-setting-in-14k-or-18k-white-gold",
