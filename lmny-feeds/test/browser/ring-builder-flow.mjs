@@ -5,7 +5,7 @@ const fixtures=JSON.parse(fs.readFileSync(new URL('./ring-flow-fixtures.json',im
 const settings=fixtures.settings,baseStones=fixtures.stones,raw=fixtures.diamonds;
 {const round=fixtures.settings.find(p=>p.shape==='Round');const white=structuredClone(round);white.handle='round-white-setting';white.title='Round setting in White Gold';white.options[1].values=['14K White Gold'];white.variants=white.variants.filter(v=>v.options[1]==='14K Yellow Gold').map(v=>({...v,id:v.id+500000,price:v.price+5000,options:[v.options[0],'14K White Gold']}));white.videos=['https://media.example/setting.mp4'];settings.push(white);}
 baseStones.forEach(s=>{s.measurements='8.25 X 5.60 X 3.54';});
-const cfg={settings,copy:JSON.parse(fs.readFileSync(repo+'/locales/en.default.json','utf8').replace(/^\s*\/\*[\s\S]*?\*\//, '')).ring_flow,apiBase:'https://fixtures.supabase.co/functions/v1/diamonds',apiKey:'',root:'/',cartUrl:'/cart',contact:'/pages/contact',appointment:'/pages/private-clients',sizeGuide:'/pages/ring-size-guide',currency:'USD'};
+const cfg={settings,copy:JSON.parse(fs.readFileSync(repo+'/locales/en.default.json','utf8').replace(/^\s*\/\*[\s\S]*?\*\//, '')).ring_flow,apiBase:'https://fixtures.supabase.co/functions/v1/diamonds',apiKey:'',root:'/',cartUrl:'/cart',contact:'/pages/contact',appointment:'/pages/private-clients',meeting:'https://calendly.com/hello-lauramilman/30min',sizeGuide:'/pages/ring-size-guide',currency:'USD'};
 const pixel='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
 const fixtureImages={setting:[{image:pixel}],diamond:[{image:pixel},{image:pixel},{image:pixel}]};
 cfg.copy.tax_shipping = 'Tax &amp; shipping calculated at checkout.';
@@ -305,9 +305,14 @@ for (const allowed of [false,true]) {
  const events=await p.evaluate(()=>window.__events);
  if(!allowed) assert.deepEqual(events,[]);
  else {assert.ok(events.some(e=>e.event==='lmny_build_shared'));assert.ok(events.some(e=>e.event==='lmny_setting_selected'));assert.ok(events.some(e=>e.event==='lmny_diamond_selected'));assert.equal(JSON.stringify(events).includes('PRIVATE INSCRIPTION'),false);assert.ok(events.every(e=>!('url' in e.data)&&!('engraving' in e.data)));}
- const appointment=await p.getByRole('link',{name:'Book a viewing in New York',exact:true}).first().getAttribute('href');assert.equal(new URL(appointment).searchParams.get('interest'),'ring');assert.ok(new URL(appointment).hash.startsWith('#ring='));await p.close();
+ const appointment=p.getByRole('link',{name:/Book a private or virtual meeting/}).first();
+ assert.equal(await appointment.getAttribute('href'),'https://calendly.com/hello-lauramilman/30min');
+ assert.equal(await appointment.getAttribute('target'),'_blank');
+ assert.match(await appointment.getAttribute('rel')||'','noopener');
+ assert.match(await p.locator('.meeting-note').innerText(),/Midtown, New York City office or by video call/);
+ await p.close();
 }
-console.log('PASS consent-aware funnel events omit private personalization; consultation carries full build.');
+console.log('PASS consent-aware funnel events omit private personalization; Make it yours opens the Calendly viewing page.');
 
 for (const mode of ['delayed-allow', 'deny-then-allow', 'loader-error']) {
  const p=await newPage();

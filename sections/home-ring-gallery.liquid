@@ -118,6 +118,20 @@
       <a class="hrg__button" href="{{ routes.collections_url }}/engagement-rings">{{ 'home_ring_gallery.complete_rings_cta' | t }} <span aria-hidden="true">&rarr;</span></a>
     </div>
   </div>
+  {%- liquid
+    assign booking_url = section.settings.booking_url
+    if booking_url == blank
+      assign booking_url = 'https://calendly.com/hello-lauramilman/30min'
+    endif
+    assign booking_label = section.settings.booking_label | default: 'Book a private or virtual meeting'
+    assign booking_note = section.settings.booking_note | default: 'Meet us in person at our Midtown, New York City office or by video call.'
+  -%}
+  {%- if booking_label != blank and booking_url != blank -%}
+    <div class="hrg__booking">
+      {%- if booking_note != blank -%}<p>{{ booking_note | escape }}</p>{%- endif -%}
+      <a class="hrg__button" href="{{ booking_url }}" target="_blank" rel="noopener">{{ booking_label | escape }}<span class="sr-only"> (opens in a new tab)</span></a>
+    </div>
+  {%- endif -%}
 </lmny-ring-gallery>
 
 {% stylesheet %}
@@ -155,6 +169,8 @@
   .hrg .hrg__button--primary:hover { background: var(--lmh-gold-light); border-color: var(--lmh-gold-light); }
   .hrg__button:hover { box-shadow: inset 0 0 0 1px currentColor; }
   .hrg__note { text-align: center; margin: 28px 0 -12px; font-size: 11px; line-height: 1.5; }
+  .hrg__booking { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 640px; margin: 36px auto 0; text-align: center; }
+  .hrg__booking p { margin: 0; font-size: 14px; line-height: 1.5; }
   .hrg__scroll { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 10px; }
   .hrg__scroll button { appearance: none; border: 0; background: transparent; color: inherit; font-size: 22px; width: 44px; height: 44px; cursor: pointer; }
   .hrg__scroll button:disabled { opacity: .3; cursor: default; }
@@ -186,6 +202,8 @@
     .hrg__actions { flex-direction: column; gap: 10px; margin-top: 22px; }
     .hrg__button { min-width: 0; width: 100%; }
     .hrg__note { margin-top: 18px; }
+    .hrg__booking { margin-top: 28px; }
+    .hrg__booking p { font-size: 12px; }
   }
 {% endstylesheet %}
 
@@ -283,6 +301,24 @@
       "id": "subtitle",
       "label": "Subtitle",
       "default": "Start with the stone or the ring."
+    },
+    {
+      "type": "text",
+      "id": "booking_label",
+      "label": "Booking button",
+      "default": "Book a private or virtual meeting"
+    },
+    {
+      "type": "text",
+      "id": "booking_note",
+      "label": "Booking note",
+      "default": "Meet us in person at our Midtown, New York City office or by video call."
+    },
+    {
+      "type": "url",
+      "id": "booking_url",
+      "label": "Booking link",
+      "info": "Opens in a new tab. The store booking page is https://calendly.com/hello-lauramilman/30min."
     },
     {
       "type": "product_list",

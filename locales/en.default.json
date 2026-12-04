@@ -979,6 +979,8 @@
     "ask_stone": "Ask about this stone",
     "ask_setting": "Ask about this setting",
     "book_viewing": "Book a viewing in New York",
+    "book_meeting": "Book a private or virtual meeting",
+    "meeting_note": "Meet us in person at our Midtown, New York City office or by video call.",
     "band_match": "Matches your {{ metal }} setting",
     "band_other": "Other metals",
     "size_guide": "Ring size guide",

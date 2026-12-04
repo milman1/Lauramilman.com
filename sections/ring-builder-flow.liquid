@@ -80,7 +80,7 @@
     </div>
   </template>
   <script type="application/json" data-flow-config>
-    {"apiBase":{{ section.settings.api_base_url | json }},"apiKey":{{ section.settings.api_anon_key | json }},"currency":{{ cart.currency.iso_code | default: shop.currency | json }},"root":{{ routes.root_url | json }},"cartUrl":{{ routes.cart_url | json }},"contact":{{ section.settings.contact_url | default: '/pages/contact' | json }},"appointment":{{ section.settings.appointment_url | default: '/pages/private-clients' | json }},"sizeGuide":{{ section.settings.size_guide_url | default: '/pages/ring-size-guide' | json }},"settings":[
+    {"apiBase":{{ section.settings.api_base_url | json }},"apiKey":{{ section.settings.api_anon_key | json }},"currency":{{ cart.currency.iso_code | default: shop.currency | json }},"root":{{ routes.root_url | json }},"cartUrl":{{ routes.cart_url | json }},"contact":{{ section.settings.contact_url | default: '/pages/contact' | json }},"appointment":{{ section.settings.appointment_url | default: '/pages/private-clients' | json }},"meeting":{{ section.settings.meeting_url | default: 'https://calendly.com/hello-lauramilman/30min' | json }},"sizeGuide":{{ section.settings.size_guide_url | default: '/pages/ring-size-guide' | json }},"settings":[
       {% assign setting_emitted = false %}
       {% for ring in settings_collection.products limit: 50 %}
         {% capture ring_shape %}{% render 'center-stone-shape', product: ring %}{% endcapture %}
@@ -309,6 +309,8 @@
       "ask_stone":{{ 'ring_flow.ask_stone' | t | json }},
       "ask_setting":{{ 'ring_flow.ask_setting' | t | json }},
       "book_viewing":{{ 'ring_flow.book_viewing' | t | json }},
+      "book_meeting":{{ 'ring_flow.book_meeting' | t | json }},
+      "meeting_note":{{ 'ring_flow.meeting_note' | t | json }},
       "email_sent_title":{{ 'ring_flow.email_sent_title' | t | json }},
       "email_sent":{{ 'ring_flow.email_sent' | t | json }},
       "keep_personalizing":{{ 'ring_flow.keep_personalizing' | t | json }},
@@ -349,6 +351,7 @@
     {"type":"text","id":"api_anon_key","label":"Public diamond search key"},
     {"type":"url","id":"contact_url","label":"Contact page"},
     {"type":"url","id":"appointment_url","label":"Book a viewing page"},
+    {"type":"url","id":"meeting_url","label":"Private or virtual meeting link","info":"Opens in a new tab from Make it yours. The store booking page is https://calendly.com/hello-lauramilman/30min."},
     {"type":"url","id":"size_guide_url","label":"Ring size guide page"}
   ],
   "presets":[{"name":"Ring builder flow"}]

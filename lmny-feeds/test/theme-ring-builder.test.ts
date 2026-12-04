@@ -73,6 +73,21 @@ describe('ring builder templates (opt-in, ?view=ring-builder)', () => {
 });
 
 describe('ring builder page chrome', () => {
+  it('books a private or virtual meeting from Make it yours', () => {
+    const flow = themeFile('sections/ring-builder-flow.liquid');
+    const js = themeFile('assets/ring-builder-flow.js');
+    const en = JSON.parse(themeFile('locales/en.default.json').replace(/^\s*\/\*[\s\S]*?\*\//, '')).ring_flow;
+    const calendly = 'https://calendly.com/hello-lauramilman/30min';
+    expect(en.book_meeting).toBe('Book a private or virtual meeting');
+    expect(en.meeting_note).toBe('Meet us in person at our Midtown, New York City office or by video call.');
+    expect(flow).toContain(`"meeting":{{ section.settings.meeting_url | default: '${calendly}' | json }}`);
+    expect(js).toContain('function meetingOffer()');
+    expect(js).toContain('target="_blank" rel="noopener"');
+    expect(js).toContain("${esc(t('book_meeting'))}");
+    expect(themeFile('templates/page.ring-builder.json')).toContain(`"meeting_url": "${calendly}"`);
+    expect(js).not.toMatch(/Diamond District|showroom/i);
+  });
+
   it('confirms a sent ring email at the top and clears the posted flag', () => {
     const flow = themeFile('sections/ring-builder-flow.liquid');
     const js = themeFile('assets/ring-builder-flow.js');

@@ -43,6 +43,13 @@ describe('homepage: where to begin is picture-led', () => {
     expect(home).toContain('"type": "home-ring-gallery"');
     expect(home).toContain('"title": "Make it yours."');
     expect(home).toContain('"subtitle": "Start with the stone or the ring."');
+    expect(home).toContain('"booking_label": "Book a private or virtual meeting"');
+    expect(home).toContain('"booking_note": "Meet us in person at our Midtown, New York City office or by video call."');
+    expect(home).toContain('"booking_url": "https://calendly.com/hello-lauramilman/30min"');
+    const gallery = themeFile('sections/home-ring-gallery.liquid');
+    expect(gallery).toContain('target="_blank" rel="noopener"');
+    expect(gallery).toContain('https://calendly.com/hello-lauramilman/30min');
+    expect(gallery).not.toMatch(/Diamond District|showroom/i);
   });
 });
 
