@@ -17,7 +17,7 @@ const mensBand={...structuredClone(band),handle:'mens-gold-band',title:'Satin We
 cfg.bands.push({handle:mensBand.handle,title:mensBand.title,image:mensBand.image,price:150000,price_varies:true,category:'mens'});
 const products=new Map([...settings,...diamonds,round,band,mensBand].map(p=>[p.handle,structuredClone(p)]));
 const b=await chromium.launch({executablePath:process.env.LMNY_TEST_CHROMIUM || undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
-let contactPosts=[];let mode='normal',cartItems=[],posts=[],searches=[],failSearch=false,priceBump=false,productUnavailable=false;
+let contactPosts=[];let mode='normal',cartItems=[],posts=[],searches=[],failSearch=false,transientFailures=0,priceBump=false,productUnavailable=false;
 const { Liquid } = await import(process.env.LMNY_TEST_LIQUIDJS || 'liquidjs');
 const liquid = new Liquid({root:repo+'/snippets',extname:'.liquid'});
 liquid.registerTag('doc',{parse(tag,remain){let token;while((token=remain.shift()))if(token.name==='enddoc')break;},render(){return '';}});
@@ -30,7 +30,7 @@ async function newPage(){const p=await b.newPage({viewport:{width:1024,height:95
  if(u.hostname==='lmny.test'&&u.pathname==='/assets/diamond-filter.css')return r.fulfill({contentType:'text/css',body:fs.readFileSync(repo+'/assets/diamond-filter.css','utf8')});
  if(u.hostname==='lmny.test'&&u.pathname==='/assets/ring-builder-flow.css')return r.fulfill({contentType:'text/css',body:fs.readFileSync(repo+'/assets/ring-builder-flow.css','utf8')});
  if(u.hostname==='lmny.test'&&u.pathname.startsWith('/products/')){const handle=u.pathname.split('/')[2];let product=structuredClone(products.get(handle));if(product && r.request().headers().accept?.includes('application/json'))return json({product:{id:1,title:product.title}});if(!product)return r.fulfill({status:404,contentType:'application/json',body:'{}'});if(productUnavailable&&product.setting)product.available=false;if(priceBump&&product.setting)product.variants.forEach(v=>v.price+=1000);return json(product);}
- if(u.hostname.endsWith('supabase.co')){if(failSearch)return r.fulfill({status:503,contentType:'application/json',body:'{}'});if(u.searchParams.has('stock_ref')){const ref=u.searchParams.get('stock_ref');const s=baseStones.find(s=>s.stock_ref===ref)||stoneRound;return json({stone:{...s,polish:'Excellent',symmetry:'Excellent',fluorescence:'None',measurements:'8 × 5 mm',table_pct:59,depth_pct:62}});}searches.push(Object.fromEntries(u.searchParams));const shape=u.searchParams.get('shape');const rows=shape==='Round'?[stoneRound]:shape==='Oval'?baseStones.filter(s=>diamonds.some(p=>p.handle==='lg-'+s.stock_ref)).slice(0,3):[];return json({stones:rows,total:rows.length,total_pages:rows.length?2:1});}
+ if(u.hostname.endsWith('supabase.co')){if(transientFailures > 0 && !u.searchParams.has('stock_ref')){transientFailures--;return r.fulfill({status:500,contentType:'text/plain',body:'Inventory temporarily unavailable'});}if(failSearch)return r.fulfill({status:503,contentType:'application/json',body:'{}'});if(u.searchParams.has('stock_ref')){const ref=u.searchParams.get('stock_ref');const s=baseStones.find(s=>s.stock_ref===ref)||stoneRound;return json({stone:{...s,polish:'Excellent',symmetry:'Excellent',fluorescence:'None',measurements:'8 × 5 mm',table_pct:59,depth_pct:62}});}searches.push(Object.fromEntries(u.searchParams));const shape=u.searchParams.get('shape');const rows=shape==='Round'?[stoneRound]:shape==='Oval'?baseStones.filter(s=>diamonds.some(p=>p.handle==='lg-'+s.stock_ref)).slice(0,3):[];return json({stones:rows,total:rows.length,total_pages:rows.length?2:1});}
  if(u.pathname==='/contact'&&method==='POST'){contactPosts.push(new URLSearchParams(r.request().postData()));return r.fulfill({contentType:'text/html; charset=utf-8',body:'<p>sent</p>'});}
  if(u.pathname==='/cart.js')return json({items:cartItems});
  if(u.pathname==='/cart/add.js'&&method==='POST'){const payload=r.request().postDataJSON();posts.push(payload);const lines=payload.items.map((item,i)=>({...item,key:'line-'+posts.length+'-'+i,variant_id:item.id,handle:i===0?item.properties._lm_setting_handle:i>=2?item.properties._lm_band_handle:item.properties._lm_diamond_handle}));if(mode==='partial'){cartItems.push(lines[0]);return r.fulfill({status:422,contentType:'application/json',body:JSON.stringify({status:422,description:'Sold out'})});}cartItems.push(...lines);if(mode==='lost_response')return r.abort('failed');return json({items:lines});}
@@ -41,6 +41,33 @@ async function newPage(){const p=await b.newPage({viewport:{width:1024,height:95
 const shot=async(p,name)=>{if(process.env.LMNY_FLOW_PREVIEW)await p.screenshot({path:process.env.LMNY_FLOW_PREVIEW+'/'+name+'.png',fullPage:true});};
 const click=(p,a)=>p.locator('[data-action="'+a+'"]').first().click();
 async function choose(p,first='setting',shape='Oval'){await p.goto('https://lmny.test/pages/ring-builder');await click(p,'start-'+first);if(shape!=='Oval'){await p.locator('[data-filter="shape"]').selectOption(shape);if(first==='diamond')await p.locator('[data-search-form]').evaluate(f=>f.requestSubmit());}await click(p,'details-0');await click(p,'select');await click(p,'details-0');await click(p,'select');await p.locator('[data-field="size"]').waitFor();}
+// The made-to-order setting selection updates the same totals shoppers see on the card.
+for (const width of [390, 1024]) {
+  const p = await newPage();
+  await p.setViewportSize({ width, height: 844 });
+  transientFailures = 1;
+  await p.goto('https://lmny.test/pages/ring-builder');
+  await click(p, 'start-diamond');
+  await click(p, 'quick-0');
+  const choice = p.locator('[data-design-checkout]').first();
+  const card = choice.locator('xpath=ancestor::article');
+  const title = await card.locator('h3').textContent();
+  const total = await card.locator('p strong').textContent();
+  await choice.locator('summary').click();
+  const size = choice.locator('select');
+  await p.waitForFunction(() => document.activeElement?.matches('[data-buy-design] select'));
+  assert.match(await p.locator('[data-flow-summary]').textContent(), new RegExp(title));
+  assert.equal(await p.locator('[data-flow-summary] .total').textContent(), total);
+  assert.equal(await p.locator('[data-flow-dock] .total').textContent(), total);
+  assert.equal(await p.locator('[data-flow-dock] [data-action="advance-design"]').textContent(), 'Choose your ring size');
+  await size.selectOption('6.5');
+  assert.equal(await p.locator('[data-flow-dock] [data-action="advance-design"]').textContent(), 'Continue to Shopify checkout');
+  await p.locator('[data-design-checkout]').nth(1).locator('summary').click();
+  assert.equal(await p.locator('[data-design-checkout][open]').count(), 1);
+  await p.close();
+}
+console.log('Passed made-to-order selection and transient inventory recovery at mobile and desktop widths.');
+
 // Required sizing and purchase stay ahead of optional bands on both layouts.
 for (const width of [390, 1024]) {
  const p = await newPage(); await p.setViewportSize({width, height:844});
