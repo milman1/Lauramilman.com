@@ -147,14 +147,20 @@
               <p class="lm-holiday__sub">{{ block.settings.subtext | escape }}</p>
             {%- endif -%}
             {%- if block.settings.button_label != blank or block.settings.second_button_label != blank -%}
+            {%- assign primary_link = block.settings.button_link | default: '/collections/all' -%}
+            {%- assign diamond_edit_slide = false -%}
+            {%- if request.page_type == 'index' and primary_link == '/#home-diamond-edit' -%}
+              {%- assign primary_link = '#home-diamond-edit' -%}
+              {%- assign diamond_edit_slide = true -%}
+            {%- endif -%}
             <div class="lm-holiday__actions{% if block.settings.second_button_link != blank %} lm-holiday__actions--pair{% endif %}">
               {%- if block.settings.button_label != blank -%}
-                <a class="lm-holiday__btn" href="{{ block.settings.button_link | default: '/collections/all' | escape }}"{% if section.settings.photo_editorial and request.design_mode == false %} data-holiday-cta="primary" data-holiday-position="{{ forloop.index }}"{% endif %}>
+                <a class="lm-holiday__btn" href="{{ primary_link | escape }}"{% if section.settings.photo_editorial and request.design_mode == false %} data-holiday-cta="primary" data-holiday-position="{{ forloop.index }}"{% if diamond_edit_slide %} data-home-hero-action="loose_diamonds"{% endif %}{% endif %}>
                   <span>{{ block.settings.button_label | escape }}</span>
                 </a>
               {%- endif -%}
               {%- if block.settings.second_button_label != blank and block.settings.second_button_link != blank -%}
-                <a class="lm-holiday__btn lm-holiday__btn--secondary" href="{{ block.settings.second_button_link | escape }}"{% if section.settings.photo_editorial and request.design_mode == false %} data-holiday-cta="secondary" data-holiday-position="{{ forloop.index }}"{% endif %}>
+                <a class="lm-holiday__btn lm-holiday__btn--secondary" href="{{ block.settings.second_button_link | escape }}"{% if section.settings.photo_editorial and request.design_mode == false %} data-holiday-cta="secondary" data-holiday-position="{{ forloop.index }}"{% if diamond_edit_slide and block.settings.second_button_link == '/pages/ring-builder' %} data-home-hero-action="build_ring"{% endif %}{% endif %}>
                   <span>{{ block.settings.second_button_label | escape }}</span>
                 </a>
               {%- endif -%}
