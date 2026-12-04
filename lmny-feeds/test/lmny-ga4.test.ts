@@ -8,15 +8,64 @@ function setup(granted = true, href = 'https://www.lauramilman.com/pages/ring-bu
   const calls: any[][] = [];
   const pending: Function[] = [];
   const state = { granted, ready: true, complete: true };
-  const win: any = { location: { href }, Shopify: { customerPrivacy: { analyticsProcessingAllowed: () => state.granted } } };
+  const win: any = { location: new URL(href), Shopify: { customerPrivacy: { analyticsProcessingAllowed: () => state.granted } } };
   win.gtag = (...args: any[]) => { calls.push(args); if (args[0] === 'get') { if (state.ready) args[3]('storefront-client'); else pending.push(args[3]); } else if (state.complete) args[2]?.event_callback?.(); };
   const doc = { referrer: '', addEventListener: (name: string, fn: Function) => (listeners[name] ||= []).push(fn) };
   const context = vm.createContext({ window: win, document: doc, URL, Date, setTimeout, clearTimeout, sessionStorage: { getItem: (k: string) => storage.get(k), setItem: (k: string, v: string) => storage.set(k, v), removeItem: (k: string) => storage.delete(k) } });
   vm.runInContext(code, context);
-  return { win, state, calls, pending, context, events: () => calls.filter(c => c[0] === 'event'), consent: (allow: boolean) => { state.granted = allow; listeners.visitorConsentCollected.forEach(fn => fn()); } };
+  return {
+    win, state, calls, pending, context,
+    events: () => calls.filter(c => c[0] === 'event'),
+    consent: (allow: boolean) => { state.granted = allow; listeners.visitorConsentCollected.forEach(fn => fn()); },
+    click: (href: string, dataset = {}, card?: string) => {
+      const link = { href, dataset, closest: () => card ? { dataset: { diamondEditCard: card } } : null };
+      listeners.click.forEach(fn => fn({ target: { closest: () => link }, button: 0 }));
+    }
+  };
 }
 afterEach(() => vi.useRealTimers());
 describe('existing storefront GA4 transport', () => {
+  it('distinguishes both lead hero buttons without counting a navigation twice', () => {
+    const storage = new Map<string, string>();
+    const home = setup(true, 'https://www.lauramilman.com/?utm_source=qa', storage);
+    home.click('#home-diamond-edit', { holidayPosition: '1', holidayCta: 'primary', homeHeroAction: 'loose_diamonds' });
+    expect(home.events().map(event => event[1])).toEqual(['lmny_home_hero_loose_diamonds_click']);
+    home.click('/pages/ring-builder', { holidayPosition: '1', holidayCta: 'secondary', homeHeroAction: 'build_ring' });
+    expect(home.events()).toHaveLength(1);
+    const builder = setup(true, undefined, storage);
+    expect(builder.events().map(event => event[1])).toEqual(['lmny_home_hero_build_ring_click']);
+    expect(builder.events()[0][2]).toMatchObject({ page_location: 'https://www.lauramilman.com/', slide_position: 1 });
+    expect(setup(true, undefined, storage).events()).toHaveLength(0);
+  });
+  it('classifies all five Diamond Edit cards and removes query details from GA4', () => {
+    for (const card of ['fancy_yellow', 'lab_grown', 'natural', 'old_mine', 'ashoka_style']) {
+      const storage = new Map<string, string>();
+      const home = setup(true, 'https://www.lauramilman.com/', storage);
+      const url = 'https://www.lauramilman.com/collections/lab-grown-diamonds?shape=Old+Miner';
+      home.click(url, {}, card);
+      expect(home.events()).toHaveLength(0);
+      const destination = setup(true, url, storage);
+      expect(destination.events().map(event => event[1])).toEqual(['lmny_diamond_edit_' + card + '_click']);
+      expect(destination.events()[0][2].page_location).toBe('https://www.lauramilman.com/');
+    }
+  });
+  it('respects consent at both ends and preserves the holiday hero event', () => {
+    const storage = new Map<string, string>();
+    const url = 'https://www.lauramilman.com/collections/natural-diamonds';
+    const home = setup(false, 'https://www.lauramilman.com/', storage);
+    home.click(url, {}, 'natural');
+    expect(storage.size).toBe(0);
+    home.consent(true);
+    home.click(url, {}, 'natural');
+    home.consent(false);
+    expect(setup(true, url, storage).events()).toHaveLength(0);
+    home.consent(true);
+    home.click(url, {}, 'natural');
+    expect(setup(false, url, storage).events()).toHaveLength(0);
+    expect(setup(true, url, storage).events()).toHaveLength(0);
+    home.click(url, { holidayPosition: '2', holidayCta: 'primary' });
+    expect(setup(true, url, storage).events().map(event => event[1])).toEqual(['lmny_homepage_hero_click']);
+  });
   it('hands a confirmed cart conversion to the next cart page exactly once', async () => {
     const storage = new Map<string, string>();
     const builder = setup(true, undefined, storage);

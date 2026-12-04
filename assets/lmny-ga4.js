@@ -78,58 +78,69 @@
     return send('lmny_' + name, params);
   }
   window.LMNYGa4 = { track };
-  const heroHandoffKey = 'lmny_ga4_homepage_hero_v1';
-  function sendHeroClick(position, button) {
+  const homepageHandoffKey = 'lmny_ga4_homepage_hero_v1';
+  const heroActions = new Set(['loose_diamonds', 'build_ring']);
+  const diamondCards = new Set(['fancy_yellow', 'lab_grown', 'natural', 'old_mine', 'ashoka_style']);
+  function sendHomepageClick({ action, card, position, button }) {
+    const params = { page_location: 'https://www.lauramilman.com/', page_referrer: '' };
+    if (diamondCards.has(card)) return send('lmny_diamond_edit_' + card + '_click', params);
     if (!Number.isInteger(position) || position < 1 || position > 12 || !['primary', 'secondary'].includes(button)) return;
-    return send('lmny_homepage_hero_click', {
-      page_location: 'https://www.lauramilman.com/', page_referrer: '',
-      slide_position: position, cta_position: button
-    });
+    const name = heroActions.has(action) ? 'lmny_home_hero_' + action + '_click' : 'lmny_homepage_hero_click';
+    return send(name, { ...params, slide_position: position, cta_position: button });
   }
-  function heroClick(event) {
-    const link = event.target.closest?.('a[data-holiday-cta]');
+  function homepageClick(event) {
+    const link = event.target.closest?.('a[href]');
     if (!link || event.defaultPrevented || !allowed()) return;
-    const position = Number(link.dataset.holidayPosition);
+    const card = link.closest('[data-diamond-edit-card]')?.dataset.diamondEditCard;
     const button = link.dataset.holidayCta;
+    if (!diamondCards.has(card) && !button) return;
+    const click = {
+      card, button, position: Number(link.dataset.holidayPosition), action: link.dataset.homeHeroAction
+    };
     const current = window.location;
     const destination = new URL(link.href, current.href);
     // GA may batch a click after the page unloads. Send from the next page
     // on same-tab navigation, without delaying the link or passing URL data to GA.
     if (event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey &&
         (!link.target || link.target === '_self') && destination.origin === current.origin &&
-        destination.pathname !== current.pathname) {
+        (destination.pathname !== current.pathname || destination.search !== current.search)) {
       try {
-        sessionStorage.setItem(heroHandoffKey, JSON.stringify({
-          position, button, path: destination.pathname, expires: Date.now() + 30000
+        sessionStorage.setItem(homepageHandoffKey, JSON.stringify({
+          ...click, path: destination.pathname, expires: Date.now() + 30000
         }));
         return;
       } catch (_) {}
     }
-    sendHeroClick(position, button);
+    sendHomepageClick(click);
   }
-  document.addEventListener('click', heroClick);
-  document.addEventListener('auxclick', event => { if (event.button === 1) heroClick(event); });
+  document.addEventListener('click', homepageClick);
+  document.addEventListener('auxclick', event => { if (event.button === 1) homepageClick(event); });
   document.addEventListener('DOMContentLoaded', () => {
-    if (window.Shopify?.customerPrivacy || !document.querySelector('a[data-holiday-cta]')) return;
+    if (window.Shopify?.customerPrivacy || !document.querySelector('a[data-holiday-cta], [data-diamond-edit-card]')) return;
     try { window.Shopify?.loadFeatures?.([{ name: 'consent-tracking-api', version: '0.2' }], () => {}); } catch (_) {}
   }, { once: true });
 
-  function flushHeroHandoff() {
+  function flushHomepageHandoff() {
     let pending;
     try {
-      pending = JSON.parse(sessionStorage.getItem(heroHandoffKey) || 'null');
-      sessionStorage.removeItem(heroHandoffKey);
+      pending = JSON.parse(sessionStorage.getItem(homepageHandoffKey) || 'null');
+      sessionStorage.removeItem(homepageHandoffKey);
     } catch (_) { return; }
     if (!pending || pending.path !== window.location.pathname ||
         !Number.isFinite(pending.expires) || pending.expires < Date.now() || pending.expires > Date.now() + 30000) return;
-    sendHeroClick(pending.position, pending.button);
+    sendHomepageClick(pending);
   }
-  let hasHeroHandoff = false;
-  try { hasHeroHandoff = !!sessionStorage.getItem(heroHandoffKey); } catch (_) {}
-  if (hasHeroHandoff) {
-    if (window.Shopify?.customerPrivacy) flushHeroHandoff();
+  document.addEventListener('visitorConsentCollected', () => {
+    if (!allowed()) {
+      try { sessionStorage.removeItem(homepageHandoffKey); } catch (_) {}
+    }
+  });
+  let hasHomepageHandoff = false;
+  try { hasHomepageHandoff = !!sessionStorage.getItem(homepageHandoffKey); } catch (_) {}
+  if (hasHomepageHandoff) {
+    if (window.Shopify?.customerPrivacy) flushHomepageHandoff();
     else if (window.Shopify?.loadFeatures) {
-      try { window.Shopify.loadFeatures([{ name: 'consent-tracking-api', version: '0.2' }], flushHeroHandoff); } catch (_) {}
+      try { window.Shopify.loadFeatures([{ name: 'consent-tracking-api', version: '0.2' }], flushHomepageHandoff); } catch (_) {}
     }
   }
   if (/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?cart\/?$/.test(new URL(window.location.href).pathname)) {
