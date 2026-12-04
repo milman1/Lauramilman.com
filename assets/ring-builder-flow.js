@@ -161,10 +161,15 @@
       if (both()) url.hash = 'ring=' + encodeURIComponent(ringLink().href);
       return url.href;
     }
+    function meetingLink(href, key, cls) {
+      const url = safeURL(href);
+      if (!url) return '';
+      return `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener">${esc(t(key))}<span class="sr-only"> (opens in a new tab)</span></a>`;
+    }
     function meetingOffer() {
-      const href = safeURL(cfg.meeting);
-      if (!href) return '';
-      return `<p class="quiet meeting-note">${esc(t('meeting_note'))}</p><a class="primary" href="${esc(href)}" target="_blank" rel="noopener">${esc(t('book_meeting'))}<span class="sr-only"> (opens in a new tab)</span></a>`;
+      const links = meetingLink(cfg.meeting, 'book_in_person', 'primary') + meetingLink(cfg.virtualMeeting, 'book_virtual', 'secondary');
+      if (!links) return '';
+      return `<p class="quiet meeting-note">${esc(t('meeting_note'))}</p><div class="meeting-actions">${links}</div>`;
     }
     function notice(message, error = false) {
       status.textContent = message;
