@@ -132,7 +132,7 @@ export async function dualWriteStones(
 
 /**
  * Soft-delete stones whose stock_ref is no longer publishable.
- * Only safe to call when both natural and lab feeds fetched successfully.
+ * The caller must protect stock from any feed that was not read completely.
  */
 export async function markMissingStonesUnavailable(
   liveStockRefs: Set<string>,
@@ -141,7 +141,7 @@ export async function markMissingStonesUnavailable(
     key: string;
     fetchImpl?: typeof fetch;
     /** Stock refs to leave available when their feed was not read this run. */
-    keepStockRef?: (stockRef: string) => boolean;
+    keepStockRef?: (stockRef: string, kind: StoneRow['kind']) => boolean;
   } = supabaseConfigured()!,
 ): Promise<number> {
   const fetchFn = opts.fetchImpl ?? fetch;
@@ -152,7 +152,7 @@ export async function markMissingStonesUnavailable(
   const gone: string[] = [];
   for (let offset = 0; ; offset += pageSize) {
     const res = await fetchFn(
-      `${opts.url}/rest/v1/stones?select=stock_ref&available=eq.true&order=stock_ref.asc`,
+      `${opts.url}/rest/v1/stones?select=stock_ref,kind&available=eq.true&order=stock_ref.asc`,
       {
         headers: {
           apikey: opts.key,
@@ -164,9 +164,9 @@ export async function markMissingStonesUnavailable(
     if (!res.ok) {
       throw new Error(`stones list HTTP ${res.status}: ${(await res.text()).slice(0, 400)}`);
     }
-    const existing = (await res.json()) as Array<{ stock_ref: string }>;
+    const existing = (await res.json()) as Pick<StoneRow, 'stock_ref' | 'kind'>[];
     for (const row of existing) {
-      if (opts.keepStockRef?.(row.stock_ref)) continue;
+      if (opts.keepStockRef?.(row.stock_ref, row.kind)) continue;
       if (!liveStockRefs.has(row.stock_ref)) gone.push(row.stock_ref);
     }
     if (existing.length < pageSize) break;

@@ -11,7 +11,7 @@
  */
 
 import { supplierBackfillWrites } from './supplierBackfill.js';
-import { assertSafeDiamondRemovals } from './feedSafety.js';
+import { protectIncompleteDiamondFeeds } from './feedSafety.js';
 import { reconcileArchiveRedirects } from './archiveRedirects.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -596,7 +596,15 @@ async function main() {
   if (unavailableArchived > 0) {
     notes.push(`${unavailableArchived} listing(s) archived as merchant-unavailable (Hermès Kelly PM + Mother of Pearl)`);
   }
-  assertSafeDiamondRemovals(decisions, catalog);
+  const protectedKinds = protectIncompleteDiamondFeeds(decisions, catalog);
+  const isProtected = (kind: Kind | null) =>
+    (kind === 'natural' || kind === 'lab') && protectedKinds.has(kind);
+  for (const [kind, message] of protectedKinds) {
+    fetchedKinds.delete(kind);
+    notes.push(message);
+    console.error(message);
+  }
+  const healthyPublishable = publishable.filter(({ item }) => !isProtected(item.kind));
   const summary = summarizeDecisions(decisions);
   const heldInFeed = decisions.filter((d) => d.action === 'archive' && d.reason === 'held_in_feed').length;
   console.log(
@@ -699,6 +707,7 @@ async function main() {
       // run 22 out. Budget the attempts; the backlog drains across runs.
       let rescueBudget = 15;
       for (const p of broken) {
+        if (isProtected(kindForHandle(p.handle))) continue;
         const item = byHandle.get(p.handle)?.item;
         const source = item?.imageUrls[0];
         if (!source) noSource += 1;
@@ -1112,20 +1121,22 @@ async function main() {
     try {
       const syncedAt = new Date().toISOString();
       const hashByRef = new Map(
-        publishable.map((p) => [p.item.stockRef, contentHashFor(p.item, p.priced)]),
+        healthyPublishable.map((p) => [p.item.stockRef, contentHashFor(p.item, p.priced)]),
       );
-      const { upserted } = await dualWriteStones(publishable, hashByRef, syncedAt, { ...sb, shopifyStatusByHandle: searchStatusByHandle });
+      const { upserted } = await dualWriteStones(healthyPublishable, hashByRef, syncedAt, { ...sb, shopifyStatusByHandle: searchStatusByHandle });
       notes.push(`supabase stones upserted: ${upserted}`);
       console.log(`Supabase: upserted ${upserted} stones`);
-      if (fetchedKinds.has('natural') && fetchedKinds.has('lab')) {
+      if (!flags.limit && (fetchedKinds.has('natural') || fetchedKinds.has('lab'))) {
         const live = new Set(
-          publishable.filter((p) => p.item.kind !== 'watch').map((p) => p.item.stockRef),
+          healthyPublishable.filter((p) => p.item.kind !== 'watch').map((p) => p.item.stockRef),
         );
         const gone = await markMissingStonesUnavailable(live, {
           ...sb,
-          // A missed SRD fetch must not mark those stones unavailable. The
-          // same protection the archive pass gives nd-sx- handles.
-          ...(!srdOk ? { keepStockRef: isSrdStockRef } : {}),
+          // Keep search availability aligned with Shopify's feed protection.
+          keepStockRef: (ref, kind) =>
+            !fetchedKinds.has(kind) ||
+            (!srdOk && isSrdStockRef(ref)) ||
+            (!lgdOk && isLgdHandle(handleForRef('lab', ref))),
         });
         if (gone > 0) {
           notes.push(`supabase stones marked unavailable: ${gone}`);
@@ -1229,7 +1240,7 @@ async function main() {
 
   // Finish inventory safety work and publish the report before failing on
   // navigation errors. Never silently mark a missing redirect as successful.
-  if (redirectErrors.length > 0) process.exitCode = 1;
+  if (redirectErrors.length > 0 || protectedKinds.size > 0) process.exitCode = 1;
 
   // A "successful" live run that fetched nothing looks like a deploy from the
   // Actions UI but leaves the storefront unchanged — that is exactly what

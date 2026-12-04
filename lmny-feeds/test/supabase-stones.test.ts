@@ -109,6 +109,24 @@ describe('dualWriteStones', () => {
 });
 
 describe('markMissingStonesUnavailable', () => {
+  it('keeps an incomplete natural feed searchable while removing missing lab stock', async () => {
+    const fetchImpl = vi.fn(async (_url: Parameters<typeof fetch>[0], init?: RequestInit) => {
+      if (init?.method === 'PATCH') return new Response('');
+      return Response.json([
+        { stock_ref: 'missing-natural', kind: 'natural' },
+        { stock_ref: 'missing-lab', kind: 'lab' },
+        { stock_ref: 'live-lab', kind: 'lab' },
+      ]);
+    });
+    expect(await markMissingStonesUnavailable(new Set(['live-lab']), {
+      url: 'https://example.supabase.co',
+      key: 'service',
+      fetchImpl,
+      keepStockRef: (_ref, kind) => kind === 'natural',
+    })).toBe(1);
+    expect(fetchImpl.mock.calls[1]?.[0]).toContain('stock_ref=in.(missing-lab)');
+  });
+
   it('pages past the first 1000 available rows before deciding who is gone', async () => {
     const pages: string[][] = [
       Array.from({ length: 1000 }, (_, i) => `live-${i}`),
