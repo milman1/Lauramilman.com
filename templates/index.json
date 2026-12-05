@@ -248,7 +248,7 @@
             "heading": "Find Your Diamond. Build Your Engagement Ring.",
             "subtext": "Exceptional diamonds, timeless settings and the guidance of your personal jeweler.",
             "button_label": "Explore Loose Diamonds",
-            "button_link": "/#home-diamond-edit",
+            "button_link": "/collections/lab-grown-diamonds",
             "second_button_label": "Build Your Ring",
             "second_button_link": "/pages/ring-builder"
           }
@@ -1194,8 +1194,8 @@
     "shop-links",
     "hero",
     "trust-strip",
-    "diamond-edit",
     "ring-builder",
+    "diamond-edit",
     "meet-laura",
     "finished-engagement-rings",
     "gold",
