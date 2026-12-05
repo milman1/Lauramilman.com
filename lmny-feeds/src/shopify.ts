@@ -4,6 +4,7 @@ import path from 'node:path';
 import { publicationMatchesChannel } from '../config/channels.js';
 import { APP_NAMESPACE, COLORED_NATURAL_COLLECTION, COLORED_NATURAL_HANDLE, COLORED_NATURAL_TAG, COLORED_NATURAL_TEMPLATE, CUSTOM_NAMESPACE, SUPPLIER_KEY, FEED_TAG, MEDIA_MISSING_TAG, METAFIELD_NAMESPACE, OTHER_WATCH_BRAND_TAG, OTHER_WATCH_BRANDS_COLLECTION, PRODUCT_TYPES } from './product.js';
 import type { BrokenMedia, CatalogEntry } from './types.js';
+import type { DiamondRedirectSpecs } from './archiveRedirects.js';
 import {
   isUploadifyNamespace,
   UPLOADIFY_ACTIVE_KEY,
@@ -1033,6 +1034,37 @@ export class ShopifyClient {
       { redirect: { path: `/products/${handle}`, target } },
     );
     return data.urlRedirectCreate.userErrors.filter((e) => e.code !== 'TAKEN').map((e) => e.message);
+  }
+
+  /** Read saved specs only for diamond products needing a new redirect. */
+  async archivedDiamondRedirectSpecs(ids: string[]): Promise<Map<string, DiamondRedirectSpecs>> {
+    const specs = new Map<string, DiamondRedirectSpecs>();
+    for (let start = 0; start < ids.length; start += 100) {
+      const data = await this.gql<{ nodes: Array<{
+        id?: string;
+        status?: string;
+        shape?: { value: string } | null;
+        carat?: { value: string } | null;
+      } | null> }>(
+        `query($ids: [ID!]!) {
+          nodes(ids: $ids) {
+            ... on Product {
+              id
+              status
+              shape: metafield(namespace: "${CUSTOM_NAMESPACE}", key: "diamond_shape") { value }
+              carat: metafield(namespace: "${CUSTOM_NAMESPACE}", key: "carat_weight") { value }
+            }
+          }
+        }`,
+        { ids: ids.slice(start, start + 100) },
+      );
+      for (const node of data.nodes) {
+        if (node?.id && node.status === 'ARCHIVED') {
+          specs.set(node.id, { shape: node.shape?.value ?? null, carat: node.carat?.value ?? null });
+        }
+      }
+    }
+    return specs;
   }
 
   async archiveProduct(id: string): Promise<string[]> {

@@ -1038,7 +1038,7 @@ async function main() {
     // Present/held products and failed feed segments never enter this pass.
     const redirects = await reconcileArchiveRedirects(
       shopify,
-      catalog.map(p => ({ handle: p.handle, status: archivedThisRun.has(p.handle) ? 'ARCHIVED' : p.status })),
+      catalog.map(p => ({ id: p.id, handle: p.handle, status: archivedThisRun.has(p.handle) ? 'ARCHIVED' : p.status })),
       fetchedKinds,
       presentHandles,
       isUnavailableProductHandle,
