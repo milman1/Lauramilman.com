@@ -67,6 +67,9 @@ describe('parseFeedCatalogRows', () => {
         status: 'ACTIVE',
         tags: ['lmny-feed'],
         metafield: { value: 'h' },
+        certNumber: { value: '123456789' },
+        gradingLab: { value: 'GIA' },
+        onlineStoreUrl: 'https://www.example.com/products/nd-1',
         uploadifyActive: {
           id: 'gid://shopify/Metafield/1',
           namespace: 'uploadify_product',
@@ -90,6 +93,9 @@ describe('parseFeedCatalogRows', () => {
     ]);
     expect(catalog[0]?.uploadifyActive).toBe(true);
     expect(catalog[0]?.uploadifyVendorSku).toBe('ND1');
+    expect(catalog[0]).toMatchObject({
+      certNumber: '123456789', gradingLab: 'GIA', onlineStoreUrl: 'https://www.example.com/products/nd-1',
+    });
     expect(catalog[0]?.uploadifyMetafields).toEqual([
       {
         id: 'gid://shopify/Metafield/1',

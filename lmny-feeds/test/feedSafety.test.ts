@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { protectIncompleteDiamondFeeds } from '../src/feedSafety.js';
-import type { Decision } from '../src/types.js';
+import { confirmedNaturalListings, protectIncompleteDiamondFeeds } from '../src/feedSafety.js';
+import type { CatalogEntry, Decision, Publishable, StoneItem } from '../src/types.js';
 
 function removals(catalog: { handle: string }[], action: 'archive' | 'delete' = 'archive'): Decision[] {
   return catalog.map(({ handle }) => ({ handle, action, reason: 'left_feed' }));
@@ -48,4 +48,49 @@ it('does not let retained archives dilute the live-catalog threshold', () => {
   const archived = Array.from({ length: 10000 }, (_, i) => ({ handle: `lg-old-${i}`, status: 'ARCHIVED' as const }));
   const decisions = removals(active.slice(0, 21));
   expect(protectIncompleteDiamondFeeds(decisions, [...active, ...archived]).has('lab')).toBe(true);
+});
+
+it('refreshes only active natural listings with a matching grading report and existing media', () => {
+  const catalog = Array.from({ length: 30 }, (_, i) => ({ handle: `nd-${i}` }));
+  const product = {
+    id: '1', status: 'ACTIVE', contentHash: null, tags: [], imageCount: 1,
+    mediaCount: 1, videoCount: 0, certNumber: '123456789', gradingLab: 'GIA',
+    onlineStoreUrl: 'https://example.test/products/diamond',
+  };
+  const active: CatalogEntry[] = [
+    { ...product, handle: 'nd-sx-present' },
+    { ...product, handle: 'nd-reassigned', certNumber: '987654321' },
+    { ...product, handle: 'nd-more-media' },
+    { ...product, handle: 'nd-no-media' },
+    { ...product, handle: 'nd-archived', status: 'ARCHIVED' },
+    { ...product, handle: 'nd-other-lab', gradingLab: 'IGI' },
+    { ...product, handle: 'nd-unpublished', onlineStoreUrl: null },
+  ];
+  const stone: StoneItem = {
+    kind: 'natural', stockRef: 'SX-PRESENT', lab: 'GIA', certNumber: '123456789',
+    shape: 'Oval', carat: 2, color: 'D', clarity: 'VS1', costUsd: 1000,
+    imageUrls: ['https://example.test/stone.jpg'], videoUrls: [],
+  };
+  const rows = [
+    stone,
+    { ...stone, stockRef: 'REASSIGNED' },
+    { ...stone, stockRef: 'MORE-MEDIA', imageUrls: [...stone.imageUrls, 'https://example.test/other.jpg'] },
+    { ...stone, stockRef: 'NO-MEDIA', imageUrls: [] },
+    { ...stone, stockRef: 'ARCHIVED' },
+    { ...stone, stockRef: 'OTHER-LAB' },
+    { ...stone, stockRef: 'UNPUBLISHED' },
+    { ...stone, stockRef: 'NEW' },
+  ];
+  const publishable: Publishable[] = rows.map(item => ({ item, priced: { retailUsd: 1500, marginPct: 1 / 3 } }));
+  const confirmed = confirmedNaturalListings(publishable, active);
+  expect([...confirmed]).toEqual(['nd-sx-present']);
+  const decisions: Decision[] = [
+    ...removals(catalog),
+    ...active.map(({ handle }) => ({ handle, action: 'update' as const, reason: 'hash_changed' })),
+    { handle: 'nd-new', action: 'create', reason: 'new' },
+  ];
+  expect(protectIncompleteDiamondFeeds(decisions, [...catalog, ...active], confirmed).has('natural')).toBe(true);
+  expect(decisions.filter(({ action }) => action !== 'skip')).toEqual([
+    { handle: 'nd-sx-present', action: 'update', reason: 'hash_changed' },
+  ]);
 });
