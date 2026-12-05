@@ -54,6 +54,42 @@ describe('homepage: where to begin is picture-led', () => {
     expect(gallery).toContain('https://calendly.com/hello-lauramilman/virtual-meeting');
     expect(gallery).not.toMatch(/Diamond District|showroom/i);
   });
+
+  it('places Make it yours above the Diamond Edit and sends Explore Loose Diamonds to the lab-grown collection', () => {
+    const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//, '')) as {
+      sections: { 'holiday-editorial': { blocks: { engagement: { settings: Record<string, string> } } } };
+      order: string[];
+    };
+    expect(home.order).toEqual([
+      'holiday',
+      'holiday-editorial',
+      'shop-links',
+      'hero',
+      'trust-strip',
+      'ring-builder',
+      'diamond-edit',
+      'meet-laura',
+      'finished-engagement-rings',
+      'gold',
+      'reviews',
+      'estate-edit',
+      'chains-carousel',
+      'lab-grown',
+      'pre-owned',
+      'private-clients',
+    ]);
+    expect(home.order.indexOf('ring-builder')).toBeLessThan(home.order.indexOf('diamond-edit'));
+    const slide = home.sections['holiday-editorial'].blocks.engagement.settings;
+    expect(slide.button_label).toBe('Explore Loose Diamonds');
+    expect(slide.button_link).toBe('/collections/lab-grown-diamonds');
+    expect(slide.second_button_label).toBe('Build Your Ring');
+    expect(slide.second_button_link).toBe('/pages/ring-builder');
+    expect(themeFile('templates/index.json')).not.toContain('/#home-diamond-edit');
+    const carousel = themeFile('sections/holiday-carousel.liquid');
+    expect(carousel).toContain("primary_link == '/collections/lab-grown-diamonds'");
+    expect(carousel).toContain('data-home-hero-action="loose_diamonds"');
+    expect(carousel).toContain('data-home-hero-action="build_ring"');
+  });
 });
 
 describe('lab-grown diamond pages: pictures first, text on request', () => {

@@ -152,6 +152,8 @@
             {%- if request.page_type == 'index' and primary_link == '/#home-diamond-edit' -%}
               {%- assign primary_link = '#home-diamond-edit' -%}
               {%- assign diamond_edit_slide = true -%}
+            {%- elsif request.page_type == 'index' and primary_link == '/collections/lab-grown-diamonds' and block.settings.second_button_link == '/pages/ring-builder' -%}
+              {%- assign diamond_edit_slide = true -%}
             {%- endif -%}
             <div class="lm-holiday__actions{% if block.settings.second_button_link != blank %} lm-holiday__actions--pair{% endif %}">
               {%- if block.settings.button_label != blank -%}
