@@ -11,7 +11,7 @@
  */
 
 import { supplierBackfillWrites } from './supplierBackfill.js';
-import { protectIncompleteDiamondFeeds } from './feedSafety.js';
+import { confirmedNaturalListings, protectIncompleteDiamondFeeds } from './feedSafety.js';
 import { reconcileArchiveRedirects } from './archiveRedirects.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -596,7 +596,8 @@ async function main() {
   if (unavailableArchived > 0) {
     notes.push(`${unavailableArchived} listing(s) archived as merchant-unavailable (Hermès Kelly PM + Mother of Pearl)`);
   }
-  const protectedKinds = protectIncompleteDiamondFeeds(decisions, catalog);
+  const confirmedNaturals = confirmedNaturalListings(publishable, catalog);
+  const protectedKinds = protectIncompleteDiamondFeeds(decisions, catalog, confirmedNaturals);
   const isProtected = (kind: Kind | null) =>
     (kind === 'natural' || kind === 'lab') && protectedKinds.has(kind);
   for (const [kind, message] of protectedKinds) {
@@ -604,7 +605,14 @@ async function main() {
     notes.push(message);
     console.error(message);
   }
-  const healthyPublishable = publishable.filter(({ item }) => !isProtected(item.kind));
+  if (protectedKinds.has('natural')) {
+    const updates = decisions.filter(decision => decision.action === 'update' && confirmedNaturals.has(decision.handle)).length;
+    const message = `Natural snapshot recovery: ${confirmedNaturals.size} active listings matched by grading report; ${updates} confirmed updates planned.`;
+    notes.push(message);
+    console.log(message);
+  }
+  const healthyPublishable = publishable.filter(({ item }) => !isProtected(item.kind) ||
+    (item.kind === 'natural' && confirmedNaturals.has(handleFor(item))));
   const summary = summarizeDecisions(decisions);
   const heldInFeed = decisions.filter((d) => d.action === 'archive' && d.reason === 'held_in_feed').length;
   console.log(
@@ -967,8 +975,14 @@ async function main() {
       // Merchant Center and Meta). Ids resolved before the write phase.
       // Only ACTIVE products publish: a DRAFT is either quarantined media or
       // a piece the sync held back, and publishing one lists it.
-      const publishable = createdRefs.filter((ref) => ref.status === 'ACTIVE');
-      skippedDraft = createdRefs.length - publishable.length;
+      const active = createdRefs.filter((ref) => ref.status === 'ACTIVE');
+      const publishable = active.filter((ref) => {
+        if (!ref.handle || !isProtected(kindForHandle(ref.handle))) return true;
+        // The protected refresh only updates already-published storefront rows.
+        searchStatusByHandle.set(ref.handle, 'ACTIVE');
+        return false;
+      });
+      skippedDraft = createdRefs.length - active.length;
       // Cache by channel-list identity: `channelsFor` returns the same two
       // constants every time, so this resolves each list once. A cache miss
       // only recomputes; nothing depends on the identity being stable.
@@ -1120,10 +1134,12 @@ async function main() {
   if (!flags.dryRun && sb) {
     try {
       const syncedAt = new Date().toISOString();
+      const searchPublishable = healthyPublishable.filter(({ item }) =>
+        !isProtected(item.kind) || searchStatusByHandle.get(handleFor(item)) === 'ACTIVE');
       const hashByRef = new Map(
-        healthyPublishable.map((p) => [p.item.stockRef, contentHashFor(p.item, p.priced)]),
+        searchPublishable.map((p) => [p.item.stockRef, contentHashFor(p.item, p.priced)]),
       );
-      const { upserted } = await dualWriteStones(healthyPublishable, hashByRef, syncedAt, { ...sb, shopifyStatusByHandle: searchStatusByHandle });
+      const { upserted } = await dualWriteStones(searchPublishable, hashByRef, syncedAt, { ...sb, shopifyStatusByHandle: searchStatusByHandle });
       notes.push(`supabase stones upserted: ${upserted}`);
       console.log(`Supabase: upserted ${upserted} stones`);
       if (!flags.limit && (fetchedKinds.has('natural') || fetchedKinds.has('lab'))) {

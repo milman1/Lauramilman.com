@@ -17,7 +17,7 @@ import type { Hold, Publishable, StoneItem } from './types.js';
 export const SWITCH_MARGIN = 0.02;
 export const DUPLICATE_HOLD = 'listed_from_other_supplier';
 
-export function certKey(item: StoneItem): string | null {
+export function certKey(item: Pick<StoneItem, 'certNumber' | 'lab'>): string | null {
   const raw = (item.certNumber ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^LG/, '');
   return /^\d{6,}$/.test(raw) ? `${item.lab}:${raw}` : null;
 }

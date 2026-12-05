@@ -107,6 +107,9 @@ export interface CatalogEntry {
   handle: string;
   status: string;
   contentHash: string | null;
+  certNumber?: string | null;
+  gradingLab?: string | null;
+  onlineStoreUrl?: string | null;
   tags: string[];
   /** READY media of any type. Zero means the product shows no picture at all. */
   mediaCount: number;

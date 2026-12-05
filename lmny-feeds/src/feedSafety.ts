@@ -1,8 +1,33 @@
 import { kindForHandle } from './diff.js';
-import type { CatalogEntry, Decision } from './types.js';
+import { certKey } from './certDedup.js';
+import { handleFor } from './product.js';
+import type { CatalogEntry, Decision, Publishable } from './types.js';
 
 const DIAMOND_KINDS = ['natural', 'lab'] as const;
 type DiamondKind = (typeof DIAMOND_KINDS)[number];
+
+/** A short snapshot can confirm a row that it actually contains. Require the
+ * existing active listing's handle, grading lab and report to match before
+ * refreshing it. Do not infer removals or publish new listings from this data.
+ */
+export function confirmedNaturalListings(publishable: Publishable[], catalog: CatalogEntry[]): Set<string> {
+  const active = new Map(catalog.filter(product => product.status === 'ACTIVE' && product.onlineStoreUrl &&
+    product.imageCount > 0 && product.gradingLab && product.certNumber)
+    .map(product => [product.handle, product]));
+  const confirmed = new Set<string>();
+  for (const { item } of publishable) {
+    if (item.kind !== 'natural') continue;
+    const handle = handleFor(item);
+    const product = active.get(handle);
+    if (!product || product.gradingLab?.toUpperCase() !== item.lab ||
+        !item.imageUrls.length || item.imageUrls.length > product.imageCount) continue;
+    const certificate = certKey(item);
+    if (certificate && certificate === certKey({ lab: item.lab, certNumber: product.certNumber ?? undefined })) {
+      confirmed.add(handle);
+    }
+  }
+  return confirmed;
+}
 
 /** Protect the whole diamond kind when the response suggests a mass removal.
  * Certificate deduplication can change which supplier's listing is kept.
@@ -10,6 +35,7 @@ type DiamondKind = (typeof DIAMOND_KINDS)[number];
 export function protectIncompleteDiamondFeeds(
   decisions: Decision[],
   catalog: (Pick<CatalogEntry, 'handle'> & Partial<Pick<CatalogEntry, 'status'>>)[],
+  confirmedNaturals: ReadonlySet<string> = new Set(),
 ): Map<DiamondKind, string> {
   const protectedKinds = new Map<DiamondKind, string>();
   for (const kind of DIAMOND_KINDS) {
@@ -24,6 +50,7 @@ export function protectIncompleteDiamondFeeds(
   for (const decision of decisions) {
     const kind = kindForHandle(decision.handle);
     if ((kind === 'natural' || kind === 'lab') && protectedKinds.has(kind)) {
+      if (kind === 'natural' && decision.action === 'update' && confirmedNaturals.has(decision.handle)) continue;
       decision.action = 'skip';
       decision.reason = 'incomplete_feed';
     }

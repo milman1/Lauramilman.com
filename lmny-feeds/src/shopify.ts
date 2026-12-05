@@ -167,6 +167,9 @@ export function parseFeedCatalogRows(lines: unknown[]): CatalogEntry[] {
         imageCount: 0,
         videoCount: 0,
         contentHash: (r.metafield as { value: string } | null)?.value ?? null,
+        certNumber: (r.certNumber as { value: string } | null)?.value ?? null,
+        gradingLab: (r.gradingLab as { value: string } | null)?.value ?? null,
+        onlineStoreUrl: typeof r.onlineStoreUrl === 'string' ? r.onlineStoreUrl : null,
         uploadifyMetafields,
         uploadifyActive,
         uploadifyVendorSku: vendorSku || null,
@@ -676,6 +679,9 @@ export class ShopifyClient {
             status
             tags
             metafield(namespace: "${METAFIELD_NAMESPACE}", key: "content_hash") { value }
+            certNumber: metafield(namespace: "${METAFIELD_NAMESPACE}", key: "cert_number") { value }
+            gradingLab: metafield(namespace: "${METAFIELD_NAMESPACE}", key: "lab") { value }
+            onlineStoreUrl
             supplier: metafield(namespace: "${APP_NAMESPACE}", key: "${SUPPLIER_KEY}") { value }
             uploadifyActive: metafield(namespace: "uploadify_product", key: "${UPLOADIFY_ACTIVE_KEY}") { id namespace key value }
             uploadifyVendorSku: metafield(namespace: "uploadify_product", key: "${UPLOADIFY_VENDOR_SKU_KEY}") { value }
