@@ -145,6 +145,7 @@
       <!-- ── Detail ── -->
       <div class="dpdp__detail">
         <h1 class="dpdp__title">{{ product.title }}</h1>
+        {%- if section.settings.show_store_reviews -%}{% render 'store-reviews', mode: 'line' %}{%- endif -%}
         <p class="dpdp__stock">Stock #{{ m.stock_ref | default: v.sku }}</p>
 
         <div class="dpdp__pricing">
@@ -256,6 +257,8 @@
         </ul>
 
         {%- assign g_url = section.settings.google_reviews_url -%}
+        {%- comment -%} The synced store reviews line under the title replaces this manual line. {%- endcomment -%}
+        {%- if section.settings.show_store_reviews and shop.metafields.lmny.store_reviews.value.rating -%}{%- assign g_url = blank -%}{%- endif -%}
         {%- if g_url != blank -%}
           <a class="dpdp__reviews" href="{{ g_url }}" target="_blank" rel="noopener">
             {%- if section.settings.google_rating != blank and section.settings.google_review_count > 0 -%}
@@ -323,6 +326,8 @@
     </div>
   {%- endif -%}
 </section>
+
+{%- if section.settings.show_store_reviews -%}{% render 'store-reviews', mode: 'section' %}{%- endif -%}
 
 {% render 'structured-data-product',
   product: product,
@@ -856,6 +861,13 @@
   "tag": "section",
   "class": "section-diamond-product",
   "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_store_reviews",
+      "label": "Show store reviews",
+      "info": "The newest Google reviews of the store, synced daily. Labelled as store reviews, never as reviews of the product.",
+      "default": true
+    },
     {
       "type": "header",
       "content": "Google reviews"

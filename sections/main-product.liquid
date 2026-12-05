@@ -494,6 +494,7 @@
 
       <!-- 3. Title -->
       <h1 class="product-title">{{ display_title }}</h1>
+      {%- if section.settings.show_store_reviews -%}{% render 'store-reviews', mode: 'line' %}{%- endif -%}
 
       {%- form 'product', product, id: product_form_id, data-product-form: '' -%}
 
@@ -788,6 +789,8 @@
     </div><!-- /product-info -->
   </div><!-- /product-layout -->
 </div><!-- /product-page -->
+
+{%- if section.settings.show_store_reviews -%}{% render 'store-reviews', mode: 'section' %}{%- endif -%}
 
 <!-- Sticky mobile add-to-cart -->
 <div class="pdp-sticky" id="PdpSticky" aria-hidden="true">
@@ -1498,6 +1501,13 @@
   "tag": "section",
   "class": "section-main-product",
   "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_store_reviews",
+      "label": "Show store reviews",
+      "info": "The newest Google reviews of the store, synced daily. Labelled as store reviews, never as reviews of the product.",
+      "default": true
+    },
     {
       "type": "checkbox",
       "id": "show_vendor",
