@@ -47,6 +47,6 @@ it('reads archived diamond specs in bounded batches and skips active products', 
   const specs = await client.archivedDiamondRedirectSpecs(ids);
   expect(requests.map(request => request.variables.ids.length)).toEqual([100, 1]);
   expect(specs.size).toBe(100);
-  expect(specs.get(ids[100])).toEqual({ shape: 'Oval', carat: '2.35' });
-  expect(specs.has(ids[99])).toBe(false);
+  expect(specs.get('gid://shopify/Product/100')).toEqual({ shape: 'Oval', carat: '2.35' });
+  expect(specs.has('gid://shopify/Product/99')).toBe(false);
 });
