@@ -1,0 +1,92 @@
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const source = readFileSync(new URL('../../assets/diamond-storefront.js', import.meta.url), 'utf8');
+const path = '/collections/lab-grown-diamonds';
+const api = 'https://inventory.example/diamonds';
+const stone = { stock_ref: 'SAMPLE', kind: 'lab', carat: 2, shape: 'Oval', color: 'E', clarity: 'VS1' };
+const success = () => Response.json({ total: 1, total_pages: 1, stones: [stone] });
+const unavailable = () => new Response('Service unavailable', { status: 503 });
+
+function openCollection(fetch: ReturnType<typeof vi.fn>) {
+  let changeSort: () => void;
+  const results = {
+    innerHTML: '',
+    classList: { add() {}, remove() {} },
+    addEventListener() {},
+    insertAdjacentHTML(_: string, html: string) { this.innerHTML = html + this.innerHTML; },
+  };
+  const count = { textContent: '' };
+  const sort = {
+    value: 'price_asc',
+    addEventListener(_: string, callback: () => void) { changeSort = callback; },
+  };
+  const elements = new Map<string, unknown>([
+    ['lm-diamond-api', { dataset: { apiBase: api } }],
+    ['DiamondFilterForm', { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] }],
+    ['lm-diamond-results', results],
+    ['lm-diamond-count', count],
+    ['lm-diamond-sort', sort],
+  ]);
+  runInNewContext(source, {
+    AbortController, URLSearchParams, TypeError, Date, setTimeout, clearTimeout, fetch,
+    document: { getElementById: (id: string) => elements.get(id) },
+    window: { location: { search: '', pathname: path }, history: { replaceState() {} } },
+  });
+  return {
+    results, count,
+    sortBy(value: string) { sort.value = value; changeSort(); },
+  };
+}
+
+describe('diamond collection inventory recovery', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('recovers from a first-load 503 without a customer clicking retry', async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(unavailable()).mockResolvedValueOnce(success());
+    const { results, count } = openCollection(fetch);
+    await vi.advanceTimersByTimeAsync(350);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(results.innerHTML).toContain('/products/lg-sample');
+    expect(count.textContent).toBe('1 stone');
+  });
+
+  it('keeps recent results only for the same query when both requests fail', async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(success()).mockImplementation(async () => unavailable());
+    const collection = openCollection(fetch);
+    await vi.advanceTimersByTimeAsync(0);
+    collection.sortBy('price_asc');
+    await vi.advanceTimersByTimeAsync(350);
+    expect(collection.results.innerHTML).toContain('/products/lg-sample');
+    expect(collection.results.innerHTML).toContain('Showing recently loaded diamonds');
+    collection.sortBy('price_desc');
+    await vi.advanceTimersByTimeAsync(350);
+    expect(collection.results.innerHTML).not.toContain('/products/lg-sample');
+    expect(collection.count.textContent).toBe('Diamonds unavailable');
+  });
+
+  it('does not retry a superseded search or a permanent response', async () => {
+    const fetch = vi.fn().mockResolvedValueOnce(unavailable())
+      .mockResolvedValueOnce(new Response(null, { status: 400 }));
+    const collection = openCollection(fetch);
+    await vi.advanceTimersByTimeAsync(0);
+    collection.sortBy('price_desc');
+    await vi.advanceTimersByTimeAsync(350);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(fetch.mock.calls[1][0]).toContain('sort=price_desc');
+    expect(collection.count.textContent).toBe('Diamonds unavailable');
+  });
+
+  it('times out a stalled response body and retries with a fresh request', async () => {
+    const fetch = vi.fn()
+      .mockResolvedValueOnce({ ok: true, json: () => new Promise(() => {}) })
+      .mockResolvedValueOnce(success());
+    const { results } = openCollection(fetch);
+    await vi.advanceTimersByTimeAsync(12350);
+    expect(fetch.mock.calls[0][1].signal.aborted).toBe(true);
+    expect(fetch.mock.calls[1][1].signal.aborted).toBe(false);
+    expect(results.innerHTML).toContain('/products/lg-sample');
+  });
+});

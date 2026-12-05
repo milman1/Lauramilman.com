@@ -30,6 +30,7 @@
     requestId: 0,
   };
   var searchCache = new Map();
+  var searchCacheAge = 10 * 60 * 1000;
   var searchAbort = null;
 
   /**
@@ -495,6 +496,56 @@
     }
   }
 
+  async function requestStones(url, signal, timeout) {
+    var controller = new AbortController();
+    var cancel = function () { controller.abort(); };
+    signal.addEventListener('abort', cancel, { once: true });
+    var timer;
+    var deadline = new Promise(function (_, reject) {
+      timer = setTimeout(function () {
+        var error = new Error('Diamond search timed out');
+        error.name = 'TimeoutError';
+        reject(error);
+        controller.abort();
+      }, timeout);
+    });
+    try {
+      return await Promise.race([deadline, (async function () {
+        var response = await fetch(url, { headers: headers(), signal: controller.signal });
+        if (!response.ok) {
+          var error = new Error('Diamond search failed');
+          error.status = response.status;
+          error.retryAfter = response.headers.get('Retry-After');
+          throw error;
+        }
+        var data = await response.json();
+        if (!data || !Array.isArray(data.stones)) throw new Error('Invalid diamond results');
+        return data;
+      })()]);
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', cancel);
+    }
+  }
+
+  async function searchInventory(url, signal) {
+    try {
+      return await requestStones(url, signal, 12000);
+    } catch (error) {
+      var transient = error.name === 'TimeoutError' || error.name === 'TypeError' ||
+        [408, 429, 500, 502, 503, 504].indexOf(error.status) !== -1;
+      if (signal.aborted || !transient) throw error;
+      var retryAfter = error.retryAfter;
+      var seconds = Number(retryAfter);
+      var delay = retryAfter == null ? 350 :
+        Number.isFinite(seconds) ? seconds * 1000 : Date.parse(retryAfter) - Date.now();
+      if (!Number.isFinite(delay) || delay > 2000) throw error;
+      await new Promise(function (resolve) { setTimeout(resolve, Math.max(350, delay)); });
+      if (signal.aborted) throw error;
+      return requestStones(url, signal, 6000);
+    }
+  }
+
   async function load() {
     if (searchOnly || !cfg.apiBase) return;
     var requestId = ++state.requestId;
@@ -503,7 +554,8 @@
     searchAbort = controller;
     syncURL();
     var url = cfg.apiBase + '?' + buildQuery().toString();
-    var cached = searchCache.get(url);
+    var hit = searchCache.get(url);
+    var cached = hit && Date.now() - hit.at < searchCacheAge ? hit.data : null;
     if (cached) {
       paintStones(cached);
       if (resultsEl) resultsEl.classList.remove('is-loading');
@@ -515,27 +567,23 @@
       if (countEl) countEl.textContent = 'Loading diamonds…';
       if (pagerEl) pagerEl.innerHTML = '';
     }
-    var timer;
-    var timed = new Promise(function (_, reject) {
-      timer = setTimeout(function () {
-        controller.abort();
-        var error = new Error('timeout');
-        error.name = 'TimeoutError';
-        reject(error);
-      }, 12000);
-    });
     try {
-      var res = await Promise.race([fetch(url, { headers: headers(), signal: controller.signal }), timed]);
-      var data = await res.json();
+      var data = await searchInventory(url, controller.signal);
       if (requestId !== state.requestId) return;
-      if (!res.ok) throw new Error(data.error || 'Request failed');
-      searchCache.set(url, data);
+      searchCache.delete(url);
+      searchCache.set(url, { at: Date.now(), data: data });
+      if (searchCache.size > 8) searchCache.delete(searchCache.keys().next().value);
       paintStones(data);
     } catch (err) {
       if (requestId !== state.requestId || (err && err.name === 'AbortError')) return;
-      searchFailed(err && err.name === 'TimeoutError');
+      if (cached && cached.stones.length && resultsEl) {
+        resultsEl.insertAdjacentHTML('afterbegin',
+          '<p class="lm-dfilter__empty-copy" role="status">Showing recently loaded diamonds while live availability is temporarily unavailable. ' +
+          '<button type="button" data-diamond-retry>Try again</button></p>');
+      } else {
+        searchFailed(err && err.name === 'TimeoutError');
+      }
     } finally {
-      clearTimeout(timer);
       if (requestId === state.requestId && resultsEl) resultsEl.classList.remove('is-loading');
     }
   }
