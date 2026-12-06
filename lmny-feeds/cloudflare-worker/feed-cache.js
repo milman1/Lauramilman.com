@@ -93,10 +93,13 @@ function classifyBody(buf) {
 }
 
 /** Store a feed body gzipped, streamed through the native codec. */
-async function storeFeed(kind, env, buf, rows) {
+async function storeFeed(kind, env, buf, rows, stats = {}) {
   const gz = new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'));
   await env.FEED_CACHE.put(`feed:v2:${kind}`, gz, {
-    metadata: { fetchedAt: new Date().toISOString(), bytes: buf.byteLength, complete: true, rows },
+    metadata: {
+      fetchedAt: new Date().toISOString(), bytes: buf.byteLength, complete: true, rows,
+      declaredTotal: stats.declaredTotal ?? null, pages: stats.pages ?? null, end: stats.end ?? null,
+    },
   });
 }
 
@@ -127,12 +130,13 @@ async function probeKey(key, env) {
  */
 async function refreshFeed(kind, env, key) {
   if (!key) return false;
+  const stats = {};
   const rows = await collectFeed(kind, page => fetch(upstreamUrl(kind, key, page), {
     headers: { Accept: 'application/json' },
     signal: AbortSignal.timeout(30_000),
-  }));
+  }), 500, stats);
   const buf = new TextEncoder().encode(JSON.stringify({ data: rows }));
-  await storeFeed(kind, env, buf, rows.length);
+  await storeFeed(kind, env, buf, rows.length, stats);
   return true;
 }
 
@@ -250,6 +254,11 @@ function gzipResponse(bytes, metadata) {
       'X-Feed-Cache-Version': '2',
       'X-Feed-Rows': String(metadata?.rows || 0),
       'X-Feed-Bytes': String((metadata && metadata.bytes) || 0),
+      // How the supplier snapshot ended; 'unknown' for snapshots stored before this was recorded.
+      'X-Feed-Declared-Total': !metadata?.end ? 'unknown'
+        : metadata.declaredTotal == null ? 'none' : String(metadata.declaredTotal),
+      'X-Feed-Pages': metadata?.pages == null ? 'unknown' : String(metadata.pages),
+      'X-Feed-End': metadata?.end || 'unknown',
     },
   });
 }
