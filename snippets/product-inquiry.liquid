@@ -2,6 +2,7 @@
   Renders the product email form and, for watches or vintage pieces, an offer form.
   @param {product} product - The product the inquiry is about.
   @param {boolean} [compact] - Hide the standalone heading when grouped with appointments.
+  @param {string} [question_label] - Override the question link and dialog title.
 {% enddoc %}
 
 {%- liquid
@@ -28,6 +29,7 @@
     assign is_loose_diamond = true
     assign ask_label = 'product_appointments.email_about_stone' | t
   endif
+  assign ask_label = question_label | default: ask_label
 -%}
 
 <div class="pdp-inquire"{% unless compact %} id="PdpInquire"{% endunless %}>
@@ -39,7 +41,7 @@
       data-pdp-dialog-trigger
       aria-haspopup="dialog"
       aria-controls="{{ ask_id }}"
-    >{{ ask_label }}</a>
+    >{{ ask_label }}{% if question_label %} <span aria-hidden="true">→</span>{% endif %}</a>
     {%- if offer_ok -%}
       <button
         type="button"
