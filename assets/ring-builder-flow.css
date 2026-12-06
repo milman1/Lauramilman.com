@@ -193,6 +193,8 @@
 #lmny-ring-builder .setting-card-action summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 #lmny-ring-builder .setting-card-action form { margin-top: 10px; }
 #lmny-ring-builder .setting-card-action button.primary { margin: 0; padding: 10px 6px; }
+#lmny-ring-builder .setting-card-action [data-action="save-design"] { display: block; width: 100%; }
+#lmny-ring-builder .setting-card-action [data-design-save-status]:empty { margin: 0; }
 #lmny-ring-builder .setting-help { margin: 20px 0 0; }
 #lmny-ring-builder .meeting-note { margin: 4px 0 8px; }
 #lmny-ring-builder .meeting-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 16px; }
