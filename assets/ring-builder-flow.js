@@ -38,7 +38,7 @@
     const counted = (key, count) => t(Number(count) === 1 && translations[key + '_one'] ? key + '_one' : key, { count: Number(count).toLocaleString() });
     const button = (key, action, cls = 'primary', extra = '') => `<button type="button" class="${cls}" data-action="${esc(action)}" ${extra}>${esc(t(key))}</button>`;
     const image = (src, alt = '', cls = '', eager = false) => safeURL(src) ? `<img class="${cls}" src="${esc(safeURL(src))}" alt="${esc(alt)}" width="800" height="800" loading="${eager ? 'eager' : 'lazy'}" decoding="async">` : '';
-    const state = { screen: 'start', kind: 'diamond', entry: '', setting: null, diamond: null, bandSelections: [{ product: null, options: [] }, { product: null, options: [] }], bandSlot: 0, bandsCollapsed: false, bandCategory: 'diamond', showAllBands: false, bandMetal: '', bandStyle: '', options: [], size: '', choicePrompt: false, engraving: '', font: 'block', date: '', detail: null, photo: 0, page: 1, totalPages: 1, rows: [], busy: false, generation: 0, group: '', editGroup: '', filters: { origin: 'lab', shape: '', style: '', metal: '', color: '', clarity: '', cut: '', min_carat: '', max_carat: '', min_price: '', max_price: '', sort: 'price_asc' } };
+    const state = { screen: 'start', kind: 'diamond', entry: '', setting: null, diamond: null, bandSelections: [{ product: null, options: [] }, { product: null, options: [] }], bandSlot: 0, bandsCollapsed: false, bandCategory: 'diamond', showAllBands: false, bandMetal: '', bandStyle: '', options: [], size: '', choicePrompt: false, engraving: '', font: 'block', date: '', detail: null, photo: 0, page: 1, totalPages: 1, rows: [], busy: false, generation: 0, group: '', editGroup: '', filters: { origin: 'lab', shape: 'Oval', style: '', metal: '', color: '', clarity: '', cut: '', min_carat: '', max_carat: '', min_price: '', max_price: '', sort: 'price_asc' } };
     let historyMode = 'replace', navPush = false;
     // The picker edits one slot; totals, persistence and cart operations use both.
     Object.defineProperties(state, {
@@ -90,12 +90,8 @@
     const metalOf = text => (String(text || '').match(/platinum|white|yellow|rose/i) || [''])[0].toLowerCase();
     const metalName = metal => t('metal_' + metal);
     const settingMetals = p => [...new Set(p.variants.filter(v => v.available).map(v => metalOf(v.options.join(' '))).concat(metalOf(p.title)).filter(Boolean))];
-    let ready = false;
+    let ready = false, searchTimer = 0;
     let diamondSearchStarted = false;
-    const diamondGrades = Object.fromEntries(['color', 'clarity', 'cut'].map(key => [
-      key, [...shapeDoc.querySelectorAll('[data-scale="' + key + '"] input')].map(input => input.value)
-    ]));
-    const diamondPreferences = ['shape', 'min_carat', 'max_carat', 'min_price', 'max_price', 'color', 'clarity', 'cut'];
     const coloredCollections = {
       'colored-lab': 'colored-lab-grown-diamonds',
       'colored-natural': 'colored-natural-diamonds'
@@ -200,7 +196,7 @@
       if (step) u.searchParams.set('step', step);
       for (const key of urlFilters) {
         const value = state.filters[key];
-        const skip = !value || (key === 'origin' && value === 'lab') || (key === 'sort' && value === 'price_asc');
+        const skip = !value || (key === 'origin' && value === 'lab') || (key === 'sort' && value === 'price_asc') || (key === 'shape' && value === 'Oval' && !state.filters.style);
         if (!skip) u.searchParams.set(key, value);
       }
       const next = u.pathname + u.search + u.hash;
@@ -360,63 +356,158 @@
         const diamondLabel = lock ? `<div class="setting-diamond">${image(lock.image, '', 'thumb')}<div><span class="eyebrow">Your center diamond</span><strong>${esc(lock.title)}</strong></div>${button('clear_diamond', 'clear-diamond', 'link')}</div>` : '';
         return `${diamondLabel}<div class="setting-styles" role="group" aria-label="Setting style">${styleButtons}</div>${shapeField || metalField ? `<div class="filters setting-filters">${shapeField}${metalField}</div>` : ''}`;
       }
-      return diamondFilters(shape, lock);
+      return root.querySelector('[data-diamond-filter-template]').innerHTML + (lock ? `<p class="quiet">${esc(t('shape_locked', { shape }))} ${button('clear_setting', 'clear-setting', 'link')}</p>` : '');
     }
-    function diamondFilters(shape, lock) {
-      const choices = [['', t('all_shapes')], ...listedShapes.map(value => [value, value])];
-      const selected = choices.find(([value]) => value.toLowerCase() === shape.toLowerCase())?.[0] ?? shape;
-      if (!choices.some(([value]) => value === selected)) choices.push([selected, selected]);
-      const colored = isColored(state.filters.origin);
-      const largeRange = colored || state.filters.origin === 'natural';
-      const numberField = (key, label, min, max, step) => '<label>' + esc(t(label).replace('USD', colored ? cfg.currency : 'USD')) +
-        '<input type="number" data-filter="' + key + '" min="' + min + '" max="' + max +
-        '" step="' + step + '" value="' + esc(state.filters[key]) + '"></label>';
-      const gradeFields = Object.entries(diamondGrades).filter(([key]) => !colored || key === 'clarity').map(([key, grades]) => {
-        const current = state.filters[key];
-        const options = [['', t('any_grade')], ...grades.map(grade => [grade, grade])];
-        if (current && !grades.includes(current)) options.push([current, current]);
-        return selectField(key, key, options, current);
-      }).join('');
-      const diamondTypes = [['lab', t('lab')], ['natural', t('natural')], ['colored-lab', t('colored_lab')], ['colored-natural', t('colored_natural')]];
-      const hueChoices = (window.LMNYColoredDiamonds?.hues || []).map(hue => [hue, hue]);
-      return `<form id="DiamondFilterForm" class="guided-diamond-filter" data-search-form>
-        <p class="quiet">${esc(t('diamond_search_intro'))}</p>
-        <div class="guided-diamond-fields">
-          ${selectField('diamond_type', 'origin', diamondTypes, state.filters.origin)}
-          ${selectField('shape', 'shape', choices, selected, !!lock)}
-          ${colored ? selectField('color', 'color', [['', t('any_grade')], ...hueChoices], state.filters.color) : ''}
-          ${numberField('min_carat', 'carat_min', 0.3, largeRange ? 30 : 15, 0.01)}
-          ${numberField('max_carat', 'carat_max', 0.3, largeRange ? 30 : 15, 0.01)}
-          ${numberField('max_price', 'price_max', 0, largeRange ? 250000 : 50000, 1)}
-        </div>
-        <details class="guided-diamond-grades" data-more-filters ${state.moreFilters || Object.keys(diamondGrades).some(key => state.filters[key]) || state.filters.min_price ? 'open' : ''}>
-          <summary>${esc(t('more_filters'))}</summary>
-          <div class="guided-diamond-fields">${numberField('min_price', 'price_min', 0, largeRange ? 250000 : 50000, 1)}${gradeFields}</div>
-        </details>
-        ${lock ? `<p class="quiet">${esc(t('shape_locked', { shape }))} ${button('clear_setting', 'clear-setting', 'link')}</p>` : ''}
-        <div class="guided-diamond-actions">
-          <button type="submit" class="primary">${esc(t('apply'))}</button>
-          ${button('reset', 'reset', 'link')}
-        </div>
-      </form>`;
+    // The diamond step uses the store's standard diamond filter (the same form
+    // as the loose-diamond collections), with all four origin tabs. Colored
+    // origins swap the D-M colour and cut scales for a hue choice.
+    const originFromTab = href => /\/colored-lab-grown-/.test(href) ? 'colored-lab'
+      : /\/colored-natural-/.test(href) ? 'colored-natural'
+      : /\/natural-/.test(href) ? 'natural' : /\/lab-grown-/.test(href) ? 'lab' : '';
+    const largeRangeFor = origin => isColored(origin) || origin === 'natural';
+    function paintDiamondFilters() {
+      const form = main.querySelector('#DiamondFilterForm');
+      if (!form) return;
+      form.dataset.searchForm = '';
+      const origin = state.filters.origin;
+      const colored = isColored(origin);
+      const large = largeRangeFor(origin);
+      main.querySelector('.diamond-search').classList.toggle('lm-dfilter--navy', origin !== 'natural' && origin !== 'colored-natural');
+      main.querySelectorAll('.lm-dfilter__origin-btn').forEach(link => {
+        const tab = originFromTab(link.getAttribute('href') || '');
+        if (!tab) { link.hidden = true; return; }
+        link.dataset.origin = tab;
+        link.classList.toggle('is-active', origin === tab);
+        if (origin === tab) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
+      });
+      form.querySelector('.lm-dfilter__reset').dataset.action = 'reset';
+      form.querySelectorAll('.lm-shape input').forEach(input => {
+        const wanted = (state.setting?.shape || state.filters.shape).split(',').map(value => value.trim().toLowerCase());
+        input.checked = String(input.value).split(',').some(value => wanted.includes(value.trim().toLowerCase()));
+        input.disabled = !!state.setting;
+        input.parentElement.classList.toggle('is-active', input.checked);
+      });
+      const more = form.querySelector('.more-shapes');
+      if (more && more.querySelector('input:checked')) more.open = true;
+      const hue = form.querySelector('[data-hue-group]');
+      if (hue) {
+        hue.hidden = !colored;
+        const select = hue.querySelector('[data-hue]');
+        if (colored && [...select.options].some(option => option.value === state.filters.color)) select.value = state.filters.color;
+        else select.value = '';
+      }
+      const toggle = form.querySelector('[data-action="more-filters"]');
+      if (toggle) {
+        const picked = (colored ? ['clarity'] : ['color', 'clarity', 'cut']).filter(key => state.filters[key]).length;
+        toggle.textContent = t(toggle.getAttribute('aria-expanded') === 'true' ? 'fewer_filters' : 'more_filters') + (picked ? ' (' + picked + ')' : '');
+      }
+      form.querySelectorAll('[data-scale]').forEach(scale => {
+        const key = scale.dataset.scale;
+        const group = scale.closest('.lm-dfilter__group');
+        if (group) group.hidden = colored && key !== 'clarity';
+        const picked = colored && key !== 'clarity' ? [] : state.filters[key].split(',').filter(Boolean);
+        scale.querySelectorAll('input').forEach(input => {
+          input.checked = picked.includes(input.value);
+          input.parentElement.classList.toggle('is-in-range', input.checked);
+          input.parentElement.classList.toggle('is-floor', input.checked);
+        });
+        scale.querySelector('[data-scale-fill]').style.right = '100%';
+        const hint = scale.parentElement.querySelector('[data-scale-hint]');
+        if (!hint.dataset.any) hint.dataset.any = hint.textContent;
+        hint.textContent = picked.length ? picked.join(', ') : hint.dataset.any;
+      });
+      form.querySelectorAll('[data-range]').forEach(range => {
+        const key = range.dataset.rangeKey;
+        const floor = key === 'carat' ? 0.3 : 0;
+        const ceil = key === 'carat' ? (large ? 30 : 15) : (large ? 250000 : 50000);
+        range.dataset.ceil = ceil;
+        ['min', 'max'].forEach(side => {
+          const input = range.querySelector('[data-range-' + side + ']');
+          input.dataset.filter = side + '_' + key;
+          input.max = ceil;
+          input.placeholder = String(side === 'min' ? floor : ceil);
+          // The ceiling is a placeholder, not the value. Writing 250000 back into
+          // the field after the shopper applied 15000 made the box disagree with the results.
+          if (document.activeElement !== input) input.value = state.filters[side + '_' + key] || '';
+        });
+        const rawLow = range.querySelector('[data-range-min]').value;
+        const rawHigh = range.querySelector('[data-range-max]').value;
+        const low = rawLow === '' ? floor : Number(rawLow);
+        const high = rawHigh === '' ? ceil : Number(rawHigh);
+        const pct = n => Math.max(0, Math.min(100, (n - floor) / (ceil - floor) * 100));
+        const fill = range.querySelector('[data-range-fill]');
+        fill.style.left = Math.min(pct(low), pct(high)) + '%';
+        fill.style.right = (100 - Math.max(pct(low), pct(high))) + '%';
+      });
+    }
+    function decorateShapes() {
+      const grid = main.querySelector('#DiamondFilterForm .lm-dfilter__shapes');
+      if (!grid) return;
+      const custom = [];
+      grid.querySelectorAll('.lm-shape').forEach(label => {
+        const n = settingCount([label.querySelector('.lm-shape__name')?.textContent || '', label.querySelector('input').value].join(','));
+        if (!n) { custom.push(label); return; }
+        const fit = document.createElement('span');
+        fit.className = 'lm-shape__fit';
+        fit.textContent = counted('shape_settings', n);
+        label.append(fit);
+      });
+      if (!custom.length) return;
+      const more = document.createElement('details');
+      more.className = 'more-shapes';
+      more.innerHTML = `<summary>${esc(t('more_shapes', { count: custom.length }))}</summary><div class="lm-dfilter__shapes"></div>`;
+      more.lastElementChild.append(...custom);
+      grid.after(more);
+    }
+    function decorateFilters() {
+      const form = main.querySelector('#DiamondFilterForm');
+      const carat = form?.querySelector('[data-range-key="carat"]');
+      if (!form || !carat) return;
+      const hues = window.LMNYColoredDiamonds?.hues || [];
+      if (hues.length) {
+        const hue = document.createElement('label');
+        hue.className = 'hue-filter';
+        hue.dataset.hueGroup = '';
+        hue.hidden = true;
+        hue.innerHTML = `${esc(t('color'))}<select data-hue>${[['', t('any_grade')], ...hues.map(value => [value, value])].map(([value, label]) => `<option value="${esc(value)}">${esc(label)}</option>`).join('')}</select>`;
+        carat.before(hue);
+      }
+      const groups = [...form.querySelectorAll('[data-scale]')].map(scale => scale.closest('.lm-dfilter__group'));
+      if (!groups.length) return;
+      const more = document.createElement('div');
+      more.className = 'more-filters';
+      more.dataset.moreFilters = '';
+      more.hidden = !state.moreFilters && !['clarity', ...(isColored(state.filters.origin) ? [] : ['color', 'cut'])].some(key => state.filters[key]);
+      groups[0].before(more);
+      more.append(...groups);
+      more.insertAdjacentHTML('beforebegin', `<button type="button" class="more-toggle" data-action="more-filters" aria-expanded="${!more.hidden}"></button>`);
     }
     function readDiamondFilters() {
       const form = main.querySelector('#DiamondFilterForm');
-      if (!form) return false;
-      let changed = false;
-      for (const input of form.querySelectorAll('[data-filter]:not(:disabled)')) {
-        const key = input.dataset.filter;
-        const value = input.value.trim();
-        if (key === 'shape' && value && value.toLowerCase() === state.filters.shape.toLowerCase()) continue;
-        if (value !== state.filters[key]) changed = true;
-        state.filters[key] = value;
+      if (!form) return;
+      const colored = isColored(state.filters.origin);
+      if (!state.setting) state.filters.shape = [...form.querySelectorAll('.lm-shape input:checked')].map(input => input.value).join(',');
+      for (const key of ['color', 'clarity', 'cut']) {
+        if (colored && key === 'color') { state.filters.color = form.querySelector('[data-hue]')?.value || ''; continue; }
+        if (colored && key === 'cut') { state.filters.cut = ''; continue; }
+        state.filters[key] = [...form.querySelectorAll('[data-scale="' + key + '"] input:checked')].map(input => input.value).join(',');
       }
-      const largeRange = isColored(state.filters.origin) || state.filters.origin === 'natural';
-      for (const input of form.querySelectorAll('input[type="number"]')) {
-        input.max = input.dataset.filter.endsWith('carat') ? (largeRange ? 30 : 15) : (largeRange ? 250000 : 50000);
-      }
-      state.moreFilters = form.querySelector('[data-more-filters]').open;
-      return changed;
+      form.querySelectorAll('[data-range]').forEach(range => {
+        const key = range.dataset.rangeKey;
+        for (const side of ['min', 'max']) {
+          const value = range.querySelector('[data-range-' + side + ']').value.trim();
+          const bound = side === 'min' ? range.dataset.floor : range.dataset.ceil;
+          state.filters[side + '_' + key] = value === '' || Number(value) === Number(bound) ? '' : value;
+        }
+      });
+    }
+    function setDiamondOrigin(origin) {
+      if (isColored(origin) !== isColored(state.filters.origin)) { state.filters.color = ''; state.filters.cut = ''; }
+      state.filters.origin = origin;
+    }
+    function queueSearch(delay) {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => { if (!rangesValid() || state.busy) return; notice(''); state.page = 1; search(); persist(); }, delay);
     }
     function clearDiamondResults() {
       diamondSearchStarted = false;
@@ -434,6 +525,7 @@
       const k = state.kind;
       const results = `<div class="toolbar"><span class="quiet" data-count aria-live="polite"></span>${k === 'diamond' ? `<label>${esc(t('sort'))}<select data-sort>${['price_asc', 'price_desc', 'carat_asc', 'carat_desc'].map(s => `<option value="${s}" ${state.filters.sort === s ? 'selected' : ''}>${esc(t(s))}</option>`).join('')}</select></label>` : ''}</div><div data-results></div><div class="pager" data-pager></div><p class="quiet rule">${esc(t(k === 'diamond' ? (isColored(state.filters.origin) ? 'colored_prices' : 'unit_usd') : 'setting_only'))}</p>`;
       main.innerHTML = `<div class="heading"><h2>${esc(t('choose_' + k))}.</h2>${button('back', 'back-step', 'link')}</div>${filters()}${k === 'diamond' ? `<div data-diamond-matches hidden>${results}</div>` : results}`;
+      if (k === 'diamond') { decorateShapes(); decorateFilters(); paintDiamondFilters(); diamondSearchStarted = true; }
     }
     function empty(settings = false) {
       return `<div class="empty"><h3>${esc(t('no_matches'))}</h3><p class="quiet">${esc(t(settings ? 'no_settings' : 'widen'))}</p>${settings ? `<a class="secondary" href="${esc(cfg.contact)}">${esc(t('custom_setting'))}</a>` : button('reset', 'reset', 'secondary')}</div>`;
@@ -2125,6 +2217,7 @@
       };
     }
     async function search() {
+      clearTimeout(searchTimer);
       if (!diamondSearchStarted) return;
       const matches = main.querySelector('[data-diamond-matches]');
       if (!matches) return;
@@ -2616,6 +2709,15 @@
       if (designChoice && !designChoice.parentElement.open && !state.busy) {
         track('setting_selected', { product_kind: 'setting' });
       }
+      const originLink = event.target.closest('[data-origin]');
+      if (originLink) {
+        event.preventDefault();
+        if (state.busy) return;
+        readDiamondFilters(); setDiamondOrigin(originLink.dataset.origin);
+        state.page = 1; paintDiamondFilters(); search(); persist(); return;
+      }
+      const resetLink = event.target.closest('.lm-dfilter__reset');
+      if (resetLink) event.preventDefault();
       const el = event.target.closest('[data-action]');
       if (!el || el.disabled || state.busy) return;
       const action = el.dataset.action;
@@ -2673,6 +2775,7 @@
       } else if (action.startsWith('details-')) openDetails(Number(action.slice(8)));
       else if (action.startsWith('quick-')) openDetails(Number(action.slice(6)), true);
       else if (action === 'select') choose();
+      else if (action === 'more-filters') { state.moreFilters = el.getAttribute('aria-expanded') !== 'true'; el.setAttribute('aria-expanded', String(state.moreFilters)); main.querySelector('[data-more-filters]').hidden = !state.moreFilters; paintDiamondFilters(); persist(); }
       else if (action.startsWith('clear-')) {
         state[action.slice(6)] = null;
         state.group = '';
@@ -2774,12 +2877,7 @@
       event.preventDefault();
       if (state.busy) return;
       readDiamondFilters();
-      if (!rangesValid()) { notice(t('range_error'), true); return; }
-      if (!state.setting?.shape && !diamondPreferences.some(key => state.filters[key])) {
-        notice(t('diamond_search_preference'), true);
-        main.querySelector('#DiamondFilterForm [data-filter="shape"]')?.focus();
-        return;
-      }
+      if (!rangesValid()) { clearTimeout(searchTimer); notice(t('range_error'), true); return; }
       notice('');
       state.page = 1;
       diamondSearchStarted = true;
@@ -2796,18 +2894,7 @@
         return;
       }
       if (el.hasAttribute('data-band-option')) { state.bandOptions[Number(el.dataset.bandOption)] = el.value; state.group = ''; render(); return; }
-      if (el.closest('#DiamondFilterForm')) {
-        const previousOrigin = state.filters.origin;
-        if (readDiamondFilters()) clearDiamondResults();
-        if (isColored(previousOrigin) !== isColored(state.filters.origin)) {
-          state.filters.color = '';
-          state.filters.cut = '';
-          catalogShell();
-          main.querySelector('[data-filter="origin"]')?.focus({ preventScroll: true });
-        }
-        persist();
-        return;
-      }
+      if (el.closest('#DiamondFilterForm')) { readDiamondFilters(); paintDiamondFilters(); persist(); queueSearch(el.type === 'number' ? 700 : 250); return; }
       if (el.dataset.filter) {
         state.filters[el.dataset.filter] = el.value;
         if (state.kind === 'setting') {
@@ -2834,10 +2921,7 @@
     root.addEventListener('input', event => {
       if (state.busy) return;
       const el = event.target;
-      if (el.closest('#DiamondFilterForm')) {
-        if (el.type === 'number' && readDiamondFilters()) clearDiamondResults();
-        return;
-      }
+      if (el.closest('#DiamondFilterForm')) { readDiamondFilters(); paintDiamondFilters(); if (el.type === 'number') queueSearch(700); return; }
       if (el.dataset.filter) state.filters[el.dataset.filter] = el.value;
       if (el.dataset.field === 'engraving') { state.engraving = el.value.slice(0, 20); state.group = ''; const inscription = main.querySelector('[data-inscription]'); inscription.textContent = state.engraving; inscription.hidden = !state.engraving; persist(); }
     });

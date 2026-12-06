@@ -207,3 +207,7 @@
 @media (max-width: 768px) {
   #lmny-ring-builder .setting-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+/* Colored diamonds in the standard filter: a hue choice replaces the D-M colour and cut scales. */
+#lmny-ring-builder .hue-filter { display: grid; gap: 6px; max-width: 320px; margin: 0 0 14px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+#lmny-ring-builder .hue-filter[hidden] { display: none; }
+#lmny-ring-builder .hue-filter select { min-height: 44px; font-size: 16px; letter-spacing: normal; text-transform: none; }
