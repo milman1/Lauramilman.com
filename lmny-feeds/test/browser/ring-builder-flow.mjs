@@ -265,8 +265,12 @@ console.log('PASS singular counts, scroll and focus on screen change, return to 
  await filters.locator('[data-filter="max_carat"]').fill('2');
  await filters.evaluate(f=>f.requestSubmit());
  assert.equal(searches.length,before,'an inverted range never searches');
- await filters.locator('[data-filter="max_carat"]').fill('');
- await filters.locator('[data-filter="min_carat"]').fill('');
+ await filters.evaluate(form=>{
+   for (const input of form.querySelectorAll('[data-filter$="_carat"]')) {
+     input.value='';
+     input.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+ });
  await findDiamonds(p);
  assert.equal(searches.at(-1).shape,'Round');
  assert.equal(new URL(p.url()).searchParams.get('style'),'three-stone');
