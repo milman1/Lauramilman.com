@@ -610,6 +610,10 @@ body { padding-top: calc(var(--header-height) + var(--lmhh-announce)) !important
           <span class="nav__dropdown-label">{{ 'navigation_simple.create_your_ring' | t }}</span>
           <a href="/pages/ring-builder?start=diamond" class="nav__dropdown-link">{{ 'navigation_simple.build_a_ring' | t }}</a>
           <a href="/pages/ring-builder?start=setting" class="nav__dropdown-link">{{ 'navigation_simple.start_with_a_setting' | t }}</a>
+          {%- assign diamond_edit_page = pages['diamond-edit'] -%}
+          {%- if diamond_edit_page.published_at != blank and diamond_edit_page.template_suffix == 'diamond-edit' -%}
+            <a href="{{ diamond_edit_page.url }}" class="nav__dropdown-link">{{ diamond_edit_page.title | escape }}</a>
+          {%- endif -%}
           <a href="/pages/buying-guide" class="nav__dropdown-link">{{ 'navigation_simple.diamond_buying_guide' | t }}</a>
         </div>
       </div>

@@ -49,6 +49,12 @@
         assign seo_meta_description = 'Shop lab-grown jewelry for work and dinner, plus authenticated David Webb, Cartier, Van Cleef, and Tiffany.'
       elsif page.handle == 'authentication'
         assign seo_meta_description = 'Every pre-owned David Webb, Cartier, Van Cleef & Arpels, Bvlgari, and Tiffany & Co. piece is examined, verified, and documented before listing.'
+      elsif request.page_type == 'page' and page.handle == 'diamond-edit' and template.suffix == 'diamond-edit'
+        if seo_page_title == blank or seo_page_title == page.title
+          assign seo_page_title = 'Diamond Buying Guide | The Diamond Edit | Laura Milman'
+        endif
+        assign seo_social_title = seo_page_title
+        assign seo_meta_description = seo_meta_description | default: 'Compare natural and lab-grown diamonds. Learn the 4Cs, read grading reports, and explore shapes, fancy colors, and Old Mine cuts with Laura Milman.'
       elsif request.page_type == 'page' and seo_meta_description == blank
         capture seo_meta_description
           echo 'Learn about '
