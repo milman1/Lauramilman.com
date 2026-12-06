@@ -22,7 +22,7 @@ const b=await chromium.launch({executablePath:process.env.LMNY_TEST_CHROMIUM || 
 let madeToOrderVariant;
 let colorPages=[];let contactPosts=[];let mode='normal',cartItems=[],posts=[],searches=[],failSearch=false,transientFailures=0,priceBump=false,productUnavailable=false;
 const { Liquid } = await import(process.env.LMNY_TEST_LIQUIDJS || 'liquidjs');
-const liquid = new Liquid({root:repo+'/snippets',extname:'.liquid'});
+const liquid = new Liquid({root:repo+'/snippets',extname:'.liquid',globals:{collections:{'colored-natural-diamonds':{handle:'colored-natural-diamonds'}}}});
 liquid.registerFilter('t', key=>cfg.copy[key.split('.').at(-1)] || key);
 liquid.registerTag('form',{
  parse(token,tokens){this.templates=[];const stream=this.liquid.parser.parseStream(tokens).on('tag:endform',()=>stream.stop()).on('template',t=>this.templates.push(t));stream.start();},
@@ -60,11 +60,8 @@ async function newPage(){const p=await b.newPage({viewport:{width:1024,height:95
  if(r.request().resourceType()==='image')return r.fulfill({contentType:'image/jpeg',body:Buffer.from((u.hostname==='images.test'?fixtureImages.diamond[0].image:fixtureImages.setting[0].image).split(',')[1],'base64')});return r.abort();});return p;}
 const shot=async(p,name)=>{if(process.env.LMNY_FLOW_PREVIEW)await p.screenshot({path:process.env.LMNY_FLOW_PREVIEW+'/'+name+'.png',fullPage:true});};
 const click=(p,a)=>p.locator('[data-action="'+a+'"]:visible').first().click();
-async function findDiamonds(p, shape = 'Oval') {
- const input=p.locator('#DiamondFilterForm [data-filter="shape"]');
- await input.waitFor();
- if (!(await input.inputValue()) && await input.isEnabled()) await input.selectOption(shape);
- await p.locator('[data-search-form]').evaluate(f=>f.requestSubmit());
+// The shared site filter searches as soon as the diamond step opens.
+async function findDiamonds(p) {
  await p.locator('[data-results] .product').first().waitFor();
 }
 async function openDiamondStep(p) {
@@ -80,7 +77,7 @@ async function openSettingEditor(p, shape = 'Oval', entry = 'setting', diamondHa
  if (diamondHandle) params.set('diamond', diamondHandle);
  await p.goto('https://lmny.test/pages/ring-builder?' + params);
  if (diamondHandle) await p.locator('[data-field="size"]').waitFor();
- else await findDiamonds(p, shape);
+ else await findDiamonds(p);
 }
 async function choose(p, first = 'setting', shape = 'Oval') {
  if (first === 'diamond') {
@@ -175,22 +172,7 @@ console.log('PASS changed price requires explicit confirmation before cart mutat
 {const p=await newPage();await choose(p);await p.locator('[data-field="size"]').selectOption('unsure');productUnavailable=true;const before=posts.length;await click(p,'review-add');await p.getByRole('alert').filter({hasText:'no longer available'}).waitFor();assert.equal(posts.length,before);productUnavailable=false;await p.close();}
 for(const failure of ['partial','lost_response']){const p=await newPage();await choose(p);await p.locator('[data-field="size"]').selectOption('unsure');cartItems=[{key:'unrelated',id:999,quantity:1,properties:{}}];mode=failure;await click(p,'review-add');if(failure==='partial'){await p.getByRole('alert').waitFor();assert.deepEqual(cartItems.map(i=>i.key),['unrelated']);assert.equal(await p.locator('[data-action="add"]').isDisabled(),false);}else{await p.waitForURL('**/cart');assert.equal(cartItems.length,3);assert.equal(posts.at(-1).items[0].properties['Size check'],'Not sure — confirm with Laura');}mode='normal';cartItems=[];await p.close();}
 console.log('PASS availability guard, unsure sizing, partial rollback preserving unrelated cart lines, lost-response idempotence.');
-{const p=await newPage();await p.goto('https://lmny.test/pages/ring-builder?start=diamond&shape=Oval');
- await p.locator('[data-more-filters] summary').click();
- await p.locator('[data-filter="color"]').selectOption('D');
- await p.locator('[data-filter="clarity"]').selectOption('VS1');
- await p.locator('[data-filter="min_carat"]').fill('2');
- await p.locator('[data-filter="max_carat"]').fill('3');
- await findDiamonds(p);
- assert.equal(searches.at(-1).colors,'D');assert.equal(searches.at(-1).clarities,'VS1');assert.equal(searches.at(-1).min_carat,'2');
- const next = p.waitForResponse(response => new URL(response.url()).searchParams.get('page') === '2');
- await click(p,'next');await next;assert.equal(searches.at(-1).page,'2');
- failSearch=true;await click(p,'previous');await p.getByText(cfg.copy.cached_inventory,{exact:false}).waitFor();
- failSearch=false;await click(p,'retry');await click(p,'details-0');
- await p.getByText('Symmetry',{exact:true}).waitFor({state:'attached'});
- assert.ok(await p.locator('a').filter({hasText:'View certificate'}).getAttribute('href'));
- await click(p,'video-0');assert.equal(await p.locator('video').count(),1);await p.close();}
-
+{const p=await newPage();await p.goto('https://lmny.test/pages/ring-builder');await click(p,'start-diamond');await click(p,'more-filters');await p.locator('[data-scale="color"] [data-grade="D"]').click();await p.locator('[data-scale="color"] [data-grade="E"]').click();await p.locator('[data-scale="clarity"] [data-grade="VS1"]').click();await p.locator('[data-filter="min_carat"]').fill('2');await p.locator('[data-filter="max_carat"]').fill('3');await p.locator('[data-search-form]').evaluate(f=>f.requestSubmit());await p.waitForTimeout(50);assert.equal(searches.at(-1).colors,'E,D');assert.equal(searches.at(-1).clarities,'VS1');assert.equal(searches.at(-1).min_carat,'2');await click(p,'next');await p.waitForTimeout(50);assert.equal(searches.at(-1).page,'2');failSearch=true;await click(p,'previous');await p.getByText(cfg.copy.cached_inventory,{exact:false}).waitFor();failSearch=false;await click(p,'retry');await click(p,'details-0');await p.getByText('Symmetry',{exact:true}).waitFor({state:'attached'});assert.ok(await p.locator('a').filter({hasText:'View certificate'}).getAttribute('href'));await click(p,'video-0');assert.equal(await p.locator('video').count(),1);await p.close();}
 console.log('PASS full API filters, pagination, search recovery, detailed specs/certificate/video.');
 {
  const p=await newPage();await choose(p);await p.locator('[data-field="size"]').selectOption('6.5');await p.locator('[data-field="engraving"]').fill('Original');await click(p,'review-add');await p.waitForURL('**/cart');const group=posts.at(-1).items[0].properties._lm_ring_id;const sh=posts.at(-1).items[0].properties._lm_setting_handle;const dh=posts.at(-1).items[0].properties._lm_diamond_handle;await p.close();
@@ -198,17 +180,15 @@ console.log('PASS full API filters, pagination, search recovery, detailed specs/
 }
 console.log('PASS editing an existing cart ring restores properties and replaces the old pair without duplicate lines.');
 
-{const p=await newPage();await openSettingEditor(p);
-const shape=p.locator('#DiamondFilterForm [data-filter="shape"]');
-assert.ok(await shape.locator('option').count()>10);assert.equal(await shape.locator('option[value="Ashoka"]').count(),1);
-assert.equal(await shape.isDisabled(),true);assert.equal(await shape.inputValue(),'Oval');
-for(const width of [320,390,736,1024,1440]){await p.setViewportSize({width,height:950});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'filter overflow '+width);}
-await p.locator('[data-filter="origin"]').selectOption('natural');assert.equal(await p.locator('[data-filter="max_price"]').getAttribute('max'),'250000');await p.locator('[data-filter="origin"]').selectOption('lab');
-await p.locator('[data-filter="min_carat"]').fill('1.25');await p.locator('[data-more-filters] summary').click();await p.locator('[data-filter="cut"]').selectOption('Excellent');
-await findDiamonds(p);assert.equal(searches.at(-1).cuts,'Excellent');
-await click(p,'reset');assert.equal(await p.locator('[data-filter="cut"]').inputValue(),'');assert.equal(await shape.inputValue(),'Oval');assert.equal(await p.locator('[data-diamond-matches]').isHidden(),true);assert.ok((await p.locator('[data-flow-summary]').textContent()).includes(settings[0].title));await p.close();}
+console.log('PASS editing an existing cart ring restores properties and replaces the old pair without duplicate lines.');
 
-console.log('PASS native filter controls, grade choices, origin ranges, locked setting, reset and responsive filter layout.');
+{const p=await newPage();await openSettingEditor(p);
+const shapeCount=await p.locator('.lm-shape').count();assert.ok(shapeCount>10);assert.equal(await p.locator('.lm-shape',{hasText:'Ashoka'}).count(),1);assert.equal(await p.locator('.lm-shape input:disabled').count(),shapeCount);assert.equal(await p.locator('.lm-shape input:checked').inputValue(),'Oval');
+for(const width of [320,390,736,1024,1440]){await p.setViewportSize({width,height:950});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'filter overflow '+width);}
+await p.locator('[data-origin="natural"]').click();assert.equal(await p.locator('[data-filter="max_price"]').getAttribute('max'),'250000');await p.locator('[data-origin="lab"]').click();
+await p.locator('[data-filter="min_carat"]').fill('1.25');assert.equal(await p.locator('[data-filter="min_carat"]').inputValue(),'1.25');await click(p,'more-filters');await p.locator('[data-scale="cut"] [data-grade="Excellent"]').click();await p.locator('[data-scale="cut"] [data-grade="Ideal"]').click();await p.getByRole('button',{name:'View Diamonds',exact:true}).click();await p.waitForTimeout(50);assert.equal(searches.at(-1).cuts,'Excellent,Ideal');
+await click(p,'reset');await p.waitForTimeout(50);assert.equal(await p.locator('[data-scale] input:checked').count(),0);assert.equal(await p.locator('.lm-shape input:checked').inputValue(),'Oval');assert.ok((await p.locator('[data-flow-summary]').textContent()).includes(settings[0].title));await p.close();}
+console.log('PASS original shared filter controls, multiple grades, origin ranges, locked setting, reset and responsive filter layout.');
 
 for (const failure of ['normal','partial','lost_response']) {
  const p=await newPage();await choose(p);await p.locator('[data-field="size"]').selectOption('6.5');
@@ -237,6 +217,9 @@ console.log('PASS optional band variants, subtotal, responsive layout, checkout,
 {const p=await newPage();await p.emulateMedia({reducedMotion:'reduce'});await p.setViewportSize({width:390,height:844});await p.goto('https://lmny.test/pages/ring-builder');
  assert.equal(await p.locator('[data-flow-dock]').isHidden(),true);
  await click(p,'start-diamond');await findDiamonds(p);
+ assert.equal(await p.locator('.lm-dfilter__origin-btn',{hasText:'Colored'}).count(),2);
+ assert.match(await p.locator('.lm-dfilter__shapes > .lm-shape',{hasText:'Oval'}).first().locator('.lm-shape__fit').textContent(),/^[1-9]\d* settings?$/);
+ assert.equal(await p.locator('.more-shapes .lm-shape',{hasText:'Ashoka'}).count(),1);assert.equal(await p.locator('.more-shapes .lm-shape__fit').count(),0);
  assert.equal(await p.locator('[data-flow-dock]').isVisible(),true);assert.ok((await p.locator('[data-flow-dock]').textContent()).includes('$0.00'));await shot(p,'mobile-catalog');
  await p.locator('[data-action="details-2"]').scrollIntoViewIfNeeded();await p.evaluate(()=>scrollBy(0,600));
  await click(p,'details-2');await p.locator('.detail').waitFor();
@@ -259,30 +242,17 @@ console.log('PASS optional band variants, subtotal, responsive layout, checkout,
  await p.locator('[data-filter="shape"]').selectOption('Oval');
  assert.match(await p.locator('[data-count]').textContent(),/^[1-9]\d* settings?$/);
  await p.close();}
-console.log('PASS singular counts, scroll and focus on screen change, return to opened card, mobile dock, hidden empty inscription.');
-{const p=await newPage();const before=searches.length;
- await p.goto('https://lmny.test/pages/ring-builder?start=diamond');
- await p.locator('[data-search-form]').evaluate(f=>f.requestSubmit());
- assert.equal(searches.length,before);
- assert.match(await p.getByRole('alert').textContent(),/Choose a shape/);
+console.log('PASS colored tabs, setting counts on shapes, rare shapes folded, singular counts, scroll and focus on screen change, return to opened card, mobile dock, hidden empty inscription.');
+{const p=await newPage();await p.goto('https://lmny.test/pages/ring-builder');await click(p,'start-diamond');await p.locator('[data-results] .product').first().waitFor();
+ assert.ok((await p.locator('[data-results] .product').first().textContent()).includes('8.3 × 5.6 mm face-up'));assert.equal(await p.locator('[data-more-filters]').isHidden(),true);await click(p,'more-filters');assert.equal(await p.locator('[data-more-filters]').isVisible(),true);
+ const n=searches.length;await p.locator('[data-scale="clarity"] [data-grade="VS2"]').click();await p.waitForTimeout(450);assert.equal(searches.length,n+1,'filters search without a submit');assert.equal(searches.at(-1).clarities,'VS2');
+ assert.ok((await p.locator('[data-action="more-filters"]').textContent()).includes('(1)'));
+ assert.equal(await p.locator('.carat-chips, .chip').count(),0,'no bubbles above the carat range');
+ await p.locator('[data-filter="min_carat"]').fill('3');await p.locator('[data-filter="max_carat"]').fill('2');await p.waitForTimeout(900);assert.notEqual(searches.at(-1).min_carat,'3','an inverted range never searches');
+ await p.locator('[data-filter="max_carat"]').fill('');await p.locator('[data-filter="min_carat"]').fill('');await p.waitForTimeout(900);
  await p.goto('https://lmny.test/pages/ring-builder?start=diamond&step=diamond&shape=Round&style=three-stone');
- const filters=p.locator('[data-search-form]');
- await filters.waitFor();
- assert.equal(await filters.locator('[data-filter="shape"]').inputValue(),'Round');
- assert.equal(await p.locator('[data-diamond-matches]').isHidden(),true);
- assert.equal(await p.locator('.carat-chips, .lm-shape').count(),0);
- assert.equal(searches.length,before);
- await filters.locator('[data-filter="min_carat"]').fill('3');
- await filters.locator('[data-filter="max_carat"]').fill('2');
- await filters.evaluate(f=>f.requestSubmit());
- assert.equal(searches.length,before,'an inverted range never searches');
- await filters.evaluate(form=>{
-   for (const input of form.querySelectorAll('[data-filter$="_carat"]')) {
-     input.value='';
-     input.dispatchEvent(new Event('input',{bubbles:true}));
-   }
- });
- await findDiamonds(p);
+ await p.locator('[data-results] .product').first().waitFor();await shot(p,'diamond-filter');
+ await p.locator('[data-results] .product').first().waitFor();
  assert.equal(searches.at(-1).shape,'Round');
  assert.equal(new URL(p.url()).searchParams.get('style'),'three-stone');
  await p.locator('[data-results] .product').first().waitFor();assert.ok((await p.locator('[data-results] .product').first().textContent()).includes('6.5 mm across'));await click(p,'details-0');await p.locator('.detail').waitFor();
@@ -298,7 +268,7 @@ console.log('PASS singular counts, scroll and focus on screen change, return to 
  await p.locator('[data-design-checkout]').first().locator('summary').click();
  await p.locator('[data-design-checkout][open] select').waitFor();
  await p.close();}
-console.log('PASS filtered links wait for consent to search, retain style, reject invalid ranges and lead to matching settings.');
+console.log('PASS live filters on the shared site filter, style kept in the link, no carat or grade bubbles, face-up dimensions, diamond details, design metal filter, and setting size control.');
 {const p=await newPage();await p.goto('https://lmny.test/pages/ring-builder?start=setting');await p.locator('[data-filter="shape"]').waitFor();assert.match(await p.locator('[data-count]').textContent(),/^[1-9]\d* settings?$/);
  await p.goto('https://lmny.test/pages/ring-builder?start=diamond&shape=Round');await findDiamonds(p);assert.equal(searches.at(-1).shape,'Round');await p.close();}
 {const p=await newPage();await p.addInitScript(()=>{navigator.share=d=>{window.__shared=d;return Promise.resolve();};});
@@ -531,10 +501,13 @@ console.log('PASS in-page design help posts the shopper’s question and selecte
 for(const [origin,hue,label] of [['colored-lab','Pink','Fancy Pink'],['colored-natural','Yellow','Fancy Yellow']]){
  const p=await newPage(), before=colorPages.length;
  await p.goto('https://lmny.test/pages/ring-builder?start=diamond&step=diamond&shape=Round');
- await p.locator('[data-filter="origin"]').selectOption(origin);
- await p.locator('[data-filter="color"]').selectOption(hue);
- assert.equal(colorPages.length,before,'colored inventory waits for an explicit search');
- await findDiamonds(p,'Round');
+ await findDiamonds(p);
+ assert.equal(await p.locator('[data-hue-group]').isHidden(),true,'the hue choice appears only for colored diamonds');
+ await p.locator('.lm-dfilter__origin-btn[data-origin="'+origin+'"]').click();
+ await p.locator('[data-hue-group]').waitFor();
+ assert.equal(await p.locator('[data-scale="cut"]').isHidden(),true,'colored diamonds have no cut grade');
+ await p.locator('[data-hue]').selectOption(hue);
+ await p.locator('[data-results] .product').filter({hasText:label}).first().waitFor();
  assert.deepEqual(colorPages.slice(before),[[origin==='colored-natural',1],[origin==='colored-natural',2]]);
  assert.equal(await p.locator('[data-results] .product').count(),1,'only the available stone appears');
  assert.match(await p.locator('[data-results] .product').textContent(),new RegExp(label));
