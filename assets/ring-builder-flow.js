@@ -40,6 +40,7 @@
     const image = (src, alt = '', cls = '', eager = false) => safeURL(src) ? `<img class="${cls}" src="${esc(safeURL(src))}" alt="${esc(alt)}" width="800" height="800" loading="${eager ? 'eager' : 'lazy'}" decoding="async">` : '';
     const state = { screen: 'start', kind: 'diamond', entry: '', setting: null, diamond: null, bandSelections: [{ product: null, options: [] }, { product: null, options: [] }], bandSlot: 0, bandsCollapsed: false, bandCategory: 'diamond', showAllBands: false, bandMetal: '', bandStyle: '', options: [], size: '', choicePrompt: false, engraving: '', font: 'block', date: '', detail: null, photo: 0, page: 1, totalPages: 1, rows: [], busy: false, generation: 0, group: '', editGroup: '', filters: { origin: 'lab', shape: 'Oval', style: '', metal: '', color: '', clarity: '', cut: '', min_carat: '', max_carat: '', min_price: '', max_price: '', sort: 'price_asc' } };
     let historyMode = 'replace', navPush = false;
+    let designDraft = null;
     // The picker edits one slot; totals, persistence and cart operations use both.
     Object.defineProperties(state, {
       band: { get: () => state.bandSelections[state.bandSlot].product, set: p => { state.bandSelections[state.bandSlot].product = p; } },
@@ -183,10 +184,10 @@
     }
     const urlFilters = ['design', 'origin', 'shape', 'style', 'metal', 'color', 'clarity', 'cut', 'min_carat', 'max_carat', 'min_price', 'max_price', 'sort'];
     function persist() {
-      const stored = { bands: state.bandSelections.map(b => ({ handle: b.product?.handle, options: b.options })), bandSlot: state.bandSlot, entry: state.entry, setting: state.setting?.handle, diamond: state.diamond?.handle, size: state.size, options: state.options, engraving: state.engraving, font: state.font, date: state.date, screen: state.screen, filters: state.filters, group: state.group, editGroup: state.editGroup };
+      const stored = { designDraft, bands: state.bandSelections.map(b => ({ handle: b.product?.handle, options: b.options })), bandSlot: state.bandSlot, entry: state.entry, setting: state.setting?.handle, diamond: state.diamond?.handle, size: state.size, options: state.options, engraving: state.engraving, font: state.font, date: state.date, screen: state.screen, filters: state.filters, group: state.group, editGroup: state.editGroup };
       try { localStorage.setItem(storageKey, JSON.stringify({ ...stored, saved: Date.now() })); if (ready && both() && !state.savedEvent) { state.savedEvent = true; track('build_saved'); } } catch (_) {}
       const u = new URL(window.location.href);
-      if (u.hash.startsWith('#build=')) u.hash = '';
+      if (u.hash.startsWith('#build=') || u.hash.startsWith('#ring-size=')) u.hash = '';
       for (const k of ['setting', 'diamond', 'step', 'edit_group', ...urlFilters]) u.searchParams.delete(k);
       if (state.entry === 'setting' || state.entry === 'diamond') u.searchParams.set('start', state.entry);
       if (state.editGroup) u.searchParams.set('edit_group', state.editGroup);
@@ -2050,7 +2051,43 @@
       if (!diamond || !Number.isFinite(design.price)) {
         return `<a class="secondary" href="${esc(quote)}">Request a setting quote</a>`;
       }
-      return `<details name="lmny-design-choice" data-design-checkout><summary>Choose this setting</summary><form data-buy-design="${esc(design.reference)}"><label>${esc(t('choose_ring_size'))}<select name="size" required><option value="">${esc(t('choose_size'))}</option>${madeToOrderSizes.map(size => `<option value="${size}">${size}</option>`).join('')}</select></label><button type="submit" class="primary">${esc(t('continue_shopify_checkout'))}</button></form></details>`;
+      const selected = designDraft?.reference === design.reference && designDraft.diamond === diamond.handle;
+      const size = selected ? designDraft.size : '';
+      return `<details name="lmny-design-choice" data-design-checkout ${selected ? 'open' : ''}><summary>Choose this setting</summary><form data-buy-design="${esc(design.reference)}"><label>${esc(t('choose_ring_size'))}<select name="size" required><option value="">${esc(t('choose_size'))}</option>${madeToOrderSizes.map(option => `<option value="${option}" ${size === option ? 'selected' : ''}>${option}</option>`).join('')}</select></label><button type="submit" class="primary">${esc(t('continue_shopify_checkout'))}</button><button type="button" class="link" data-action="save-design">Save this build</button><p class="quiet" data-design-save-status role="status"></p><label hidden data-design-save-fallback>Copy this link to reopen your build<input type="url" readonly></label></form></details>`;
+    }
+    function rememberDesign(form) {
+      designDraft = {
+        reference: form.dataset.buyDesign,
+        diamond: state.diamond.handle,
+        size: form.elements.namedItem('size').value
+      };
+      persist();
+    }
+    async function saveDesign(form) {
+      rememberDesign(form);
+      const url = new URL(location.pathname, location.origin);
+      url.search = new URLSearchParams({
+        start: state.entry || 'diamond',
+        step: 'setting',
+        diamond: designDraft.diamond,
+        shape: state.diamond.shape,
+        design: designDraft.reference
+      });
+      url.hash = 'ring-size=' + designDraft.size;
+      const feedback = form.querySelector('[data-design-save-status]');
+      const fallback = form.querySelector('[data-design-save-fallback]');
+      try {
+        await navigator.clipboard.writeText(url.href);
+        fallback.hidden = true;
+        feedback.textContent = 'Build link copied. Open it on any device to resume.';
+      } catch (_) {
+        feedback.textContent = '';
+        fallback.hidden = false;
+        const input = fallback.querySelector('input');
+        input.value = url.href;
+        input.focus();
+        input.select();
+      }
     }
     function supplierDesignCards(diamond) {
       const shape = diamond?.shape || state.filters.shape;
@@ -2698,6 +2735,8 @@
       const details = event.target;
       if (!details.matches('[data-design-checkout]') || state.busy) return;
       summary();
+      const form = details.querySelector('[data-buy-design]');
+      if (details.open && form && state.diamond) rememberDesign(form);
       const size = details.querySelector('select');
       if (details.open && size && !size.value) {
         reveal(size);
@@ -2821,6 +2860,7 @@
       else if (action === 'next' || action === 'previous') { state.page += action === 'next' ? 1 : -1; reveal(main.querySelector('.toolbar')); if (state.kind === 'setting') { settingResults(); summary(); } else search(); persist(); }
       else if (action === 'dock-summary') reveal(aside);
       else if (action === 'share') share();
+      else if (action === 'save-design' && state.diamond) await saveDesign(el.closest('[data-buy-design]'));
       else if (action === 'review-video') {
         const src = (state.setting.videos || []).map(safeURL).find(Boolean);
         if (src) main.querySelector('[data-review-media="setting"]').innerHTML = `<video controls playsinline autoplay muted preload="metadata" src="${esc(src)}"></video>`;
@@ -2851,7 +2891,7 @@
       else if (action === 'restart') {
         main.dataset.initialStart = 'false';
         clearDiamondResults();
-        state.setting = null; state.diamond = null; state.bandSelections = [{ product: null, options: [] }, { product: null, options: [] }]; state.bandSlot = 0; state.bandsCollapsed = false; state.bandCategory = 'diamond'; state.showAllBands = false; state.bandMetal = ''; state.bandStyle = ''; state.entry = ''; state.size = ''; state.choicePrompt = false; state.options = []; state.engraving = ''; state.font = 'block'; state.date = ''; state.group = ''; state.editGroup = ''; state.filters.style = ''; state.page = 1; go('start');
+        state.setting = null; state.diamond = null; state.bandSelections = [{ product: null, options: [] }, { product: null, options: [] }]; state.bandSlot = 0; state.bandsCollapsed = false; state.bandCategory = 'diamond'; state.showAllBands = false; state.bandMetal = ''; state.bandStyle = ''; state.entry = ''; state.size = ''; state.choicePrompt = false; state.options = []; state.engraving = ''; state.font = 'block'; state.date = ''; state.group = ''; state.editGroup = ''; designDraft = null; state.filters.style = ''; state.filters.design = ''; state.page = 1; go('start');
       }
     });
     root.addEventListener('submit', event => {
@@ -2887,7 +2927,14 @@
     root.addEventListener('change', async event => {
       if (state.busy) return;
       const el = event.target;
-      if (el.matches('[data-buy-design] select[name="size"]')) { summary(); return; }
+      if (el.matches('[data-buy-design] select[name="size"]')) {
+        const form = el.closest('[data-buy-design]');
+        form.querySelector('[data-design-save-status]').textContent = '';
+        form.querySelector('[data-design-save-fallback]').hidden = true;
+        rememberDesign(form);
+        summary();
+        return;
+      }
       if (el.hasAttribute('data-band-filter')) { state[el.dataset.bandFilter === 'metal' ? 'bandMetal' : 'bandStyle'] = el.value; render(); main.querySelector('[data-band-filter="' + el.dataset.bandFilter + '"]')?.focus({ preventScroll: true }); return; }
       if (el.hasAttribute('data-band-product')) {
         await chooseBand(el.value);
@@ -2930,6 +2977,7 @@
       try { stored = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch (_) {}
       if (!(Date.now() - Number(stored.saved) < keepFor)) stored = {};
       const params = new URLSearchParams(location.search);
+      const hasDesignLink = location.hash.startsWith('#ring-size=');
       const hasSharedBuild = location.hash.startsWith('#build=');
       const shared = hasSharedBuild ? sharedBuild(params) : null;
       if (hasSharedBuild) stored = shared || {};
@@ -2990,6 +3038,14 @@
       let failed = hasSharedBuild && !shared;
       if (settingHandle && state.editGroup) { try { const p = await product(settingHandle); if (editLine) state.options = p.variants.find(v => Number(v.id) === Number(editLine.variant_id || editLine.id))?.options?.slice() || []; setSetting(p, sameSelection || !!editLine); if (shared && (state.size !== shared.size || JSON.stringify(state.options) !== JSON.stringify(shared.options))) failed = true; } catch (_) { failed = true; state.setting = null; } }
       if (diamondHandle) { try { state.diamond = await diamond(diamondHandle); } catch (_) { failed = true; state.diamond = null; } }
+      const draft = hasDesignLink ? { reference: params.get('design'), diamond: diamondHandle, size: location.hash.slice(11) } : stored.designDraft;
+      const draftDesign = draft && supplierDesigns.find(design => design.reference === draft.reference && design.shape === state.diamond?.shape && Number.isFinite(design.price));
+      if (draftDesign && !freshPath && !state.setting && (params.get('step') || 'setting') === 'setting' &&
+          draft.diamond === state.diamond.handle && (!params.has('design') || params.get('design') === draft.reference)) {
+        designDraft = { ...draft, size: madeToOrderSizes.includes(draft.size) ? draft.size : '' };
+        if (!linked) Object.assign(state.filters, { design: draft.reference, style: '', metal: '' });
+      }
+      if (hasDesignLink && !designDraft) failed = true;
       if (shared && both() && state.setting.shape !== state.diamond.shape) { state.diamond = null; failed = true; }
       const savedBands = Array.isArray(stored.bands) ? stored.bands.slice(0, 2) : stored.band ? [{ handle: stored.band, options: stored.bandOptions }] : [];
       const restoreBands = editBands.length ? editBands.map((line, index) => ({ handle: line.handle, slot: Number(line.properties?._lm_band_slot ?? index) === 1 ? 1 : 0, line })) : !state.editGroup && sameSelection ? savedBands.map((b, slot) => ({ ...b, slot })) : [];
@@ -3016,7 +3072,7 @@
       track('builder_opened');
       if (both()) track('build_review_reached');
     }
-    window.addEventListener('hashchange', () => { if (location.hash.startsWith('#build=')) location.reload(); });
+    window.addEventListener('hashchange', () => { if (location.hash.startsWith('#build=') || location.hash.startsWith('#ring-size=')) location.reload(); });
     window.addEventListener('popstate', () => { location.reload(); });
     restore();
   }
