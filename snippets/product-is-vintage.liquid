@@ -8,9 +8,17 @@
   assign type_l = product.type | downcase
   assign title_l = product.title | downcase
   assign tags_l = product.tags | join: ' ' | downcase
+  # "Antique cushion", "antique oval" and the like are diamond cut names, not
+  # the piece's age: a new ring tagged with its cut is not vintage.
+  assign age_tags_l = tags_l | replace: '-', ' '
+  assign cut_names = 'cushion,oval,round,pear,asscher,emerald,marquise,radiant,princess,heart,old mine,old european,cut,style,inspired' | split: ','
+  for cut in cut_names
+    assign cut_name = 'antique ' | append: cut
+    assign age_tags_l = age_tags_l | remove: cut_name
+  endfor
   assign vintage = false
 
-  if tags_l contains 'vintage' or tags_l contains 'estate' or tags_l contains 'pre-owned' or tags_l contains 'preowned' or tags_l contains 'antique' or tags_l contains 'designer-jewelry'
+  if tags_l contains 'vintage' or tags_l contains 'estate' or tags_l contains 'pre-owned' or tags_l contains 'preowned' or age_tags_l contains 'antique' or tags_l contains 'designer-jewelry'
     assign vintage = true
   elsif type_l contains 'vintage' or type_l contains 'estate' or type_l contains 'pre-owned' or type_l contains 'preowned'
     assign vintage = true
