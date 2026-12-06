@@ -501,6 +501,12 @@ Current recurring jobs:
   The colored loose-diamond syncs use the same window at :07 and :37.
 - Back Vault estate jewelry sync, Sunday, Tuesday, and Thursday at 00:17 UTC
   (7:17 PM EST, inside that window) (`lmny-feeds/src/backvault/`).
+- Store reviews sync, daily 14:23 UTC (`.github/workflows/store-reviews-sync.yml`,
+  `lmny-feeds/src/storeReviews.ts`): the store's Google rating, count, and six
+  newest reviews with text (any star rating, word for word) into shop metafield
+  `lmny.store_reviews`, shown on every product page by
+  `snippets/store-reviews.liquid` (merchant decision 2026-12-05). They are store
+  reviews: never Product rating structured data.
 - Royal Chain cost refresh, monthly (`.github/workflows/royalchain-costs.yml`,
   `lmny-feeds/scripts/royalchain-costs.ts`; recipe H).
 - Journal drafting job, weekly, Monday 13:23 UTC
