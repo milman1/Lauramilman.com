@@ -51,7 +51,6 @@
         var ring = choice && choice.querySelector('input:checked')?.value === 'ring';
         if (build) build.hidden = !ring;
         buy.hidden = !!ring;
-        if (settings) settings.hidden = !ring;
         if (dockBuild) dockBuild.hidden = !ring;
         if (dockBuy) dockBuy.hidden = !!ring;
       }
