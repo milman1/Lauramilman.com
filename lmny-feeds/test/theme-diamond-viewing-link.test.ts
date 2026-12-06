@@ -7,11 +7,12 @@ function themeFile(path: string): string {
 
 const page = themeFile('sections/main-product-diamond.liquid');
 const service = themeFile('snippets/diamond-service-details.liquid');
-const form = themeFile('sections/private-client.liquid');
+const appointments = themeFile('snippets/product-appointment-links.liquid');
+const inquiry = themeFile('snippets/product-inquiry.liquid');
+const styles = themeFile('assets/diamond-purchase-choice.css');
 
 // The tiles and "Meet Laura" box were built in the Shopify theme editor on
-// 2026-11-26 (snippets/diamond-service-details.liquid). These tests protect
-// their facts and links, not their design.
+// 2026-11-26 (snippets/diamond-service-details.liquid).
 describe('delivery tiles and private viewing on loose diamond pages', () => {
   it('sit between the buy buttons and the cart link, only while the stone is for sale', () => {
     const at = page.indexOf("render 'diamond-service-details'");
@@ -28,12 +29,22 @@ describe('delivery tiles and private viewing on loose diamond pages', () => {
     expect(service).toContain('Free insured U.S. delivery.');
   });
 
-  it('open the viewing form with diamond sourcing selected and this stone filled in', () => {
-    expect(service).toContain('href="/pages/private-clients?interest=diamond&amp;piece={{ viewing_piece | url_encode }}"');
-    expect(service).toContain("assign viewing_piece = product.title | append: ' ' | append: shop.url | append: product.url");
+  it('groups two booking links and one product inquiry in the available stone card', () => {
     expect(service).toContain('href="#MeetLaura-{{ section.id }}"');
     expect(service).toContain('id="MeetLaura-{{ section.id }}"');
-    expect(form).toContain("if (interest === 'diamond') interestSelect.value = 'Diamond or gemstone sourcing';");
-    expect(form).toContain("var piece = params.get('piece')");
+    expect(service).toContain("render 'product-appointment-links', section_id: section.id, product: product, short_labels: true");
+    expect(service).toContain("render 'product-inquiry', product: product, compact: true, question_label: question_label");
+    expect(service).toContain('id="PdpInquire"');
+    expect(service).not.toContain('request_diamond_viewing');
+    expect(appointments).toContain('hello-lauramilman/30min?a1=');
+    expect(appointments).toContain('hello-lauramilman/virtual-meeting?a1=');
+    expect(styles).toMatch(/\.dpdp-service__meet \.product-appointment-links\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+  });
+
+  it('retains the original email inquiry with product details and a fallback for unavailable stones', () => {
+    expect(page).toMatch(/unless v\.available -%\}\s*\{% render 'product-inquiry', product: product %\}\s*\{%- endunless/);
+    expect(inquiry).toContain("form 'contact', id: 'PdpAskForm'");
+    expect(inquiry).toContain('name="contact[product_url]"');
+    expect(inquiry).toContain('name="contact[stock_number]"');
   });
 });
