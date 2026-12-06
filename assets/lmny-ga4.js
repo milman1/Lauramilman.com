@@ -2,13 +2,14 @@
   'use strict';
   if (window.LMNYGa4) return;
   const destination = 'G-CTWW9B42MX';
-  const events = new Set(['builder_opened', 'builder_path_selected', 'build_review_reached', 'product_viewed', 'setting_selected', 'diamond_selected', 'build_saved', 'build_shared', 'band_selected', 'build_added_to_cart', 'diamond_purchase_viewed', 'purchase_mode_selected', 'ring_builder_started', 'diamond_added_to_cart']);
+  const events = new Set(['builder_opened', 'builder_path_selected', 'build_review_reached', 'product_viewed', 'setting_selected', 'diamond_selected', 'build_saved', 'build_shared', 'band_selected', 'build_added_to_cart', 'diamond_purchase_viewed', 'purchase_mode_selected', 'ring_builder_started', 'diamond_added_to_cart', 'diamond_cart_attempted', 'diamond_cart_failed']);
   const values = {
     screen: ['start', 'catalog', 'detail', 'review', 'diamond_product'],
     purchase_mode: ['build_ring', 'diamond_only'],
     entry_point: ['main_cta', 'sticky_cta', 'setting_card', 'all_settings', 'add_to_cart', 'buy_now'],
     origin: ['lab', 'natural'], device_type: ['mobile', 'desktop'],
-    product_kind: ['setting', 'diamond', 'band']
+    product_kind: ['setting', 'diamond', 'band'],
+    failure_reason: ['inventory_unavailable', 'missing_variant', 'shopify_rejected', 'rate_limited', 'server_error', 'request_failed']
   };
   const allowed = () => window.Shopify?.customerPrivacy?.analyticsProcessingAllowed?.() === true;
   const cartHandoffKey = 'lmny_ga4_cart_handoff_v1';
@@ -57,7 +58,7 @@
       });
     }
     if (!events.has(name) || !allowed()) return Promise.resolve(false);
-    const productEvent = ['diamond_purchase_viewed', 'purchase_mode_selected', 'ring_builder_started', 'diamond_added_to_cart'].includes(name);
+    const productEvent = ['diamond_purchase_viewed', 'purchase_mode_selected', 'ring_builder_started', 'diamond_added_to_cart', 'diamond_cart_attempted', 'diamond_cart_failed'].includes(name);
     if (productEvent && data.screen !== 'diamond_product') return Promise.resolve(false);
     const params = { page_location: 'https://www.lauramilman.com/pages/ring-builder', page_referrer: '', page_title: 'Build your ring' };
     if (data.screen === 'diamond_product') {

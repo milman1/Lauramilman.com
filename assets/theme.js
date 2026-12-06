@@ -62,6 +62,8 @@ function addVariantToCart(variantId, quantity, properties) {
       if (!res.ok || data.status) {
         var err = new Error(data.description || data.message || 'Could not add to cart');
         err.payload = data;
+        err.cartFailure = res.status === 429 ? 'rate_limited' : res.status >= 500 ? 'server_error' :
+          /sold out|out of stock|not available|cannot add more|can.t add more/i.test(err.message) ? 'inventory_unavailable' : 'shopify_rejected';
         throw err;
       }
       return data;
@@ -122,7 +124,11 @@ function formLineProperties(form) {
     var quantity = quantityInput ? parseInt(quantityInput.value, 10) : 1;
     var goCheckout = atcBtn.hasAttribute('data-buy-now');
 
-    if (!variantId) return;
+    form.dispatchEvent(new CustomEvent('lm:product-cart-attempted', { detail: { checkout: goCheckout } }));
+    function reportCartFailure(reason) {
+      form.dispatchEvent(new CustomEvent('lm:product-cart-failed', { detail: { checkout: goCheckout, reason: reason } }));
+    }
+    if (!variantId) { reportCartFailure('missing_variant'); return; }
 
     atcBtn.disabled = true;
     var originalText = atcBtn.textContent;
@@ -146,7 +152,8 @@ function formLineProperties(form) {
           atcBtn.disabled = false;
         }, 2500);
       })
-      .catch(function () {
+      .catch(function (error) {
+        reportCartFailure(error?.cartFailure || 'request_failed');
         atcBtn.textContent = 'Error — try again';
         atcBtn.disabled = false;
         setTimeout(function () {

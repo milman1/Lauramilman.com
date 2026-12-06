@@ -56,7 +56,7 @@ async function pageFor(options={},width=1440,javascript=true) {
  await page.route('**/*',route=>{
   const req=route.request(),url=new URL(req.url());
   if (url.hostname === 'calendly.com') return route.fulfill({contentType:'text/html',body:'<h1>Calendly booking</h1>'});
-  if(req.method()==='POST'){posts.push({path:url.pathname,body:req.postDataJSON()});return route.fulfill({status:options.failCart?422:200,contentType:'application/json',body:options.failCart?'{}':'{"id":123456,"quantity":1}'});}
+  if(req.method()==='POST'){posts.push({path:url.pathname,body:req.postDataJSON()});return route.fulfill({status:options.failCart?422:200,contentType:'application/json',body:options.failCart?'{"description":"Sold out"}':'{"id":123456,"quantity":1}'});}
   if(url.pathname==='/cart.js')return route.fulfill({contentType:'application/json',body:'{"items":[],"item_count":1}'});
   if(url.pathname.startsWith('/assets/'))return route.fulfill({contentType:url.pathname.endsWith('.css')?'text/css':'text/javascript',body:read(url.pathname.slice(1))});
   if(req.resourceType()==='image') {
@@ -159,7 +159,7 @@ for (const allowed of [true,false]) {
  await p.locator('[data-diamond-buy] .atc-btn').first().click();
  await p.waitForFunction(()=>document.querySelector('[data-diamond-buy] .atc-btn').textContent.includes('Added'));
  let events=await p.evaluate(()=>tracked);
- assert.deepEqual(events.map(e=>e.name),allowed?['lmny_diamond_purchase_viewed','lmny_diamond_added_to_cart']:[],'Diamond only is already chosen, so adding needs no mode switch');
+ assert.deepEqual(events.map(e=>e.name),allowed?['lmny_diamond_purchase_viewed','lmny_diamond_cart_attempted','lmny_diamond_added_to_cart']:[],'Diamond only is already chosen, so adding needs no mode switch');
  if(!allowed){await p.evaluate(()=>{window.allowed=true;document.dispatchEvent(new Event('visitorConsentCollected'));});assert.deepEqual(await p.evaluate(()=>tracked.map(e=>e.name)),['lmny_diamond_purchase_viewed']);}
  await p.evaluate(()=>{window.allowed=false;document.dispatchEvent(new Event('visitorConsentCollected'));});
  const count=await p.evaluate(()=>tracked.length);
@@ -180,11 +180,17 @@ for (const allowed of [true,false]) {
  assert.equal(events.filter(e=>e.name==='lmny_purchase_mode_selected').length,1);
  await p.close();
 }
-{
+for (const [selector,entryPoint] of [['[data-diamond-buy] .atc-btn','add_to_cart'],['[data-buy-now]','buy_now']]) {
  const {page:p}=await pageFor({tracking:true,failCart:true});
  await p.locator('[data-diamond-choice] input[value="diamond"]').check();
- await p.locator('[data-diamond-buy] .atc-btn').first().click();
- await p.waitForFunction(()=>!document.querySelector('[data-diamond-buy] .atc-btn').disabled);
+ await p.locator(selector).first().click();
+ await p.waitForFunction(()=>tracked.some(e=>e.name==='lmny_diamond_cart_failed'));
+ const [,attempt,failure]=await p.evaluate(()=>tracked);
+ assert.equal(attempt.name,'lmny_diamond_cart_attempted');
+ assert.equal(attempt.data.entry_point,entryPoint);
+ assert.equal(failure.name,'lmny_diamond_cart_failed');
+ assert.equal(failure.data.entry_point,entryPoint);
+ assert.equal(failure.data.failure_reason,'inventory_unavailable');
  assert.equal(await p.evaluate(()=>tracked.some(e=>e.name==='lmny_diamond_added_to_cart')),false);
  await p.close();
 }
