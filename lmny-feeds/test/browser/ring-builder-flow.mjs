@@ -136,6 +136,50 @@ for (const { width, entry } of [{ width: 390, entry: 'diamond' }, { width: 1024,
 }
 console.log('PASS mobile diamond-first and desktop setting-first checkout, current variants, required size, and matching cart lines.');
 
+// Save the checkout flow shoppers reach from a public setting link.
+{
+ const page = await newPage();
+ await page.setViewportSize({ width: 390, height: 844 });
+ await page.emulateMedia({ reducedMotion: 'reduce' });
+ await page.addInitScript(() => {
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: async url => { window.copiedBuild = url; } }, configurable: true });
+ });
+ const url = new URL('https://lmny.test/pages/ring-builder?start=diamond&step=setting&shape=Oval&style=three-stone');
+ url.searchParams.set('diamond', diamonds[0].handle);
+ await page.goto(url.href);
+ const choice = page.locator('[data-design-checkout]').first();
+ await choice.locator('summary').click();
+ await page.waitForFunction(() => document.activeElement?.matches('[data-buy-design] select'));
+ const design = await choice.locator('form').getAttribute('data-buy-design');
+ await choice.locator('select').selectOption('6.5');
+ const save = choice.getByRole('button', { name: 'Save this build' });
+ await save.click();
+ await page.waitForFunction(() => window.copiedBuild);
+ const link = await page.evaluate(() => window.copiedBuild);
+ const reopened = await newPage();
+ await reopened.goto(link);
+ const restored = reopened.locator('[data-design-checkout][open] form');
+ await restored.waitFor();
+ assert.equal(await restored.getAttribute('data-buy-design'), design);
+ assert.equal(await restored.locator('select').inputValue(), '6.5');
+ assert.equal(new URL(reopened.url()).searchParams.get('diamond'), diamonds[0].handle);
+ await page.goto('https://lmny.test/pages/ring-builder');
+ const local = page.locator('[data-design-checkout][open] form');
+ await local.waitFor();
+ assert.equal(await local.getAttribute('data-buy-design'), design);
+ assert.equal(await local.locator('select').inputValue(), '6.5');
+ await reopened.evaluate(() => {
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { throw new Error('unavailable'); } }, configurable: true });
+ });
+ await restored.getByRole('button', { name: 'Save this build' }).click();
+ const fallback = restored.getByRole('textbox', { name: 'Copy this link to reopen your build' });
+ await fallback.waitFor();
+ assert.equal(await fallback.inputValue(), link);
+ await page.close();
+ await reopened.close();
+}
+console.log('PASS public made-to-order builds resume from local storage or a copied link in a fresh browser context.');
+
 // Required sizing and purchase stay ahead of optional bands on both layouts.
 for (const width of [390, 1024]) {
  const p = await newPage(); await p.setViewportSize({width, height:844});
