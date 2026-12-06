@@ -47,6 +47,15 @@
         if (viewCart && event.detail?.checkout !== true) viewCart.hidden = false;
         track('diamond_added_to_cart', { purchase_mode: 'diamond_only', entry_point: event.detail?.checkout === true ? 'buy_now' : 'add_to_cart' });
       });
+      ['attempted', 'failed'].forEach(function (outcome) {
+        add?.form?.addEventListener('lm:product-cart-' + outcome, function (event) {
+          track('diamond_cart_' + outcome, {
+            purchase_mode: 'diamond_only',
+            entry_point: event.detail?.checkout === true ? 'buy_now' : 'add_to_cart',
+            failure_reason: event.detail?.reason
+          });
+        });
+      });
       function selectMode() {
         var ring = choice && choice.querySelector('input:checked')?.value === 'ring';
         if (build) build.hidden = !ring;
