@@ -38,7 +38,7 @@
     const counted = (key, count) => t(Number(count) === 1 && translations[key + '_one'] ? key + '_one' : key, { count: Number(count).toLocaleString() });
     const button = (key, action, cls = 'primary', extra = '') => `<button type="button" class="${cls}" data-action="${esc(action)}" ${extra}>${esc(t(key))}</button>`;
     const image = (src, alt = '', cls = '', eager = false) => safeURL(src) ? `<img class="${cls}" src="${esc(safeURL(src))}" alt="${esc(alt)}" width="800" height="800" loading="${eager ? 'eager' : 'lazy'}" decoding="async">` : '';
-    const state = { screen: 'start', kind: 'diamond', entry: '', setting: null, diamond: null, bandSelections: [{ product: null, options: [] }, { product: null, options: [] }], bandSlot: 0, bandsCollapsed: false, bandCategory: 'diamond', showAllBands: false, bandMetal: '', bandStyle: '', options: [], size: '', choicePrompt: false, engraving: '', font: 'block', date: '', detail: null, photo: 0, page: 1, totalPages: 1, rows: [], busy: false, generation: 0, group: '', editGroup: '', filters: { origin: 'lab', shape: 'Oval', style: '', metal: '', color: '', clarity: '', cut: '', min_carat: '', max_carat: '', min_price: '', max_price: '', sort: 'price_asc' } };
+    const state = { screen: 'start', kind: 'diamond', entry: '', setting: null, diamond: null, bandSelections: [{ product: null, options: [] }, { product: null, options: [] }], bandSlot: 0, bandsCollapsed: false, bandCategory: 'diamond', showAllBands: false, bandMetal: '', bandStyle: '', options: [], size: '', choicePrompt: false, engraving: '', font: 'block', date: '', detail: null, photo: 0, page: 1, totalPages: 1, rows: [], busy: false, generation: 0, group: '', editGroup: '', filters: { origin: 'lab', shape: '', style: '', metal: '', color: '', clarity: '', cut: '', min_carat: '', max_carat: '', min_price: '', max_price: '', sort: 'price_asc' } };
     let historyMode = 'replace', navPush = false;
     // The picker edits one slot; totals, persistence and cart operations use both.
     Object.defineProperties(state, {
@@ -90,9 +90,18 @@
     const metalOf = text => (String(text || '').match(/platinum|white|yellow|rose/i) || [''])[0].toLowerCase();
     const metalName = metal => t('metal_' + metal);
     const settingMetals = p => [...new Set(p.variants.filter(v => v.available).map(v => metalOf(v.options.join(' '))).concat(metalOf(p.title)).filter(Boolean))];
-    const caratChips = [['1', '1.49'], ['1.5', '1.99'], ['2', '2.99'], ['3', '']];
-    const gradePick = { color: 'G,F,E,D', clarity: 'VS2,VS1,VVS2,VVS1,IF,FL' };
-    let ready = false, searchTimer = 0;
+    let ready = false;
+    let diamondSearchStarted = false;
+    const diamondGrades = Object.fromEntries(['color', 'clarity', 'cut'].map(key => [
+      key, [...shapeDoc.querySelectorAll('[data-scale="' + key + '"] input')].map(input => input.value)
+    ]));
+    const diamondPreferences = ['shape', 'min_carat', 'max_carat', 'min_price', 'max_price', 'color', 'clarity', 'cut'];
+    const coloredCollections = {
+      'colored-lab': 'colored-lab-grown-diamonds',
+      'colored-natural': 'colored-natural-diamonds'
+    };
+    const isColored = origin => Object.hasOwn(coloredCollections, origin);
+
     const bandVariant = (slot = state.bandSlot) => { const b = state.bandSelections[slot]; return b.product?.variants.find(v => v.available && v.options.every((value, i) => value === b.options[i])) || null; };
     const chosenBands = () => state.bandSelections.map((b, slot) => ({ ...b, slot, variant: bandVariant(slot) })).filter(b => b.product);
     const bandsValid = () => chosenBands().every(b => b.variant);
@@ -191,7 +200,7 @@
       if (step) u.searchParams.set('step', step);
       for (const key of urlFilters) {
         const value = state.filters[key];
-        const skip = !value || (key === 'origin' && value === 'lab') || (key === 'sort' && value === 'price_asc') || (key === 'shape' && value === 'Oval' && !state.filters.style);
+        const skip = !value || (key === 'origin' && value === 'lab') || (key === 'sort' && value === 'price_asc');
         if (!skip) u.searchParams.set(key, value);
       }
       const next = u.pathname + u.search + u.hash;
@@ -270,7 +279,7 @@
     }
     async function diamond(handle, supplied) {
       const p = await product(handle);
-      if (p.setting || !['Lab-Grown Diamond', 'Natural Diamond'].includes(p.type) || !shapes.includes(p.shape)) throw new Error(t('unavailable'));
+      if (p.setting || !['Lab-Grown Diamond', 'Natural Diamond'].includes(p.type) || !p.shape || !shapeKnown(p.shape)) throw new Error(t('unavailable'));
       if (state.setting && state.setting.shape !== p.shape) throw new Error(t('wrong_shape'));
       let spec = supplied;
       if (!spec && cfg.apiBase) {
@@ -317,7 +326,9 @@
       if (state.busy) lockControls();
     }
     function lockControls() {
-      root.querySelectorAll('button,input,select').forEach(el => { el.disabled = true; });
+      root.querySelectorAll('button,input,select').forEach(el => {
+        if (!el.closest('#RingDesignHelpForm')) el.disabled = true;
+      });
       root.setAttribute('aria-busy', 'true');
     }
     function start() {
@@ -349,134 +360,80 @@
         const diamondLabel = lock ? `<div class="setting-diamond">${image(lock.image, '', 'thumb')}<div><span class="eyebrow">Your center diamond</span><strong>${esc(lock.title)}</strong></div>${button('clear_diamond', 'clear-diamond', 'link')}</div>` : '';
         return `${diamondLabel}<div class="setting-styles" role="group" aria-label="Setting style">${styleButtons}</div>${shapeField || metalField ? `<div class="filters setting-filters">${shapeField}${metalField}</div>` : ''}`;
       }
-      return root.querySelector('[data-diamond-filter-template]').innerHTML + (lock ? `<p class="quiet">${esc(t('shape_locked', { shape }))} ${button('clear_setting', 'clear-setting', 'link')}</p>` : '');
+      return diamondFilters(shape, lock);
     }
-    function paintDiamondFilters() {
-      const form = main.querySelector('#DiamondFilterForm');
-      if (!form) return;
-      form.dataset.searchForm = '';
-      const isNatural = state.filters.origin === 'natural';
-      main.querySelector('.diamond-search').classList.toggle('lm-dfilter--navy', !isNatural);
-      main.querySelectorAll('.lm-dfilter__origin-btn').forEach(link => {
-        const origin = link.getAttribute('href').includes('/natural-') ? 'natural' : link.getAttribute('href').includes('/lab-grown-') ? 'lab' : '';
-        if (!origin) { link.hidden = true; return; }
-        link.dataset.origin = origin;
-        link.classList.toggle('is-active', state.filters.origin === origin);
-        if (state.filters.origin === origin) link.setAttribute('aria-current', 'page'); else link.removeAttribute('aria-current');
-      });
-      form.querySelector('.lm-dfilter__reset').dataset.action = 'reset';
-      form.querySelectorAll('.lm-shape input').forEach(input => {
-        const wanted = (state.setting?.shape || state.filters.shape).split(',').map(value => value.trim().toLowerCase());
-        input.checked = String(input.value).split(',').some(value => wanted.includes(value.trim().toLowerCase()));
-        input.disabled = !!state.setting;
-        input.parentElement.classList.toggle('is-active', input.checked);
-      });
-      const more = form.querySelector('.more-shapes');
-      if (more && more.querySelector('input:checked')) more.open = true;
-      form.querySelectorAll('.carat-chips [data-action^="carat-"]').forEach((chip, i) => {
-        const [low, high] = caratChips[i];
-        chip.setAttribute('aria-pressed', String(state.filters.min_carat === low && state.filters.max_carat === high));
-      });
-      form.querySelector('[data-action="pick-grades"]')?.setAttribute('aria-pressed', String(state.filters.color === gradePick.color && state.filters.clarity === gradePick.clarity));
-      const toggle = form.querySelector('[data-action="more-filters"]');
-      if (toggle) {
-        const picked = ['color', 'clarity', 'cut'].filter(key => state.filters[key]).length;
-        toggle.textContent = t(toggle.getAttribute('aria-expanded') === 'true' ? 'fewer_filters' : 'more_filters') + (picked ? ' (' + picked + ')' : '');
-      }
-      form.querySelectorAll('[data-scale]').forEach(scale => {
-        const picked = state.filters[scale.dataset.scale].split(',').filter(Boolean);
-        scale.querySelectorAll('input').forEach(input => {
-          input.checked = picked.includes(input.value);
-          input.parentElement.classList.toggle('is-in-range', input.checked);
-          input.parentElement.classList.toggle('is-floor', input.checked);
-        });
-        scale.querySelector('[data-scale-fill]').style.right = '100%';
-        const hint = scale.parentElement.querySelector('[data-scale-hint]');
-        if (!hint.dataset.any) hint.dataset.any = hint.textContent;
-        hint.textContent = picked.length ? picked.join(', ') : hint.dataset.any;
-      });
-      form.querySelectorAll('[data-range]').forEach(range => {
-        const key = range.dataset.rangeKey;
-        const floor = key === 'carat' ? 0.3 : 0;
-        const ceil = key === 'carat' ? (isNatural ? 30 : 15) : (isNatural ? 250000 : 50000);
-        range.dataset.ceil = ceil;
-        ['min', 'max'].forEach(side => {
-          const input = range.querySelector('[data-range-' + side + ']');
-          input.dataset.filter = side + '_' + key;
-          input.max = ceil;
-          input.placeholder = String(side === 'min' ? floor : ceil);
-          // The ceiling is a placeholder, not the value. Writing 250000 back into
-          // the field after the shopper applied 15000 made the box disagree with the results.
-          if (document.activeElement !== input) input.value = state.filters[side + '_' + key] || '';
-        });
-        const rawLow = range.querySelector('[data-range-min]').value;
-        const rawHigh = range.querySelector('[data-range-max]').value;
-        const low = rawLow === '' ? floor : Number(rawLow);
-        const high = rawHigh === '' ? ceil : Number(rawHigh);
-        const pct = n => Math.max(0, Math.min(100, (n - floor) / (ceil - floor) * 100));
-        const fill = range.querySelector('[data-range-fill]');
-        fill.style.left = Math.min(pct(low), pct(high)) + '%';
-        fill.style.right = (100 - Math.max(pct(low), pct(high))) + '%';
-      });
-    }
-    function decorateShapes() {
-      const grid = main.querySelector('#DiamondFilterForm .lm-dfilter__shapes');
-      if (!grid) return;
-      const custom = [];
-      grid.querySelectorAll('.lm-shape').forEach(label => {
-        const n = settingCount([label.querySelector('.lm-shape__name')?.textContent || '', label.querySelector('input').value].join(','));
-        if (!n) { custom.push(label); return; }
-        const fit = document.createElement('span');
-        fit.className = 'lm-shape__fit';
-        fit.textContent = counted('shape_settings', n);
-        label.append(fit);
-      });
-      if (!custom.length) return;
-      const more = document.createElement('details');
-      more.className = 'more-shapes';
-      more.innerHTML = `<summary>${esc(t('more_shapes', { count: custom.length }))}</summary><div class="lm-dfilter__shapes"></div>`;
-      more.lastElementChild.append(...custom);
-      grid.after(more);
-    }
-    function decorateFilters() {
-      const form = main.querySelector('#DiamondFilterForm');
-      const carat = form?.querySelector('[data-range-key="carat"]');
-      if (!form || !carat) return;
-      const chips = document.createElement('div');
-      chips.className = 'carat-chips';
-      chips.setAttribute('role', 'group');
-      chips.setAttribute('aria-label', t('carat_sizes'));
-      chips.innerHTML = caratChips.map(([low, high], i) => `<button type="button" class="chip" data-action="carat-${i}" aria-pressed="false">${esc(t(high ? 'carat_value' : 'carat_plus', { carat: low }))}</button>`).join('') + `<button type="button" class="chip" data-action="pick-grades" aria-pressed="false">${esc(t('pick_grades'))}</button>`;
-      carat.before(chips);
-      const groups = [...form.querySelectorAll('[data-scale]')].map(scale => scale.closest('.lm-dfilter__group'));
-      if (!groups.length) return;
-      const more = document.createElement('div');
-      more.className = 'more-filters';
-      more.dataset.moreFilters = '';
-      more.hidden = !state.moreFilters && !['color', 'clarity', 'cut'].some(key => state.filters[key]);
-      groups[0].before(more);
-      more.append(...groups);
-      more.insertAdjacentHTML('beforebegin', `<button type="button" class="more-toggle" data-action="more-filters" aria-expanded="${!more.hidden}"></button>`);
+    function diamondFilters(shape, lock) {
+      const choices = [['', t('all_shapes')], ...listedShapes.map(value => [value, value])];
+      const selected = choices.find(([value]) => value.toLowerCase() === shape.toLowerCase())?.[0] ?? shape;
+      if (!choices.some(([value]) => value === selected)) choices.push([selected, selected]);
+      const colored = isColored(state.filters.origin);
+      const largeRange = colored || state.filters.origin === 'natural';
+      const numberField = (key, label, min, max, step) => '<label>' + esc(t(label).replace('USD', colored ? cfg.currency : 'USD')) +
+        '<input type="number" data-filter="' + key + '" min="' + min + '" max="' + max +
+        '" step="' + step + '" value="' + esc(state.filters[key]) + '"></label>';
+      const gradeFields = Object.entries(diamondGrades).filter(([key]) => !colored || key === 'clarity').map(([key, grades]) => {
+        const current = state.filters[key];
+        const options = [['', t('any_grade')], ...grades.map(grade => [grade, grade])];
+        if (current && !grades.includes(current)) options.push([current, current]);
+        return selectField(key, key, options, current);
+      }).join('');
+      const diamondTypes = [['lab', t('lab')], ['natural', t('natural')], ['colored-lab', t('colored_lab')], ['colored-natural', t('colored_natural')]];
+      const hueChoices = (window.LMNYColoredDiamonds?.hues || []).map(hue => [hue, hue]);
+      return `<form id="DiamondFilterForm" class="guided-diamond-filter" data-search-form>
+        <p class="quiet">${esc(t('diamond_search_intro'))}</p>
+        <div class="guided-diamond-fields">
+          ${selectField('diamond_type', 'origin', diamondTypes, state.filters.origin)}
+          ${selectField('shape', 'shape', choices, selected, !!lock)}
+          ${colored ? selectField('color', 'color', [['', t('any_grade')], ...hueChoices], state.filters.color) : ''}
+          ${numberField('min_carat', 'carat_min', 0.3, largeRange ? 30 : 15, 0.01)}
+          ${numberField('max_carat', 'carat_max', 0.3, largeRange ? 30 : 15, 0.01)}
+          ${numberField('max_price', 'price_max', 0, largeRange ? 250000 : 50000, 1)}
+        </div>
+        <details class="guided-diamond-grades" data-more-filters ${state.moreFilters || Object.keys(diamondGrades).some(key => state.filters[key]) || state.filters.min_price ? 'open' : ''}>
+          <summary>${esc(t('more_filters'))}</summary>
+          <div class="guided-diamond-fields">${numberField('min_price', 'price_min', 0, largeRange ? 250000 : 50000, 1)}${gradeFields}</div>
+        </details>
+        ${lock ? `<p class="quiet">${esc(t('shape_locked', { shape }))} ${button('clear_setting', 'clear-setting', 'link')}</p>` : ''}
+        <div class="guided-diamond-actions">
+          <button type="submit" class="primary">${esc(t('apply'))}</button>
+          ${button('reset', 'reset', 'link')}
+        </div>
+      </form>`;
     }
     function readDiamondFilters() {
       const form = main.querySelector('#DiamondFilterForm');
-      if (!form) return;
-      if (!state.setting) state.filters.shape = [...form.querySelectorAll('.lm-shape input:checked')].map(input => input.value).join(',');
-      for (const key of ['color', 'clarity', 'cut']) state.filters[key] = [...form.querySelectorAll('[data-scale="' + key + '"] input:checked')].map(input => input.value).join(',');
-      form.querySelectorAll('[data-range]').forEach(range => {
-        const key = range.dataset.rangeKey;
-        for (const side of ['min', 'max']) {
-          const value = range.querySelector('[data-range-' + side + ']').value.trim();
-          const bound = side === 'min' ? range.dataset.floor : range.dataset.ceil;
-          state.filters[side + '_' + key] = value === '' || Number(value) === Number(bound) ? '' : value;
-        }
-      });
+      if (!form) return false;
+      let changed = false;
+      for (const input of form.querySelectorAll('[data-filter]:not(:disabled)')) {
+        const key = input.dataset.filter;
+        const value = input.value.trim();
+        if (key === 'shape' && value && value.toLowerCase() === state.filters.shape.toLowerCase()) continue;
+        if (value !== state.filters[key]) changed = true;
+        state.filters[key] = value;
+      }
+      const largeRange = isColored(state.filters.origin) || state.filters.origin === 'natural';
+      for (const input of form.querySelectorAll('input[type="number"]')) {
+        input.max = input.dataset.filter.endsWith('carat') ? (largeRange ? 30 : 15) : (largeRange ? 250000 : 50000);
+      }
+      state.moreFilters = form.querySelector('[data-more-filters]').open;
+      return changed;
     }
-
+    function clearDiamondResults() {
+      diamondSearchStarted = false;
+      state.generation++;
+      searchController?.abort();
+      state.page = 1;
+      state.rows = [];
+      const matches = main.querySelector('[data-diamond-matches]');
+      if (matches) {
+        matches.hidden = true;
+        for (const key of ['results', 'pager', 'count']) matches.querySelector('[data-' + key + ']').replaceChildren();
+      }
+    }
     function catalogShell() {
       const k = state.kind;
-      main.innerHTML = `<div class="heading"><h2>${esc(t('choose_' + k))}.</h2>${button('back', 'back-step', 'link')}</div>${filters()}<div class="toolbar"><span class="quiet" data-count ${k === 'setting' ? 'aria-live="polite"' : ''}>${esc(t('loading'))}</span>${k === 'diamond' ? `<label>${esc(t('sort'))}<select data-sort>${['price_asc', 'price_desc', 'carat_asc', 'carat_desc'].map(s => `<option value="${s}" ${state.filters.sort === s ? 'selected' : ''}>${esc(t(s))}</option>`).join('')}</select></label>` : ''}</div><div data-results></div><div class="pager" data-pager></div><p class="quiet rule">${esc(t(k === 'diamond' ? 'unit_usd' : 'setting_only'))}</p>`;
-      if (k === 'diamond') { decorateShapes(); decorateFilters(); paintDiamondFilters(); }
+      const results = `<div class="toolbar"><span class="quiet" data-count aria-live="polite"></span>${k === 'diamond' ? `<label>${esc(t('sort'))}<select data-sort>${['price_asc', 'price_desc', 'carat_asc', 'carat_desc'].map(s => `<option value="${s}" ${state.filters.sort === s ? 'selected' : ''}>${esc(t(s))}</option>`).join('')}</select></label>` : ''}</div><div data-results></div><div class="pager" data-pager></div><p class="quiet rule">${esc(t(k === 'diamond' ? (isColored(state.filters.origin) ? 'colored_prices' : 'unit_usd') : 'setting_only'))}</p>`;
+      main.innerHTML = `<div class="heading"><h2>${esc(t('choose_' + k))}.</h2>${button('back', 'back-step', 'link')}</div>${filters()}${k === 'diamond' ? `<div data-diamond-matches hidden>${results}</div>` : results}`;
     }
     function empty(settings = false) {
       return `<div class="empty"><h3>${esc(t('no_matches'))}</h3><p class="quiet">${esc(t(settings ? 'no_settings' : 'widen'))}</p>${settings ? `<a class="secondary" href="${esc(cfg.contact)}">${esc(t('custom_setting'))}</a>` : button('reset', 'reset', 'secondary')}</div>`;
@@ -2068,11 +2025,8 @@
         return !((low !== '' && (!Number.isFinite(Number(low)) || Number(low) < 0)) || (high !== '' && (!Number.isFinite(Number(high)) || Number(high) < 0)) || (low !== '' && high !== '' && Number(low) > Number(high)));
       });
     }
-    function queueSearch(delay) {
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => { if (!rangesValid() || state.busy) return; notice(''); state.page = 1; search(); persist(); }, delay);
-    }
     const searchCache = new Map();
+    const coloredCatalogs = new Map();
     let searchController = null;
     const searchMemoryKey = 'lmDiamondSearchV1';
     function recallSearch(key) {
@@ -2108,7 +2062,7 @@
       const count = main.querySelector('[data-count]');
       const pager = main.querySelector('[data-pager]');
       if (count) count.textContent = counted('results', response.total || 0);
-      result.innerHTML = state.rows.length ? `<div class="products">${state.rows.map((s, i) => `<article class="product"><div class="card-media" ${safeURL(s.video_urls?.[0]) ? `data-video="${esc(safeURL(s.video_urls[0]))}"` : ''}>${image(s.image_urls?.[0], stoneTitle(s))}</div><h3>${esc(stoneTitle(s))}</h3><div class="quiet">${esc([t(s.kind === 'natural' ? 'natural' : 'lab'), s.color, s.clarity, s.cut ? t('cut_value', { cut: s.cut }) : '', s.lab].filter(Boolean).join(' · '))}</div>${faceUpText(s.measurements) ? `<div class="quiet">${esc(faceUpText(s.measurements))}</div>` : ''}<div class="price">${money(Math.round(s.retail_usd * 100), 'USD')}</div>${cardActions(i)}</article>`).join('')}</div>` : empty();
+      result.innerHTML = state.rows.length ? `<div class="products">${state.rows.map((s, i) => `<article class="product"><div class="card-media" ${safeURL(s.video_urls?.[0]) ? `data-video="${esc(safeURL(s.video_urls[0]))}"` : ''}>${image(s.image_urls?.[0], stoneTitle(s))}</div><h3>${esc(stoneTitle(s))}</h3><div class="quiet">${esc([t(s.kind === 'natural' ? 'natural' : 'lab'), s.color, s.clarity, s.cut ? t('cut_value', { cut: s.cut }) : '', s.lab].filter(Boolean).join(' · '))}</div>${faceUpText(s.measurements) ? `<div class="quiet">${esc(faceUpText(s.measurements))}</div>` : ''}<div class="price">${money(Math.round((s.currency ? s.price : s.retail_usd) * 100), s.currency || 'USD')}</div>${cardActions(i)}</article>`).join('')}</div>` : empty();
       returnToCard();
       if (pager) pager.innerHTML = state.totalPages > 1 ? `${button('previous', 'previous', 'secondary', state.page <= 1 ? 'disabled' : '')}<span class="quiet">${esc(t('page', { page: state.page, pages: state.totalPages }))}</span>${button('next', 'next', 'secondary', state.page >= state.totalPages ? 'disabled' : '')}` : '';
     }
@@ -2134,15 +2088,55 @@
         return request(url, options);
       }
     }
+    async function searchColoredDiamonds(origin, signal) {
+      const path = route('collections/' + coloredCollections[origin]);
+      const colored = window.LMNYColoredDiamonds;
+      if (!colored) throw new Error(t('search_unavailable'));
+      let catalog = coloredCatalogs.get(origin);
+      if (!catalog || Date.now() - catalog.saved > 5 * 60 * 1000) {
+        const deadline = typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function'
+          ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : signal;
+        catalog = { ...await colored.loadCatalog(path, { signal:deadline }), saved: Date.now() };
+        coloredCatalogs.set(origin, catalog);
+      }
+      const selected = state.setting?.shape || state.filters.shape;
+      const matchingShapes = [...new Set(selected.split(',').flatMap(shape => {
+        const input = [...shapeDoc.querySelectorAll('.lm-shape input')].find(item =>
+          item.value.split(',').some(value => value.toLowerCase() === shape.toLowerCase()));
+        return input ? input.value.split(',') : shape || [];
+      }))];
+      const filters = { shape:matchingShapes, color:state.filters.color.split(',').filter(Boolean), clarity:state.filters.clarity.split(',').filter(Boolean) };
+      for (const key of ['min_carat', 'max_carat', 'min_price', 'max_price']) {
+        if (state.filters[key] !== '') filters[key] = Number(state.filters[key]);
+      }
+      const candidates = catalog.stones.flatMap(stone => {
+        const handle = /^\/products\/([a-z0-9-]+)(?:\?|$)/.exec(stone.url || '')?.[1];
+        return stone.available && handle && handlePattern.test(handle) && shapeKnown(stone.shape) ? [{ ...stone, handle }] : [];
+      });
+      const rows = colored.filterStones(candidates, filters, state.filters.sort);
+      const pageSize = 12;
+      return {
+        stones: rows.slice((state.page - 1) * pageSize, state.page * pageSize).map(stone => ({
+          ...stone, currency: catalog.currency || cfg.currency, kind: origin === 'colored-natural' ? 'natural' : 'lab',
+          image_urls: [stone.image], video_urls: [stone.video], cert_url: stone.report
+        })),
+        total: rows.length,
+        total_pages: Math.ceil(rows.length / pageSize)
+      };
+    }
     async function search() {
-      clearTimeout(searchTimer);
+      if (!diamondSearchStarted) return;
+      const matches = main.querySelector('[data-diamond-matches]');
+      if (!matches) return;
+      matches.hidden = false;
       const generation = ++state.generation;
       if (searchController) searchController.abort();
       const controller = new AbortController();
       searchController = controller;
       const result = main.querySelector('[data-results]');
       if (!result) return;
-      if (!cfg.apiBase) { result.innerHTML = `<p>${esc(t('search_unavailable'))}</p>`; return; }
+      const origin = state.filters.origin;
+      if (!isColored(origin) && !cfg.apiBase) { result.innerHTML = `<p>${esc(t('search_unavailable'))}</p>`; return; }
       const key = diamondQuery().toString();
       const cached = recallSearch(key);
       if (cached) paintDiamonds(cached, result);
@@ -2154,7 +2148,7 @@
         if (pager) pager.innerHTML = '';
       }
       try {
-        const response = await searchInventory(key, controller.signal);
+        const response = await (isColored(origin) ? searchColoredDiamonds(origin, controller.signal) : searchInventory(key, controller.signal));
         if (generation !== state.generation || state.screen !== 'catalog' || state.kind !== 'diamond') return;
         rememberSearch(key, response);
         paintDiamonds(response, result);
@@ -2168,7 +2162,7 @@
     }
     function cardActions(i) { return `<div class="card-actions">${button('view_details', 'details-' + i, 'secondary')}${button('select_short', 'quick-' + i)}</div>`; }
     function stoneTitle(s) { return [s.carat ? s.carat + ' ct' : '', s.shape || ''].filter(Boolean).join(' '); }
-    function stoneHandle(s) { return (s.kind === 'natural' ? 'nd-' : 'lg-') + String(s.stock_ref).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+    function stoneHandle(s) { return s.handle || (s.kind === 'natural' ? 'nd-' : 'lg-') + String(s.stock_ref).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
     async function openDetails(index, quick = false) {
       const row = state.rows[index];
       if (!row) return;
@@ -2179,7 +2173,7 @@
         const p = kind === 'setting' ? await product(row.handle) : await diamond(stoneHandle(row), row);
         if (generation !== state.generation) return;
         if (kind === 'setting' && (!p.setting || p.shape !== (state.diamond?.shape || state.filters.shape))) throw new Error(t('wrong_shape'));
-        if (kind === 'diamond') {
+        if (kind === 'diamond' && !row.handle) {
           try { p.spec = (await request(cfg.apiBase + '?stock_ref=' + encodeURIComponent(row.stock_ref), { headers: apiHeaders() })).stone || row; } catch (_) {}
           if (generation !== state.generation) return;
         }
@@ -2377,6 +2371,7 @@
     // the top; confirm at the top instead, then drop the flag so a refresh or a
     // shared link does not say "Sent" again. A failed send goes back to the form.
     function afterRingEmail() {
+      if (window.location.hash === '#RingDesignHelpForm') return;
       const mail = root.querySelector('[data-ring-email]');
       const sent = mail && !mail.hidden && mail.querySelector('[data-ring-email-sent]');
       const failed = mail && !mail.hidden && mail.querySelector('[data-ring-email-error]');
@@ -2443,7 +2438,10 @@
       if (heading) { heading.tabIndex = -1; heading.focus({ preventScroll: true }); }
     }
     function resetSearch() {
-      if (state.kind === 'diamond') state.filters.shape = state.setting?.shape || '';
+      if (state.kind === 'diamond') {
+        clearDiamondResults();
+        state.filters.shape = state.setting?.shape || '';
+      }
       for (const key of ['color', 'clarity', 'cut', 'min_carat', 'max_carat', 'min_price', 'max_price']) state.filters[key] = '';
       state.page = 1;
       notice('');
@@ -2584,7 +2582,10 @@
     }
     function choose() {
       try {
-        if (state.kind === 'setting') setSetting(state.detail);
+        if (state.kind === 'setting') {
+          clearDiamondResults();
+          setSetting(state.detail);
+        }
         else { if (state.setting && state.detail.shape !== state.setting.shape) throw new Error(t('wrong_shape')); state.diamond = state.detail; state.filters.shape = state.diamond.shape; }
         state.group = '';
         track(state.kind + '_selected');
@@ -2615,15 +2616,6 @@
       if (designChoice && !designChoice.parentElement.open && !state.busy) {
         track('setting_selected', { product_kind: 'setting' });
       }
-      const originLink = event.target.closest('[data-origin]');
-      if (originLink) {
-        event.preventDefault();
-        if (state.busy) return;
-        readDiamondFilters(); state.filters.origin = originLink.dataset.origin;
-        state.page = 1; paintDiamondFilters(); search(); persist(); return;
-      }
-      const resetLink = event.target.closest('.lm-dfilter__reset');
-      if (resetLink) event.preventDefault();
       const el = event.target.closest('[data-action]');
       if (!el || el.disabled || state.busy) return;
       const action = el.dataset.action;
@@ -2672,26 +2664,21 @@
         state.kind = action.split('-')[1]; state.page = 1; state.returnIndex = null;
         if (starting) state.entry = state.kind;
         if (state.kind === 'setting') state.filters.shape = state.diamond ? state.diamond.shape : '';
-        if (state.kind === 'diamond' && state.setting) state.filters.shape = state.setting.shape;
+        if (state.kind === 'diamond') {
+          clearDiamondResults();
+          if (state.setting) state.filters.shape = state.setting.shape;
+        }
         go('catalog');
         if (starting) track('builder_path_selected', { product_kind: state.kind });
       } else if (action.startsWith('details-')) openDetails(Number(action.slice(8)));
       else if (action.startsWith('quick-')) openDetails(Number(action.slice(6)), true);
       else if (action === 'select') choose();
-      else if (action === 'more-filters') { state.moreFilters = el.getAttribute('aria-expanded') !== 'true'; el.setAttribute('aria-expanded', String(state.moreFilters)); main.querySelector('[data-more-filters]').hidden = !state.moreFilters; paintDiamondFilters(); }
-      else if (action === 'pick-grades') {
-        readDiamondFilters();
-        const on = state.filters.color === gradePick.color && state.filters.clarity === gradePick.clarity;
-        state.filters.color = on ? '' : gradePick.color; state.filters.clarity = on ? '' : gradePick.clarity;
-        paintDiamondFilters(); state.page = 1; search(); persist();
+      else if (action.startsWith('clear-')) {
+        state[action.slice(6)] = null;
+        state.group = '';
+        if (state.kind === 'diamond') clearDiamondResults();
+        go('catalog');
       }
-      else if (action.startsWith('carat-')) {
-        readDiamondFilters();
-        const [low, high] = caratChips[Number(action.slice(6))];
-        const on = state.filters.min_carat === low && state.filters.max_carat === high;
-        state.filters.min_carat = on ? '' : low; state.filters.max_carat = on ? '' : high;
-        paintDiamondFilters(); state.page = 1; search(); persist();
-      } else if (action.startsWith('clear-')) { state[action.slice(6)] = null; state.group = ''; go('catalog'); }
       else if (action === 'review') go('review');
       else if (action === 'keep-personalizing') { const size = main.querySelector('[data-field="size"]'); reveal(size?.closest('label')); size?.focus({ preventScroll: true }); }
       else if (action === 'back-step') {
@@ -2760,10 +2747,21 @@
       }
       else if (action === 'restart') {
         main.dataset.initialStart = 'false';
+        clearDiamondResults();
         state.setting = null; state.diamond = null; state.bandSelections = [{ product: null, options: [] }, { product: null, options: [] }]; state.bandSlot = 0; state.bandsCollapsed = false; state.bandCategory = 'diamond'; state.showAllBands = false; state.bandMetal = ''; state.bandStyle = ''; state.entry = ''; state.size = ''; state.choicePrompt = false; state.options = []; state.engraving = ''; state.font = 'block'; state.date = ''; state.group = ''; state.editGroup = ''; state.filters.style = ''; state.page = 1; go('start');
       }
     });
     root.addEventListener('submit', event => {
+      if (event.target.id === 'RingDesignHelpForm') {
+        readDiamondFilters();
+        const link = event.target.querySelector('[data-ring-idea-link]');
+        const url = new URL(location.pathname, location.origin);
+        if (state.entry) url.searchParams.set('start', state.entry);
+        for (const key of urlFilters) if (state.filters[key]) url.searchParams.set(key, state.filters[key]);
+        if (state.diamond) url.searchParams.set('diamond', state.diamond.handle);
+        if (link) link.value = url.href;
+        return;
+      }
       if (event.target.matches('[data-buy-design]')) {
         event.preventDefault();
         const form = event.target;
@@ -2776,8 +2774,17 @@
       event.preventDefault();
       if (state.busy) return;
       readDiamondFilters();
-      if (!rangesValid()) { clearTimeout(searchTimer); notice(t('range_error'), true); return; }
-      notice(''); state.page = 1; search(); persist();
+      if (!rangesValid()) { notice(t('range_error'), true); return; }
+      if (!state.setting?.shape && !diamondPreferences.some(key => state.filters[key])) {
+        notice(t('diamond_search_preference'), true);
+        main.querySelector('#DiamondFilterForm [data-filter="shape"]')?.focus();
+        return;
+      }
+      notice('');
+      state.page = 1;
+      diamondSearchStarted = true;
+      search();
+      persist();
     });
     root.addEventListener('change', async event => {
       if (state.busy) return;
@@ -2789,7 +2796,18 @@
         return;
       }
       if (el.hasAttribute('data-band-option')) { state.bandOptions[Number(el.dataset.bandOption)] = el.value; state.group = ''; render(); return; }
-      if (el.closest('#DiamondFilterForm')) { readDiamondFilters(); paintDiamondFilters(); persist(); queueSearch(el.type === 'number' ? 700 : 250); return; }
+      if (el.closest('#DiamondFilterForm')) {
+        const previousOrigin = state.filters.origin;
+        if (readDiamondFilters()) clearDiamondResults();
+        if (isColored(previousOrigin) !== isColored(state.filters.origin)) {
+          state.filters.color = '';
+          state.filters.cut = '';
+          catalogShell();
+          main.querySelector('[data-filter="origin"]')?.focus({ preventScroll: true });
+        }
+        persist();
+        return;
+      }
       if (el.dataset.filter) {
         state.filters[el.dataset.filter] = el.value;
         if (state.kind === 'setting') {
@@ -2816,7 +2834,10 @@
     root.addEventListener('input', event => {
       if (state.busy) return;
       const el = event.target;
-      if (el.closest('#DiamondFilterForm')) { readDiamondFilters(); paintDiamondFilters(); if (el.type === 'number') queueSearch(700); return; }
+      if (el.closest('#DiamondFilterForm')) {
+        if (el.type === 'number' && readDiamondFilters()) clearDiamondResults();
+        return;
+      }
       if (el.dataset.filter) state.filters[el.dataset.filter] = el.value;
       if (el.dataset.field === 'engraving') { state.engraving = el.value.slice(0, 20); state.group = ''; const inscription = main.querySelector('[data-inscription]'); inscription.textContent = state.engraving; inscription.hidden = !state.engraving; persist(); }
     });
@@ -2848,7 +2869,7 @@
         state.group = /^lmny-[a-z0-9-]+$/i.test(stored.group || '') ? stored.group : '';
         if (stored.filters && String(stored.filters.shape || '').split(',').every(shapeKnown)) state.filters = { ...state.filters, style: '', ...stored.filters };
       }
-      for (const key of urlFilters) if (params.has(key)) state.filters[key] = params.get(key) || '';
+      for (const key of urlFilters) if (key !== 'shape' && params.has(key)) state.filters[key] = params.get(key) || '';
       if (requestedShape && shapeKnown(requestedShape)) state.filters.shape = requestedShape;
       if (!settingHandle && !diamondHandle) {
         main.dataset.initialStart = 'true';

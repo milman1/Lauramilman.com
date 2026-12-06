@@ -24,6 +24,38 @@
 #lmny-ring-builder .scale{display:flex;align-items:center;gap:18px;margin:0 0 16px;padding:14px;background:var(--sand)}#lmny-ring-builder .scale svg{flex:0 0 132px;width:132px;height:132px}#lmny-ring-builder .scale .finger{fill:#ead9c6;stroke:#d9c2a8;stroke-width:.25}#lmny-ring-builder .scale .stone{fill:#fff;stroke:var(--ink);stroke-width:.25}#lmny-ring-builder .scale figcaption{font-size:12px;color:var(--quiet)}#lmny-ring-builder [data-review-media] video{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--sand)}
 
 #lmny-ring-builder .ring-email{grid-column:1;border-top:1px solid var(--line);padding-top:18px}#lmny-ring-builder .ring-email h2{font-size:24px}#lmny-ring-builder .ring-email textarea{display:block;width:100%;background:var(--paper);border:1px solid var(--line);padding:10px;font:inherit;font-size:16px;margin:6px 0 12px}
+
+#lmny-ring-builder .guided-diamond-filter { margin: 12px 0 24px; }
+#lmny-ring-builder .guided-diamond-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+  max-width: 660px;
+}
+#lmny-ring-builder .guided-diamond-grades { margin: 4px 0 16px; }
+#lmny-ring-builder .guided-diamond-grades summary,
+#lmny-ring-builder .ring-design-help summary { cursor: pointer; padding: 8px 0; }
+#lmny-ring-builder .guided-diamond-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+#lmny-ring-builder .ring-design-help {
+  grid-column: 1;
+  background: var(--sand);
+  padding: 12px 18px;
+  scroll-margin-top: 8rem;
+}
+#lmny-ring-builder .ring-design-help summary { font: 21px/1.3 Georgia, serif; }
+#lmny-ring-builder .ring-design-help textarea {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  margin: 6px 0 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  font: inherit;
+  font-size: 16px;
+}
+#lmny-ring-builder .guided-diamond-fields input,
+#lmny-ring-builder .guided-diamond-fields select { min-height: 44px; font-size: 16px; }
+
 @media(max-width:768px){body.has-pdp-sticky shopify-chat{contain:layout!important;height:calc(100% - 72px - env(safe-area-inset-bottom,0px))!important;bottom:auto!important}}
 
 @media(max-width:768px){#lmny-ring-builder .dock-selection{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;line-height:1.4;color:var(--quiet)}#lmny-ring-builder .dock>div{flex:1;overflow:hidden}#lmny-ring-builder:has(.dock:not([hidden])){padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}#lmny-ring-builder:has(.dock:not([hidden])) footer{padding-bottom:0}}
