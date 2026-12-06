@@ -40,6 +40,25 @@
       <noscript><p>{{ 'ring_flow.no_javascript' | t }} <a href="{{ section.settings.contact_url | default: '/pages/contact' }}">{{ 'ring_flow.help' | t }}</a></p></noscript>
     </div>
     <aside data-flow-summary aria-label="{{ 'ring_flow.your_ring' | t | escape }}" hidden></aside>
+    {%- form 'contact', id: 'RingDesignHelpForm', class: 'ring-design-help' -%}
+      <details{% if form.posted_successfully? or form.errors %} open{% endif %}>
+        <summary>{{ 'ring_flow.idea_title' | t }}</summary>
+        {%- if form.posted_successfully? -%}
+          <p role="status">{{ 'ring_flow.idea_sent' | t }}</p>
+        {%- else -%}
+          <p class="quiet">{{ 'ring_flow.idea_intro' | t }}</p>
+          {%- if form.errors -%}{{ form.errors | default_errors }}{%- endif -%}
+          <input type="hidden" name="contact[request_type]" value="Ring design help">
+          <input type="hidden" name="contact[ring_link]" value="{{ canonical_url | escape }}" data-ring-idea-link>
+          <div class="fields">
+            <label>{{ 'ring_flow.email_name' | t }}<input type="text" name="contact[name]" autocomplete="name" value="{{ form.name | default: customer.name | escape }}"></label>
+            <label>{{ 'ring_flow.email_address' | t }}<input type="email" name="contact[email]" autocomplete="email" value="{{ form.email | default: customer.email | escape }}" required></label>
+          </div>
+          <label>{{ 'ring_flow.idea_prompt' | t }}<textarea name="contact[body]" rows="4" required>{{ form.body | escape }}</textarea></label>
+          <button type="submit" class="secondary">{{ 'ring_flow.idea_send' | t }}</button>
+        {%- endif -%}
+      </details>
+    {%- endform -%}
     <section class="ring-email" data-ring-email aria-labelledby="RingEmailTitle" hidden>
       {%- form 'contact', id: 'RingEmailForm' -%}
         {%- if form.posted_successfully? -%}
@@ -186,6 +205,9 @@
       "start_again":{{ 'ring_flow.start_again' | t | json }},
       "reset":{{ 'ring_flow.reset' | t | json }},
       "apply":{{ 'ring_flow.apply' | t | json }},
+      "any_grade":{{ 'ring_flow.any_grade' | t | json }},
+      "diamond_search_intro":{{ 'ring_flow.diamond_search_intro' | t | json }},
+      "diamond_search_preference":{{ 'ring_flow.diamond_search_preference' | t | json }},
       "shape":{{ 'ring_flow.shape' | t | json }},
       "origin":{{ 'ring_flow.origin' | t | json }},
       "lab":{{ 'ring_flow.lab' | t | json }},
