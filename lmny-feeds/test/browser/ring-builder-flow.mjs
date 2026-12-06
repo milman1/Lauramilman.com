@@ -15,10 +15,12 @@ const band={handle:'test-wedding-band',title:'Round lab-grown diamond wedding ba
 cfg.bands=[{handle:band.handle,title:band.title,image:band.image,price:90000,price_varies:true},{handle:'white-band',title:'Round band in White Gold',image:band.image,price:90000,price_varies:true},{handle:'rose-band',title:'Round band in Rose Gold',image:band.image,price:130000,price_varies:false}];
 const mensBand={...structuredClone(band),handle:'mens-gold-band',title:'Satin Wedding Band in 14K or 18K Gold',options:[{name:'Ring size',values:['9','10']},{name:'Jewelry material',values:['14K','18K']}],variants:[{id:81001,price:150000,available:true,options:['9','14K']},{id:81002,price:190000,available:true,options:['10','18K']}]};
 cfg.bands.push({handle:mensBand.handle,title:mensBand.title,image:mensBand.image,price:150000,price_varies:true,category:'mens'});
-const products=new Map([...settings,...diamonds,round,band,mensBand].map(p=>[p.handle,structuredClone(p)]));
+const labColor={...structuredClone(round),handle:'lg-color-pink-fixture',title:'1.50 ct Round Fancy Pink Lab-Grown Diamond'};
+const naturalColor={...structuredClone(round),handle:'nd-sx-yellow-fixture',type:'Natural Diamond',title:'1.50 ct Round Fancy Yellow Natural Diamond'};
+const products=new Map([...settings,...diamonds,round,band,mensBand,labColor,naturalColor].map(p=>[p.handle,structuredClone(p)]));
 const b=await chromium.launch({executablePath:process.env.LMNY_TEST_CHROMIUM || undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 let madeToOrderVariant;
-let contactPosts=[];let mode='normal',cartItems=[],posts=[],searches=[],failSearch=false,transientFailures=0,priceBump=false,productUnavailable=false;
+let colorPages=[];let contactPosts=[];let mode='normal',cartItems=[],posts=[],searches=[],failSearch=false,transientFailures=0,priceBump=false,productUnavailable=false;
 const { Liquid } = await import(process.env.LMNY_TEST_LIQUIDJS || 'liquidjs');
 const liquid = new Liquid({root:repo+'/snippets',extname:'.liquid'});
 liquid.registerFilter('t', key=>cfg.copy[key.split('.').at(-1)] || key);
@@ -31,9 +33,18 @@ const filterSource = fs.readFileSync(repo+'/sections/ring-builder-flow.liquid','
 const filterTemplate = await liquid.parseAndRender(filterSource,{request:{path:'/pages/ring-builder'},cart:{currency:{symbol:'$'}}});
 const ideaSource=fs.readFileSync(repo+'/sections/ring-builder-flow.liquid','utf8').match(/\{%- form 'contact', id: 'RingDesignHelpForm'[\s\S]*?\{%- endform -%\}/)[0];
 const ideaForm=await liquid.parseAndRender(ideaSource,{canonical_url:'https://lmny.test/pages/ring-builder'});
-const html=`<meta charset="utf-8"><link rel="stylesheet" href="/assets/ring-builder-flow.css"><link rel="stylesheet" href="/assets/diamond-filter.css"><div id="lmny-ring-builder"><div class="intro"><h1>${cfg.copy.title}</h1><nav><span data-stage="1">1</span><span data-stage="2">2</span><span data-stage="3">3</span></nav></div><div class="status" data-flow-status role="status"></div><div class="layout solo"><div class="flow-body" data-flow-main><button data-action="start-diamond">${cfg.copy.start_diamond}</button><button data-action="start-setting">${cfg.copy.start_setting}</button></div><aside data-flow-summary hidden></aside>${ideaForm}<section class="ring-email" data-ring-email hidden><form id="RingEmailForm" method="post" action="/contact"><input type="hidden" name="contact[ring_link]" data-ring-email-field="link"><input type="hidden" name="contact[setting]" data-ring-email-field="setting"><input type="hidden" name="contact[diamond]" data-ring-email-field="diamond"><input type="hidden" name="contact[ring_size]" data-ring-email-field="size"><input type="hidden" name="contact[options]" data-ring-email-field="options"><input type="hidden" name="contact[ring_subtotal]" data-ring-email-field="subtotal"><input type="email" name="contact[email]" required><button type="submit">Send to Laura</button></form></section></div><div class="dock" data-flow-dock hidden></div><footer><button data-action="restart">${cfg.copy.start_again}</button></footer>${filterTemplate}<script type="application/json" data-flow-config>${JSON.stringify(cfg)}</script></div><script src="/assets/lmny-ga4.js"></script><script src="/assets/ring-builder-flow.js" defer></script>`;
+const html=`<meta charset="utf-8"><link rel="stylesheet" href="/assets/ring-builder-flow.css"><link rel="stylesheet" href="/assets/diamond-filter.css"><div id="lmny-ring-builder"><div class="intro"><h1>${cfg.copy.title}</h1><nav><span data-stage="1">1</span><span data-stage="2">2</span><span data-stage="3">3</span></nav></div><div class="status" data-flow-status role="status"></div><div class="layout solo"><div class="flow-body" data-flow-main><button data-action="start-diamond">${cfg.copy.start_diamond}</button><button data-action="start-setting">${cfg.copy.start_setting}</button></div><aside data-flow-summary hidden></aside>${ideaForm}<section class="ring-email" data-ring-email hidden><form id="RingEmailForm" method="post" action="/contact"><input type="hidden" name="contact[ring_link]" data-ring-email-field="link"><input type="hidden" name="contact[setting]" data-ring-email-field="setting"><input type="hidden" name="contact[diamond]" data-ring-email-field="diamond"><input type="hidden" name="contact[ring_size]" data-ring-email-field="size"><input type="hidden" name="contact[options]" data-ring-email-field="options"><input type="hidden" name="contact[ring_subtotal]" data-ring-email-field="subtotal"><input type="email" name="contact[email]" required><button type="submit">Send to Laura</button></form></section></div><div class="dock" data-flow-dock hidden></div><footer><button data-action="restart">${cfg.copy.start_again}</button></footer>${filterTemplate}<script type="application/json" data-flow-config>${JSON.stringify(cfg)}</script></div><script src="/assets/lmny-ga4.js"></script><script src="/assets/colored-diamond-filter.js" defer></script><script src="/assets/ring-builder-flow.js" defer></script>`;
 async function newPage(){const p=await b.newPage({viewport:{width:1024,height:950}});p.setDefaultTimeout(5000);p.on('pageerror',e=>{throw e;});await p.route('**/*',async r=>{const u=new URL(r.request().url()),method=r.request().method();const json=o=>r.fulfill({contentType:'application/json',body:JSON.stringify(o)});
  if(u.hostname==='lmny.test'&&u.pathname==='/assets/lmny-ga4.js')return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(repo+'/assets/lmny-ga4.js','utf8')});
+ if(u.hostname==='lmny.test'&&u.pathname==='/assets/colored-diamond-filter.js')return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(repo+'/assets/colored-diamond-filter.js','utf8')});
+ if(u.pathname.startsWith('/collections/colored-')){
+  const natural=u.pathname.endsWith('colored-natural-diamonds'), page=Number(u.searchParams.get('page')||1);
+  colorPages.push([natural,page]);
+  const url='/products/'+(natural?naturalColor:labColor).handle;
+  const stone={id:2,available:true,title:natural?naturalColor.title:labColor.title,url,shape:'Round',carat:1.5,price:350,clarity:'VS1',image:pixel,video:'https://media.example/video.mp4',certificate:'IGI-test',color:natural?'Fancy Yellow':'Fancy Pink',tags:natural?['colored-natural-feed','Yellow']:['colored-stone-feed','Pink']};
+  const data={page,pages:2,stones:page===1?[{...stone,id:1,available:false}]:[stone]};
+  return r.fulfill({contentType:'text/html',body:'<section data-colored-diamonds data-currency="USD" data-section="colors"><script type="application/json" data-colored-data>'+JSON.stringify(data)+'</script></section>'});
+ }
  if(u.hostname==='lmny.test'&&u.pathname==='/assets/ring-builder-flow.js')return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(repo+'/assets/ring-builder-flow.js','utf8')});
  if(u.hostname==='lmny.test'&&u.pathname==='/assets/diamond-filter.css')return r.fulfill({contentType:'text/css',body:fs.readFileSync(repo+'/assets/diamond-filter.css','utf8')});
  if(u.hostname==='lmny.test'&&u.pathname==='/assets/ring-builder-flow.css')return r.fulfill({contentType:'text/css',body:fs.readFileSync(repo+'/assets/ring-builder-flow.css','utf8')});
@@ -304,7 +315,8 @@ console.log('PASS filtered links wait for consent to search, retain style, rejec
  await p.goto('https://lmny.test/pages/ring-builder?start=setting');await p.locator('[data-filter="shape"]').waitFor();assert.ok((await p.locator('[data-flow-summary]').textContent()).includes('Not yet selected'));await p.close();}
 {const p=await newPage();await choose(p);assert.equal(await p.locator('[data-ring-email]').isVisible(),true);await p.locator('[data-field="size"]').selectOption('6.5');await p.locator('[data-field="engraving"]').fill('Yes');
  await openDiamondStep(p);assert.equal(await p.locator('[data-ring-email]').isHidden(),true);await click(p,'details-0');await click(p,'select');await p.locator('[data-field="size"]').waitFor();
- await p.locator('[name="contact[email]"]').fill('shopper@example.com');await p.getByRole('button',{name:'Send to Laura'}).click();await p.waitForURL('**/contact');
+ const emailForm = p.locator('#RingEmailForm');
+ await emailForm.locator('[name="contact[email]"]').fill('shopper@example.com');await emailForm.getByRole('button',{name:'Send to Laura'}).click();await p.waitForURL('**/contact');
  const sent=contactPosts.at(-1);assert.ok(sent.get('contact[ring_link]').includes('setting=oval-setting'));assert.ok(sent.get('contact[ring_link]').includes('diamond=lg-'));assert.equal(sent.get('contact[ring_size]'),'6.5');assert.ok(sent.get('contact[options]').includes('Engraving (optional): Yes'));assert.equal(sent.get('contact[ring_subtotal]'),'$2,300.00');assert.equal(sent.get('contact[setting]'),'Oval setting');await p.close();}
 console.log('PASS email-this-ring form, start links, to-scale outline that follows ring size, setting video, share link, 30-day save and expiry, links load only what they name.');
 {const p=await newPage();await choose(p);await p.locator('[data-field="size"]').selectOption('6.5');
@@ -516,5 +528,21 @@ console.log('PASS explicit size, price filter display and URL, setting-first bac
  await p.close();
 }
 console.log('PASS in-page design help posts the shopper’s question and selected preferences.');
+for(const [origin,hue,label] of [['colored-lab','Pink','Fancy Pink'],['colored-natural','Yellow','Fancy Yellow']]){
+ const p=await newPage(), before=colorPages.length;
+ await p.goto('https://lmny.test/pages/ring-builder?start=diamond&step=diamond&shape=Round');
+ await p.locator('[data-filter="origin"]').selectOption(origin);
+ await p.locator('[data-filter="color"]').selectOption(hue);
+ assert.equal(colorPages.length,before,'colored inventory waits for an explicit search');
+ await findDiamonds(p,'Round');
+ assert.deepEqual(colorPages.slice(before),[[origin==='colored-natural',1],[origin==='colored-natural',2]]);
+ assert.equal(await p.locator('[data-results] .product').count(),1,'only the available stone appears');
+ assert.match(await p.locator('[data-results] .product').textContent(),new RegExp(label));
+ await click(p,'quick-0');
+ await p.locator('[data-design-checkout]').first().waitFor();
+ assert.match(await p.locator('[data-flow-summary]').textContent(),new RegExp(label));
+ await p.close();
+}
+console.log('PASS colored natural and lab-grown matches, collection pagination, availability and matching settings.');
 await b.close();
 

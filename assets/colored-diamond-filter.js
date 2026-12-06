@@ -26,8 +26,44 @@
     var key = sort.startsWith('carat') ? 'carat' : 'price', direction = sort.endsWith('desc') ? -1 : 1;
     return result.sort(function (a,b) { return direction * (Number(a[key])-Number(b[key])) || String(a.id).localeCompare(String(b.id)); });
   }
+  async function loadCatalog(path, options) {
+    var initialRoot = options.root;
+    var url = new URL(path, location.origin);
+    var previewTheme = new URLSearchParams(location.search).get('preview_theme_id');
+    url.search = '';
+    if (previewTheme) url.searchParams.set('preview_theme_id', previewTheme);
+
+    async function read(target) {
+      var response = await fetch(target, {headers:{Accept:'text/html'}, signal:options.signal});
+      if (!response.ok) throw new Error('Catalog unavailable');
+      return new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('[data-colored-diamonds]');
+    }
+    function pageFrom(root) {
+      var node = root?.querySelector('[data-colored-data]');
+      if (!node) throw new Error('Catalog incomplete');
+      return JSON.parse(node.textContent);
+    }
+
+    var catalogRoot = initialRoot || await read(url);
+    var initial = pageFrom(catalogRoot), expectedPages = initial.pages;
+    var collected = initial.stones;
+    var remaining = Array.from({length:expectedPages}, function (_, i) { return i + 1; }).filter(function (page) { return page !== initial.page; });
+    for (var offset = 0; offset < remaining.length; offset += 4) {
+      var batch = await Promise.all(remaining.slice(offset, offset + 4).map(async function (page) {
+        var target = new URL(url);
+        target.searchParams.set('section_id', catalogRoot.dataset.section);
+        target.searchParams.set('page', page);
+        var next = pageFrom(await read(target));
+        if (next.page !== page || next.pages !== expectedPages) throw new Error('Catalog changed');
+        return next.stones;
+      }));
+      collected = collected.concat.apply(collected, batch);
+    }
+    return {currency:catalogRoot.dataset.currency, stones:Array.from(new Map(collected.map(function (s) { return [s.id,s]; })).values())};
+  }
   if (typeof module !== 'undefined') module.exports = {filterStones:filterStones};
   if (typeof document === 'undefined') return;
+  window.LMNYColoredDiamonds = {hues:hues, filterStones:filterStones, loadCatalog:loadCatalog};
   document.querySelectorAll('[data-colored-diamonds]').forEach(async function (root) {
     if (root.dataset.initialized) return;
     root.dataset.initialized = 'true';
@@ -157,21 +193,7 @@
     sort.addEventListener('change',function () { page = 1; render(true); });
     count.textContent = count.dataset.loading;
     try {
-      var initial = JSON.parse(root.querySelector('[data-colored-data]').textContent), expectedPages = initial.pages;
-      var collected = initial.stones;
-      for (var i = 1; i <= expectedPages; i++) {
-        if (i === initial.page) continue;
-        var url = new URL(location.href); url.search = ''; url.searchParams.set('section_id',root.dataset.section); url.searchParams.set('page',i);
-        if (params.has('preview_theme_id')) url.searchParams.set('preview_theme_id',params.get('preview_theme_id'));
-        var response = await fetch(url,{headers:{Accept:'text/html'}});
-        if (!response.ok) throw new Error('Catalog unavailable');
-        var doc = new DOMParser().parseFromString(await response.text(),'text/html'), node = doc.querySelector('[data-colored-data]');
-        if (!node) throw new Error('Catalog incomplete');
-        var next = JSON.parse(node.textContent);
-        if (next.page !== i || next.pages !== expectedPages) throw new Error('Catalog changed');
-        collected = collected.concat(next.stones);
-      }
-      stones = Array.from(new Map(collected.map(function (s) { return [s.id,s]; })).values());
+      stones = (await loadCatalog(location.href, {root:root})).stones;
       var stocked = new Set(stones.filter(eligible).map(function (s) { return s.shape; }));
       form.querySelectorAll('[data-extra-shape]').forEach(function (label) {
         var input = label.querySelector('input');

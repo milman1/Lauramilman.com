@@ -210,6 +210,10 @@
       "diamond_search_preference":{{ 'ring_flow.diamond_search_preference' | t | json }},
       "shape":{{ 'ring_flow.shape' | t | json }},
       "origin":{{ 'ring_flow.origin' | t | json }},
+      "diamond_type":{{ 'ring_flow.diamond_type' | t | json }},
+      "colored_lab":{{ 'ring_flow.colored_lab' | t | json }},
+      "colored_natural":{{ 'ring_flow.colored_natural' | t | json }},
+      "colored_prices":{{ 'ring_flow.colored_prices' | t | json }},
       "lab":{{ 'ring_flow.lab' | t | json }},
       "natural":{{ 'ring_flow.natural' | t | json }},
       "color":{{ 'ring_flow.color' | t | json }},
@@ -366,6 +370,7 @@
     }}
   </script>
 </div>
+<script src="{{ 'colored-diamond-filter.js' | asset_url }}" defer="defer"></script>
 <script src="{{ 'ring-builder-flow.js' | asset_url }}" defer="defer"></script>
 {% schema %}
 {
