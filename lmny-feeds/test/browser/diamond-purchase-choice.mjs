@@ -133,8 +133,10 @@ console.log('PASS unavailable/no-matching-setting fallback, native Buy now check
   assert.equal(await booking.isVisible(), false);
   assert.equal(await link.evaluate(element => element === document.activeElement), true);
  }
- await p.getByRole('link', { name: 'Ask about this stone' }).click();
- const question = p.getByRole('dialog', { name: 'Ask about this stone' });
+ const ask = p.locator('.dpdp-service__meet').getByRole('link', { name: 'Ask about this diamond' });
+ assert.equal(await p.locator('#PdpAskForm').count(), 1);
+ await ask.click();
+ const question = p.getByRole('dialog', { name: 'Ask about this diamond' });
  assert.equal(await question.isVisible(), true);
  assert.equal(await question.locator('[name="contact[stock_number]"]').getAttribute('value'), 'TEST-DIAMOND');
  assert.equal(await question.getByLabel('Your question').isVisible(), true);
