@@ -62,7 +62,8 @@ describe('theme SEO integration', () => {
     const layout = themeFile('layout/theme.liquid');
     const meta = themeFile('snippets/meta-tags.liquid');
 
-    expect(layout).toContain('Gold & Lab-Grown Diamond Jewelry | Laura Milman New York');
+    expect(layout).toContain('Lab-Grown & Natural Diamonds | Laura Milman New York');
+    expect(layout).toContain('Explore lab-grown and natural diamonds, custom engagement rings, and diamond jewelry.');
     expect(layout).toContain('suppress_shop_suffix');
     expect(layout).toContain("when 'david-webb'");
     expect(layout).toContain('Lab-Grown Jewelry | Laura Milman');
