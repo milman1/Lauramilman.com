@@ -1,4 +1,3 @@
-{%- assign viewing_piece = product.title | append: ' ' | append: shop.url | append: product.url -%}
 <div class="dpdp-service">
   <div class="dpdp-service__tiles">
     <div class="dpdp-service__tile">
@@ -21,7 +20,10 @@
   <div class="dpdp-service__meet" id="MeetLaura-{{ section.id }}">
     <h3>Meet Laura</h3>
     <p>See this diamond in Midtown or by video.</p>
-    {%- render 'product-appointment-links', section_id: section.id, product: product -%}
-    <a href="/pages/private-clients?interest=diamond&amp;piece={{ viewing_piece | url_encode }}">{{ 'product_appointments.request_diamond_viewing' | t }} <span aria-hidden="true">→</span></a>
+    {%- render 'product-appointment-links', section_id: section.id, product: product, short_labels: true -%}
+    {%- assign question_label = 'product_appointments.ask_about_diamond' | t -%}
+    <div id="PdpInquire">
+      {%- render 'product-inquiry', product: product, compact: true, question_label: question_label -%}
+    </div>
   </div>
 </div>

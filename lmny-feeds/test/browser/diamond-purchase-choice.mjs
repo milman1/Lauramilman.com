@@ -21,10 +21,11 @@ liquid.registerTag('stylesheet', {
 liquid.registerTag('form', {
  parse(token,tokens) {
   this.product = token.args.startsWith("'product'"); this.templates=[];
+  this.formId = token.args.match(/\bid:\s*'([^']+)'/)?.[1] || '';
   const stream=this.liquid.parser.parseStream(tokens).on('tag:endform',()=>stream.stop()).on('template',t=>this.templates.push(t));stream.start();
  },
  *render(ctx,emitter) {
-  emitter.write(this.product ? '<form id="diamond-form-test" action="/cart/add" method="post" data-product-form>' : '<form action="/contact" method="post">');
+  emitter.write(this.product ? '<form id="diamond-form-test" action="/cart/add" method="post" data-product-form>' : '<form id="'+this.formId+'" action="/contact" method="post">');
   yield this.liquid.renderer.renderTemplates(this.templates,ctx,emitter);emitter.write('</form>');
  }
 });
@@ -79,6 +80,7 @@ for(const width of [1440,390,320]) {
   'https://calendly.com/hello-lauramilman/virtual-meeting'
  ]);
  for (const link of await bookingLinks.all()) assert.equal(await link.isVisible(), true);
+ assert.equal(new Set(await bookingLinks.evaluateAll(links => links.map(link => link.getBoundingClientRect().top))).size, 1);
  assert.equal(await p.locator('.dsp__card').count(),3);
  const first=p.locator('.dsp__card').first();assert.match(await first.innerText(),/Setting from \$1,200/);assert.match(await first.innerText(),/With this diamond from \$1,417/);
  for(const link of await p.locator('.dsp__link, .dsp__all, [data-diamond-build] a').evaluateAll(links=>links.map(a=>a.href))) {const u=new URL(link);assert.equal(u.pathname,'/pages/ring-builder');assert.equal(u.searchParams.get('diamond'),'lg-test');}
@@ -133,8 +135,10 @@ console.log('PASS unavailable/no-matching-setting fallback, native Buy now check
   assert.equal(await booking.isVisible(), false);
   assert.equal(await link.evaluate(element => element === document.activeElement), true);
  }
- await p.getByRole('link', { name: 'Ask about this stone' }).click();
- const question = p.getByRole('dialog', { name: 'Ask about this stone' });
+ const ask = p.locator('.dpdp-service__meet').getByRole('link', { name: 'Ask about this diamond' });
+ assert.equal(await p.locator('#PdpAskForm').count(), 1);
+ await ask.click();
+ const question = p.getByRole('dialog', { name: 'Ask about this diamond' });
  assert.equal(await question.isVisible(), true);
  assert.equal(await question.locator('[name="contact[stock_number]"]').getAttribute('value'), 'TEST-DIAMOND');
  assert.equal(await question.getByLabel('Your question').isVisible(), true);
