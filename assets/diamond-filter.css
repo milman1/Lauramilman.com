@@ -761,3 +761,69 @@
 .lm-dfilter__more-shapes summary::-webkit-details-marker { display: none; }
 .lm-dfilter__more-shapes summary:focus-visible { outline: 2px solid var(--gold, #C9A050); outline-offset: 3px; }
 .lm-dfilter__more-shapes[open] summary { margin-bottom: 0.6rem; }
+
+/* Smart Alternatives: closest in-stock stones when a search comes up empty
+   or nearly empty (assets/diamond-alternatives.js). */
+.lm-dfilter .lm-alt { margin: 1rem 0 3rem; }
+.lm-dfilter .lm-alt__title {
+  font-family: var(--font-heading, 'Cormorant Garamond', serif);
+  font-size: 1.9rem;
+  font-weight: 400;
+  color: var(--text-dark, #2C1810);
+  text-align: center;
+  margin: 0 0 0.4rem;
+}
+.lm-dfilter .lm-alt__intro {
+  font-family: var(--font-body, 'Montserrat', sans-serif);
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: var(--text-muted, #8A8070);
+  text-align: center;
+  max-width: 560px;
+  margin: 0 auto 1.75rem;
+}
+.lm-dfilter .lm-alt__why {
+  margin: 0.6rem 0 0.9rem;
+  padding: 0.75rem 0.85rem;
+  background: var(--cream, #FAF6F0);
+  border-left: 2px solid var(--gold, #C9A050);
+  text-align: left;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--text-dark, #2C1810);
+}
+.lm-dfilter .lm-alt__why-title {
+  margin: 0 0 0.35rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-dark, #A88340);
+}
+.lm-dfilter .lm-alt__reasons { margin: 0; padding-left: 1.1rem; }
+.lm-dfilter .lm-alt__reasons li + li { margin-top: 0.3rem; }
+.lm-dfilter .lm-alt__diff { margin: 0.5rem 0 0; color: var(--text-muted, #8A8070); }
+.lm-dfilter .lm-alt__diff span { font-weight: 600; }
+.lm-dfilter .lm-alt__footer { text-align: center; margin-top: 2rem; }
+.lm-dfilter .lm-alt__source-copy {
+  font-family: var(--font-body, 'Montserrat', sans-serif);
+  font-size: 0.85rem;
+  color: var(--text-muted, #8A8070);
+  margin: 1.25rem 0 0.75rem;
+}
+.lm-dfilter .lm-alt__source {
+  padding: 0.8rem 2rem;
+  font-family: var(--font-body, 'Montserrat', sans-serif);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--espresso, #1E1109);
+  background: transparent;
+  border: 1px solid var(--espresso, #1E1109);
+  border-radius: var(--radius-sm, 4px);
+  cursor: pointer;
+}
+.lm-dfilter .lm-alt__source:hover { background: var(--espresso, #1E1109); color: var(--cream, #FAF6F0); }
+.lm-dfilter .lm-alt__source:focus-visible { outline: 2px solid var(--gold, #C9A050); outline-offset: 3px; }

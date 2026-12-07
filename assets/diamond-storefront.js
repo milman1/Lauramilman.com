@@ -180,7 +180,7 @@
     return prefix + '-' + ref;
   }
 
-  function cardHtml(stone) {
+  function cardHtml(stone, extraHtml) {
     var img = (stone.image_urls && stone.image_urls[0]) || '';
     var img2 = (stone.image_urls && stone.image_urls[1]) || '';
     var title =
@@ -239,6 +239,7 @@
         [stone.shape, stone.color, stone.clarity, stone.cut].filter(Boolean).join(' · '),
       ) +
       '</span></div>' +
+      (typeof extraHtml === 'string' ? extraHtml : '') +
       (builder ? builderActions(stone, href.replace('/products/', '')) :
       '<div class="lm-stone-card__actions">' +
       '<button type="button" class="lm-stone-card__atc" data-add-handle="' +
@@ -468,17 +469,151 @@
     if (countEl) countEl.textContent = resultSummary(data.total || 0);
     if (resultsEl) {
       if (!data.stones || !data.stones.length) {
-        resultsEl.innerHTML =
-          '<div class="lm-dfilter__empty"><p class="lm-dfilter__empty-title">No stones match</p>' +
-          '<p class="lm-dfilter__empty-copy">Widen a grade or carat range and try again.</p></div>';
+        resultsEl.innerHTML = alternativesWanted(data)
+          ? '<div class="lm-dfilter__empty"><p class="lm-dfilter__empty-title">We don\u2019t have that exact stone right now</p>' +
+            '<p class="lm-dfilter__empty-copy" role="status" data-smart-alts-status>Looking for Smart Alternatives\u2026</p></div>' +
+            '<div data-smart-alts></div>'
+          : '<div class="lm-dfilter__empty"><p class="lm-dfilter__empty-title">No stones match</p>' +
+            '<p class="lm-dfilter__empty-copy">Widen a grade or carat range and try again.</p>' +
+            sourceButton() + '</div>';
       } else {
         resultsEl.innerHTML =
           '<div class="products-grid lm-dfilter__results">' +
-          data.stones.map(cardHtml).join('') +
+          data.stones.map(function (stone) { return cardHtml(stone); }).join('') +
           '</div>';
       }
     }
     renderPager(data.total_pages || 1);
+  }
+
+  /* ── Smart Alternatives (assets/diamond-alternatives.js) ──
+     When the search finds nothing, or only one or two stones on the first
+     page, look for the closest stones in stock and say why each is a good
+     choice. Same shape, same origin; never lab for natural or back. */
+  var ALT_FEW = 2;
+
+  /* Only the ends of a range the shopper moved off the slider's limits. */
+  function movedBounds(key) {
+    var wrap = form.querySelector('[data-range-key="' + key + '"]');
+    var pair = rangePair(key);
+    var floor = wrap ? Number(wrap.dataset.floor) : NaN;
+    var ceil = wrap ? Number(wrap.dataset.ceil) : NaN;
+    return {
+      min: pair.min !== null && pair.min > 0 && !(pair.min <= floor) ? pair.min : null,
+      max: pair.max !== null && !(pair.max >= ceil) ? pair.max : null,
+    };
+  }
+
+  function altCriteria() {
+    var carat = movedBounds('carat');
+    var price = movedBounds('price');
+    return {
+      kind: cfg.kind,
+      shapes: selectedShapes(),
+      colors: selectedGrades('color'),
+      clarities: selectedGrades('clarity'),
+      cuts: selectedGrades('cut'),
+      minCarat: carat.min,
+      maxCarat: carat.max,
+      maxPrice: price.max,
+    };
+  }
+
+  function alternativesWanted(data) {
+    var lib = window.LMNYDiamondAlternatives;
+    if (!lib || state.page !== 1 || (data.total || 0) > ALT_FEW) return false;
+    return lib.plan(altCriteria()).length > 0;
+  }
+
+  function requestSummary() {
+    var c = altCriteria();
+    var parts = [];
+    if (c.minCarat != null || c.maxCarat != null) {
+      parts.push(c.minCarat != null && c.maxCarat != null
+        ? c.minCarat + '–' + c.maxCarat + ' ct'
+        : (c.minCarat != null ? c.minCarat + ' ct+' : 'up to ' + c.maxCarat + ' ct'));
+    }
+    if (c.shapes.length) {
+      parts.push(c.shapes.map(function (v) {
+        return window.LMNYDiamondQuery ? window.LMNYDiamondQuery.shapeLabel(v) : v;
+      }).filter(function (v, i, all) { return all.indexOf(v) === i; }).join('/'));
+    }
+    if (c.colors.length) parts.push(c.colors.join('/') + ' color');
+    if (c.clarities.length) parts.push(c.clarities.join('/'));
+    if (c.cuts.length) parts.push(c.cuts.join('/') + ' cut');
+    if (c.maxPrice != null) parts.push('under ' + money(c.maxPrice));
+    parts.push(cfg.kind === 'natural' ? 'natural' : 'lab-grown');
+    return parts.join(', ');
+  }
+
+  function sourceButton() {
+    return '<p class="lm-alt__source-copy">Have something exact in mind? We can source it for you.</p>' +
+      '<button type="button" class="lm-alt__source" data-reserve-stone' +
+      ' data-reserve-title="' + escapeAttr('A stone like this: ' + requestSummary()) + '"' +
+      ' data-reserve-url="' + escapeAttr(window.location.pathname + window.location.search) + '"' +
+      '>Ask us to source your stone</button>';
+  }
+
+  function altCardExtra(match) {
+    var reasons = (match.reasons || []).map(function (r) { return '<li>' + escapeHtml(r) + '</li>'; }).join('');
+    var diffs = (match.differences || []).join('; ');
+    return '<div class="lm-alt__why">' +
+      '<p class="lm-alt__why-title">Why it’s a smart alternative</p>' +
+      (reasons ? '<ul class="lm-alt__reasons">' + reasons + '</ul>' : '') +
+      (diffs ? '<p class="lm-alt__diff"><span>What’s different:</span> ' + escapeHtml(diffs) + '</p>' : '') +
+      '</div>';
+  }
+
+  async function fetchAlternative(params, signal) {
+    var url = cfg.apiBase + '?' + new URLSearchParams(params).toString();
+    var hit = searchCache.get(url);
+    if (hit && Date.now() - hit.at < searchCacheAge) return hit.data;
+    var data = await requestStones(url, signal, 8000);
+    searchCache.set(url, { at: Date.now(), data: data });
+    if (searchCache.size > 16) searchCache.delete(searchCache.keys().next().value);
+    return data;
+  }
+
+  async function showAlternatives(data, requestId, signal) {
+    var lib = window.LMNYDiamondAlternatives;
+    if (!resultsEl || !alternativesWanted(data)) return;
+    var criteria = altCriteria();
+    var shown = (data.stones || []).map(function (s) { return s.stock_ref; });
+    var settled = await Promise.all(lib.plan(criteria).map(function (search) {
+      return fetchAlternative(search.params, signal).then(
+        function (res) { return res.stones || []; },
+        function () { return []; });
+    }));
+    if (requestId !== state.requestId || signal.aborted) return;
+    var stones = [].concat.apply([], settled);
+    var matches = lib.rank(criteria, stones, { exclude: shown });
+    var few = shown.length > 0;
+    var status = resultsEl.querySelector('[data-smart-alts-status]');
+    var host = resultsEl.querySelector('[data-smart-alts]');
+    if (!host) {
+      resultsEl.insertAdjacentHTML('beforeend', '<div data-smart-alts></div>');
+      host = resultsEl.querySelector('[data-smart-alts]');
+    }
+    if (!matches.length) {
+      if (status) status.textContent = 'Nothing close enough is in stock right now. Widen a grade or carat range, or let us source it.';
+      if (!few) host.innerHTML = '<div class="lm-dfilter__empty">' + sourceButton() + '</div>';
+      return;
+    }
+    if (status) {
+      status.textContent = 'These are the closest stones we have in stock, with what’s different and why each one is still a strong choice.';
+    }
+    host.innerHTML =
+      '<section class="lm-alt" aria-labelledby="lm-alt-title">' +
+      '<h2 class="lm-alt__title" id="lm-alt-title">Smart Alternatives</h2>' +
+      '<p class="lm-alt__intro">' + (few
+        ? 'Only a few stones match exactly. These come close, in the same shape and origin, and each says what’s different.'
+        : 'Same shape and the same origin you chose. Open any stone for its full grades and details.') +
+      '</p>' +
+      '<div class="products-grid lm-dfilter__results">' +
+      matches.map(function (m) { return cardHtml(m.stone, altCardExtra(m)); }).join('') +
+      '</div>' +
+      '<div class="lm-alt__footer">' + sourceButton() + '</div>' +
+      '</section>';
   }
 
   function searchFailed(timedOut) {
@@ -574,6 +709,7 @@
       searchCache.set(url, { at: Date.now(), data: data });
       if (searchCache.size > 8) searchCache.delete(searchCache.keys().next().value);
       paintStones(data);
+      showAlternatives(data, requestId, controller.signal);
     } catch (err) {
       if (requestId !== state.requestId || (err && err.name === 'AbortError')) return;
       if (cached && cached.stones.length && resultsEl) {
