@@ -1527,7 +1527,7 @@
   })();
 </script>
 
-{%- if product.media | where: 'media_type', 'model' | size > 0 -%}
+{%- if pdp_models.size > 0 -%}
   <link
     rel="stylesheet"
     href="https://cdn.shopify.com/shopifycloud/model-viewer-ui/assets/v1.0/model-viewer-ui.css"
