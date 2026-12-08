@@ -406,6 +406,15 @@
                 </video>
               {%- when 'external_video' -%}
                 {{ media | external_video_tag: class: 'pdp-media__external', loading: 'lazy', title: media_alt }}
+              {%- when 'model' -%}
+                {%- comment -%}
+                  3D models: drag to rotate, scroll or pinch to zoom. Shopify's own viewer
+                  (model-viewer-ui) is loaded by the script near the end of this section.
+                {%- endcomment -%}
+                <div class="pdp-media__model">
+                  {{ media | model_viewer_tag: image_size: '1200x', reveal: 'auto', toggleable: false, loading: 'lazy' }}
+                  <p class="pdp-media__model-hint">Drag to rotate &middot; Scroll to zoom</p>
+                </div>
               {%- else -%}
                 <img
                   src="{{ media.preview_image | image_url: width: 1200 }}"
@@ -841,6 +850,29 @@
     width: 100%;
     height: 100%;
     opacity: 0.2;
+  }
+
+  .pdp-media__model {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+
+  .pdp-media__model model-viewer {
+    width: 100%;
+    height: 100%;
+  }
+
+  .pdp-media__model-hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0.75rem;
+    margin: 0;
+    text-align: center;
+    font-size: 0.8rem;
+    pointer-events: none;
+    opacity: 0.7;
   }
 
   .product-gallery__thumb {
@@ -1494,6 +1526,37 @@
     }
   })();
 </script>
+
+{%- if product.media | where: 'media_type', 'model' | size > 0 -%}
+  <link
+    rel="stylesheet"
+    href="https://cdn.shopify.com/shopifycloud/model-viewer-ui/assets/v1.0/model-viewer-ui.css"
+  >
+  <script>
+    (function () {
+      function init() {
+        if (!window.Shopify || !Shopify.loadFeatures) return;
+        Shopify.loadFeatures([
+          {
+            name: 'model-viewer-ui',
+            version: '1.0',
+            onLoad: function (errors) {
+              if (errors) return;
+              document.querySelectorAll('.pdp-media__model model-viewer').forEach(function (el) {
+                if (!el.dataset.uiReady) {
+                  el.dataset.uiReady = '1';
+                  new Shopify.ModelViewerUI(el);
+                }
+              });
+            },
+          },
+        ]);
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
+    })();
+  </script>
+{%- endif -%}
 
 {% schema %}
 {
