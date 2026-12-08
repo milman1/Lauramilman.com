@@ -22,6 +22,19 @@ describe('complete feed snapshots', () => {
   it('checks declared totals and rejects early termination', async () => {
     await expect(collectFeed('lab', async (p: number) => json({ total: 4, data: p === 1 ? [{ id: 1 }] : [] }))).rejects.toThrow('incomplete');
   });
+  it('reads the supplier total_results and stops on the last page', async () => {
+    // Shape the supplier returned on Dec 8, 2026: 3,000 per page, 6,195 in all.
+    const sizes = [3000, 3000, 195];
+    const fetchPage = vi.fn(async (page: number) => json({
+      page_no: page, per_page: 3000, total_page: 3, total_results: 6195, message: 'Success', status: 1,
+      data: Array.from({ length: sizes[page - 1] ?? 0 }, (_, i) => ({ id: `${page}-${i}` })),
+    }));
+    const stats: Record<string, unknown> = {};
+    expect(await collectFeed('natural', fetchPage, 500, stats)).toHaveLength(6195);
+    expect(fetchPage.mock.calls.map(c => c[0])).toEqual([1, 2, 3]);
+    expect(stats).toMatchObject({ declaredTotal: 6195, pages: 3, end: 'declared-total' });
+    await expect(collectFeed('natural', async (p: number) => json({ total_results: 6195, data: p === 1 ? [{ id: 1 }] : [] }))).rejects.toThrow('incomplete');
+  });
   it('supports an API ignoring page only when no larger total is declared', async () => {
     expect(await collectFeed('natural', async () => json({ data: [{ id: 1 }] }))).toEqual([{ id: 1 }]);
     await expect(collectFeed('natural', async () => json({ data: [{ id: 1 }], total: 20 }))).rejects.toThrow('repeated');
