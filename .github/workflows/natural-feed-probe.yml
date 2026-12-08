@@ -1,0 +1,30 @@
+# One-off, read-only diagnostic for issue #540: page the supplier's natural
+# feed directly from GitHub and print row counts per page. No Shopify access.
+# Runs only on push to a claude/natural-feed-probe-* branch.
+name: Natural feed probe
+
+on:
+  push:
+    branches: ['claude/natural-feed-probe-*']
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Keep clear of the Worker's :07 natural refresh (supplier rate limit).
+      - name: Wait for a quiet slot (:35 UTC)
+        run: |
+          m=$((10#$(date -u +%M)))
+          if [ "$m" -lt 35 ]; then sleep $(( (35 - m) * 60 )); elif [ "$m" -gt 50 ]; then sleep $(( (95 - m) * 60 )); fi
+      - name: Probe
+        env:
+          BELGIUMDIA_API_KEY: ${{ secrets.BELGIUMDIA_API_KEY }}
+        run: node lmny-feeds/scripts/probe-natural-pages.mjs
