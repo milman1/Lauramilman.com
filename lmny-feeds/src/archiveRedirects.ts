@@ -7,8 +7,34 @@ const TARGETS: Record<Kind, string> = {
   watch: '/collections/time-pieces',
 };
 
+export interface DiamondRedirectSpecs {
+  shape: string | null;
+  carat: string | null;
+}
+
+/** The collection search accepts these filters and the original-handle marker. */
+export function archiveRedirectTarget(kind: Kind, handle: string, specs?: DiamondRedirectSpecs): string {
+  const base = TARGETS[kind];
+  if (kind === 'watch' || !specs) return base;
+
+  const params = new URLSearchParams();
+  const shape = specs.shape?.trim();
+  if (shape && !shape.includes(',')) params.set('shape', shape);
+
+  const carat = Number(specs.carat);
+  if (Number.isFinite(carat) && carat > 0) {
+    const spread = Math.max(0.25, carat * 0.15);
+    params.set('min_carat', String(Math.max(0.3, Math.round((carat - spread) * 100) / 100)));
+    params.set('max_carat', String(Math.max(0.3, Math.round((carat + spread) * 100) / 100)));
+  }
+  if (!params.size) return base;
+  params.set('lmny_redirect', handle);
+  return `${base}?${params}`;
+}
+
 interface RedirectClient {
   redirectPaths(): Promise<Set<string>>;
+  archivedDiamondRedirectSpecs(ids: string[]): Promise<Map<string, DiamondRedirectSpecs>>;
   redirectProductUrl(handle: string, target: string): Promise<string[]>;
 }
 
@@ -19,7 +45,7 @@ interface RedirectClient {
  */
 export async function reconcileArchiveRedirects(
   client: RedirectClient,
-  catalog: Pick<CatalogEntry, 'handle' | 'status'>[],
+  catalog: Pick<CatalogEntry, 'id' | 'handle' | 'status'>[],
   fetchedKinds: Set<Kind>,
   present: Set<string>,
   merchantUnavailable: (handle: string) => boolean,
@@ -43,8 +69,22 @@ export async function reconcileArchiveRedirects(
   const missing = candidates.filter(p => !existing.has(`/products/${p.handle}`));
   const errors: string[] = [];
   let ensured = 0;
-  for (const p of missing.slice(0, budget)) {
-    const target = TARGETS[merchantUnavailable(p.handle) ? 'watch' : kindForHandle(p.handle)!];
+  const batch = missing.slice(0, budget).map(product => ({
+    product,
+    kind: merchantUnavailable(product.handle) ? 'watch' as const : kindForHandle(product.handle)!,
+  }));
+  const diamondIds = batch.filter(({ kind }) => kind !== 'watch').map(({ product }) => product.id);
+  let specs = new Map<string, DiamondRedirectSpecs>();
+  try {
+    if (diamondIds.length) specs = await client.archivedDiamondRedirectSpecs(diamondIds);
+  } catch (err) {
+    errors.push(`Archived diamond redirect specs: ${String(err)}`);
+  }
+  for (const { product: p, kind } of batch) {
+    // Also handles a product that returned to ACTIVE between catalog read and redirect creation.
+    const match = specs.get(p.id);
+    if (kind !== 'watch' && !match) continue;
+    const target = archiveRedirectTarget(kind, p.handle, match);
     try {
       const failures = await client.redirectProductUrl(p.handle, target);
       if (!failures.length) ensured++;

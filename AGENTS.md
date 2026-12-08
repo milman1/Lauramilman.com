@@ -82,6 +82,7 @@ old CSV import are hidden and untouched.
 12. **Never tag a draft or a loose stone for eBay.** The Back Vault sync strips the `ebay` tag from any piece it writes as DRAFT; CSV imports carry the tag only on ACTIVE rows (`SHOPIFY_SETUP.md` section 11).
 13. **The selected model executes.** The merchant is the only orchestrator. Do not spawn cheaper agents, write a handoff, or refuse the work because a roster named Fable, Astra, Terra, or Sol. Astra is computer use only and does not hire a committee. Fable is a rare design pass, not a standing boss. Process detail is `ORCHESTRATION.md`.
 14. **The simplest path that produces the requested outcome wins.** Before planning agents, writing code, adding an automation, or wiring an integration, find the simplest thing that delivers what was asked. Check first for a manual export, a browser extraction, a native Shopify import (CSV, bulk editor, admin screen), an API or workflow that already exists in this repo, and a one-time deliverable. Compare the candidates on time, cost, risk, and repeatability, say which one was chosen and why, and then build only that. Never build recurring infrastructure for a one-time task: no new workflow file, no new script in `lmny-feeds/scripts/`, no new agent fan-out for work that runs once. If a manual handoff is faster, the deliverable is the handoff artifact — a CSV, a plan file, a list of steps for the merchant — not a program that produces it. Recurring infrastructure is justified only by a recurring need, and the rules above (dry-run first, pricing by pull request, verify before reporting done) still apply to whichever path is chosen.
+15. **Every product has a private supplier record.** Every product on the store, from any source (feed, vendor import, CSV, connector, by hand), carries its real supplier in the admin-only `$app.supplier` field (merchant decision 2026-12-07), so any supplier's items can be found and taken down by query. Set it when the product is created: feed and import code sets it in the `productSet`; a product made another way gets it before it is ever activated, and a new product without it is not finished. The supplier is never put anywhere public to do this: not in a tag, SKU, handle, title, body, vendor, alt text, or any metafield other than `$app.supplier` (rule 1; tags and SKUs are public). A neutral code tag such as `vendor-a-import` may be added so a sync can find the item, but it never replaces `$app.supplier`. If the tool in use cannot write `$app.supplier`, say so in the report and leave the product for the supplier backfill (`lmny-feeds/src/supplierBackfill.ts`); never fall back to a public field. A product whose supplier is unknown is reported to the merchant, never guessed.
 
 ### 2a. Pricing matrix: wholesale cost to retail, by source
 
@@ -501,6 +502,12 @@ Current recurring jobs:
   The colored loose-diamond syncs use the same window at :07 and :37.
 - Back Vault estate jewelry sync, Sunday, Tuesday, and Thursday at 00:17 UTC
   (7:17 PM EST, inside that window) (`lmny-feeds/src/backvault/`).
+- Store reviews sync, daily 14:23 UTC (`.github/workflows/store-reviews-sync.yml`,
+  `lmny-feeds/src/storeReviews.ts`): the store's Google rating, count, and six
+  newest reviews with text (any star rating, word for word) into shop metafield
+  `lmny.store_reviews`, shown on every product page by
+  `snippets/store-reviews.liquid` (merchant decision 2026-12-05). They are store
+  reviews: never Product rating structured data.
 - Royal Chain cost refresh, monthly (`.github/workflows/royalchain-costs.yml`,
   `lmny-feeds/scripts/royalchain-costs.ts`; recipe H).
 - Journal drafting job, weekly, Monday 13:23 UTC

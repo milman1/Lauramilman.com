@@ -1,0 +1,40 @@
+{
+  "sections": {
+    "main": {
+      "type": "diamond-edit",
+      "blocks": {
+        "faq-start": {
+          "type": "faq",
+          "settings": {
+            "question": "How do I choose a diamond for an engagement ring?",
+            "answer": "Start with a budget for the finished ring and a shape you like. Compare diamonds face-up in photos or video, check the grading report and millimeter measurements, and confirm the setting can accommodate the stone’s dimensions."
+          }
+        },
+        "faq-eye-clean": {
+          "type": "faq",
+          "settings": {
+            "question": "What does eye-clean mean for a diamond?",
+            "answer": "Eye-clean means inclusions are difficult to see without magnification under the stated viewing conditions. It is a visual description, and two diamonds with the same clarity grade can look different. Ask how the stone appears face-up in normal light."
+          }
+        },
+        "faq-report": {
+          "type": "faq",
+          "settings": {
+            "question": "How do I verify a diamond grading report?",
+            "answer": "Enter the report number on the issuing laboratory’s website, then compare the result with the listing. Check the diamond’s origin, shape, carat weight, measurements, and listed grades. If the stone has a laser inscription, ask the jeweler to confirm that it matches the report."
+          }
+        },
+        "faq-viewing": {
+          "type": "faq",
+          "settings": {
+            "question": "Where can I compare natural and lab-grown diamonds in New York City?",
+            "answer": "Request a private viewing with Laura Milman New York in Midtown Manhattan. Share the shapes, budget, and any report numbers you are considering so the team can confirm which stones are available to compare. You can also request a video viewing."
+          }
+        }
+      },
+      "block_order": ["faq-start", "faq-eye-clean", "faq-report", "faq-viewing"],
+      "settings": {}
+    }
+  },
+  "order": ["main"]
+}

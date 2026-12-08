@@ -3,6 +3,11 @@
 {% enddoc %}
 {%- capture center_shape -%}{% render 'center-stone-shape', product: product %}{%- endcapture -%}
 {%- assign center_shape = center_shape | strip -%}
+{%- if center_shape == blank -%}
+  {%- if product.type == 'Lab-Grown Diamond' or product.type == 'Natural Diamond' -%}
+    {%- assign center_shape = product.metafields.custom.diamond_shape.value | strip -%}
+  {%- endif -%}
+{%- endif -%}
 {%- assign product_collection_handles = product.collections | map: 'handle' -%}
 {%- assign card_image = product.images.first | default: product.featured_image -%}
 {%- assign accent_carat = product.metafields.custom.carat_weight.value -%}

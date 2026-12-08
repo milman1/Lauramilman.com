@@ -12,6 +12,22 @@ populated in a dedicated LMNY project and the storefront filter reads from it.
 Today none of the three Supabase projects (Hours / Get Hours / lazrbeam)
 holds a stones table — Shopify products are the only live copy.
 
+
+## Skylab stock checks
+
+[Download the stock checker](docs/skylab-stock-checker.html) and open the HTML
+file in Chrome. Select a fresh Skylab jewelry export for priced New York
+stock and a Shopify product CSV that includes draft and archived listings.
+The checker flags existing listings, entries to review, and new engagement
+ring and wedding band candidates. Filter by grading report when needed.
+
+Use the candidate CSV as a private shortlist. Confirm the exact supplier lot,
+quantity, grading report, and price before preparing any Shopify changes.
+Retail estimates are for intake review. Verify them against
+[`config/pricing.ts`](config/pricing.ts) before creating a draft. Follow the
+[jewelry intake and activation checklist](../docs/seo/finished-jewelry-activation-checklist.md)
+for listing and publication. Keep supplier exports and candidate CSVs out of Git.
+
 ## How it works
 
 1. **Fetch** all three feeds (`src/feeds/belgiumdia.ts`), usually via the

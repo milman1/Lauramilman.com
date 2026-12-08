@@ -3,6 +3,7 @@
   @param {string} section_id - The containing section ID.
   @param {product} product - The product the shopper is viewing.
   @param {string} [product_title] - The title displayed on the page.
+  @param {boolean} [short_labels] - Use shorter booking labels in the diamond service card.
 {% enddoc %}
 
 {%- assign booking_dialog_id = 'PdpBooking-' | append: section_id -%}
@@ -11,9 +12,17 @@
 {{ shop.url }}{{ product.url }}
 {%- endcapture -%}
 {%- assign encoded_booking_note = booking_note | url_encode -%}
+{%- liquid
+  assign in_person_key = 'product_appointments.in_person'
+  assign virtual_key = 'product_appointments.virtual'
+  if short_labels
+    assign in_person_key = 'product_appointments.in_person_short'
+    assign virtual_key = 'product_appointments.virtual_short'
+  endif
+-%}
 <div class="product-appointment-links">
-  <a href="https://calendly.com/hello-lauramilman/30min?a1={{ encoded_booking_note }}" data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="{{ booking_dialog_id }}">{{ 'product_appointments.in_person' | t }}</a>
-  <a href="https://calendly.com/hello-lauramilman/virtual-meeting?a1={{ encoded_booking_note }}" data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="{{ booking_dialog_id }}">{{ 'product_appointments.virtual' | t }}</a>
+  <a href="https://calendly.com/hello-lauramilman/30min?a1={{ encoded_booking_note }}" data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="{{ booking_dialog_id }}">{{ in_person_key | t }}</a>
+  <a href="https://calendly.com/hello-lauramilman/virtual-meeting?a1={{ encoded_booking_note }}" data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="{{ booking_dialog_id }}">{{ virtual_key | t }}</a>
 </div>
 
 <dialog class="pdp-dialog pdp-dialog--booking" id="{{ booking_dialog_id }}" aria-labelledby="{{ booking_dialog_id }}-title">

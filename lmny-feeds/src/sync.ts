@@ -16,7 +16,7 @@ import { reconcileArchiveRedirects } from './archiveRedirects.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { fetchBelgiumDiaFeed } from './feeds/belgiumdia.js';
+import { describeSnapshot, feedSnapshotInfo, fetchBelgiumDiaFeed } from './feeds/belgiumdia.js';
 import { fetchLgdLabRows, isLgdHandle, lgdLabEnabled, normalizeLgdLab } from './feeds/lgd.js';
 import { fetchSrdRows, isSrdHandle, isSrdStockRef, srdEnabled, normalizeSrd } from './feeds/srd.js';
 import { dedupeByCert } from './certDedup.js';
@@ -256,7 +256,9 @@ async function main() {
       items.push(...result.items);
       holds.push(...result.holds);
       fetchedKinds.add(kind);
-      console.log(`Fetched ${kind}: ${rows.length} rows, ${result.items.length} past gates`);
+      const snapshot = kind === 'watch' ? '' : describeSnapshot(feedSnapshotInfo[kind]);
+      console.log(`Fetched ${kind}: ${rows.length} rows, ${result.items.length} past gates${snapshot}`);
+      if (snapshot) notes.push(`Belgium Dia ${kind} snapshot: ${rows.length} rows${snapshot}`);
     } catch (err) {
       feeds[kind].fetchError = err instanceof Error ? err.message : String(err);
       console.error(`Feed ${kind} failed: ${feeds[kind].fetchError} — its catalog segment will not be archived`);
@@ -1038,7 +1040,7 @@ async function main() {
     // Present/held products and failed feed segments never enter this pass.
     const redirects = await reconcileArchiveRedirects(
       shopify,
-      catalog.map(p => ({ handle: p.handle, status: archivedThisRun.has(p.handle) ? 'ARCHIVED' : p.status })),
+      catalog.map(p => ({ id: p.id, handle: p.handle, status: archivedThisRun.has(p.handle) ? 'ARCHIVED' : p.status })),
       fetchedKinds,
       presentHandles,
       isUnavailableProductHandle,

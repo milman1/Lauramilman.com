@@ -286,10 +286,17 @@ also appear at `/blogs/journal`.
 
 The Google reviews page embeds the SociableKit widget
 (id `25717519`). Homepage testimonials are written in the theme and do not
-sync from Google. Shopify Product Reviews (`spr`) appears on product pages when that
-app is installed. To collect on-site reviews: Shopify Admin → Apps →
-Product Reviews (or Judge.me) → enable. The product template already
-renders `#shopify-product-reviews`.
+sync from Google.
+
+Every product page (loose stones included) shows the store's Google rating
+under the title and the six newest Google reviews below the product, labelled
+as reviews of the store. The daily "Store reviews sync" workflow copies them
+from the same SociableKit feed into shop metafield `lmny.store_reviews`; the
+block stays hidden until that metafield exists. Turn it off per layout with
+"Show store reviews" in the Product and Diamond Product section settings.
+
+Product reviews are not collected yet. The product-reviews section is
+commented out; a review app (Judge.me or similar) is the way to add them.
 
 ---
 

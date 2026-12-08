@@ -53,9 +53,34 @@ a.dpdp-service__tile { border-color: #ae8339; }
 .dpdp-service__value { font-family: var(--font-heading, Georgia, serif); font-size: clamp(1rem, 3.8vw, 1.35rem); line-height: 1.1; }
 .dpdp-service__label { font-size: .68rem; letter-spacing: .08em; line-height: 1.35; text-transform: uppercase; color: #695d50; }
 .dpdp-service__note { margin: .45rem 0 1rem; color: #695d50; font-size: .82rem; line-height: 1.5; }
-.dpdp-service__meet { background: #f5f0e8; padding: 1rem 1.15rem; scroll-margin-top: 8rem; }
-.dpdp-service__meet h3 { font: italic 1.6rem/1.2 var(--font-heading, Georgia, serif); margin: 0; }
-.dpdp-service__meet p { margin: .3rem 0; }
-.dpdp-service__meet > a { display: inline-block; padding-block: .35rem; color: #49172b; text-decoration: underline; text-underline-offset: .2em; }
+.dpdp-service__meet { background: #f5f0e8; padding: .8rem .95rem; scroll-margin-top: 8rem; }
+.dpdp-service__meet > h3 { font: italic 1.6rem/1.2 var(--font-heading, Georgia, serif); margin: 0; }
+.dpdp-service__meet > p { margin: .25rem 0 .55rem; }
+.dpdp-service__meet .product-appointment-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45rem;
+  margin: 0;
+}
+.dpdp-service__meet .product-appointment-links a {
+  padding-inline: .35rem;
+  font-size: clamp(.82rem, 3.5vw, .95rem);
+}
+.dpdp-service__meet #PdpInquire { scroll-margin-top: 8rem; }
+.dpdp-service__meet .pdp-inquire { margin: .15rem 0 0; padding: 0; border: 0; }
+.dpdp-service__meet .pdp-inquire__actions > .pdp-inquire__btn--ghost {
+  gap: .35em;
+  min-height: 44px;
+  padding: .2rem 0;
+  border: 0;
+  background: transparent;
+  color: #49172b;
+  font-size: .9375rem;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
 .dpdp-service a:focus-visible { outline: 2px solid #49172b; outline-offset: 2px; }
 

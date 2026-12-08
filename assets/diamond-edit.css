@@ -11,7 +11,7 @@
   color: var(--lmde-muted);
   font: 15px/1.5 var(--font-body, Arial, sans-serif);
 }
-.lm-diamond-edit :is(h2, h3, h4) {
+.lm-diamond-edit :is(h1, h2, h3, h4, dt) {
   margin: 0;
   color: var(--lmde-wine);
   font-family: var(--lmde-serif);
@@ -24,8 +24,13 @@
 .lm-diamond-edit a { color: var(--lmde-wine); }
 .lm-diamond-edit a:focus-visible { outline: 2px solid var(--lmde-wine); outline-offset: 4px; }
 .lmde-intro { text-align: center; margin: 0 0 30px; }
-.lmde-intro h2 { font-size: clamp(52px, 6vw, 82px); letter-spacing: -.025em; }
+.lmde-intro :is(h1, h2) { font-size: clamp(46px, 6vw, 82px); letter-spacing: -.025em; }
 .lmde-intro p { max-width: 570px; margin: 13px auto 0; }
+.lmde-intro-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 24px; margin-top: 17px; }
+.lm-diamond-edit--teaser { border-block: 1px solid var(--lmde-rule); padding-bottom: 44px; }
+.lm-diamond-edit--teaser .lmde-intro { margin-bottom: 0; }
+.lm-diamond-edit--teaser .lmde-intro h2 { font-size: clamp(38px, 5vw, 60px); }
+#shop-loose-diamonds, #diamond-education, #diamond-faq { scroll-margin-top: 110px; }
 .lmde-collection-grid, .lmde-cuts { display: grid; gap: 24px; }
 .lmde-collection-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .lmde-cuts { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 13px; margin-top: 25px; }
@@ -65,6 +70,24 @@
 .lmde-cut-card .lmde-stone-stage { aspect-ratio: 1; }
 .lmde-stone-stage img { display: block; width: var(--lmde-image-width, 78%); height: auto; }
 
+.lmde-education { border-block: 1px solid var(--lmde-rule); margin-top: clamp(32px, 6vw, 72px); padding: clamp(28px, 5vw, 58px) 0; }
+.lmde-education h2 { font-size: clamp(40px, 5.5vw, 68px); }
+.lmde-education h2 + p { max-width: 580px; margin-top: 12px; }
+.lmde-education h3 { font-size: 32px; }
+.lmde-education > h3 { margin-top: 30px; }
+.lmde-four-cs, .lmde-education-topics { display: grid; gap: 16px; }
+.lmde-four-cs { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 12px 0 28px; }
+.lmde-four-cs > div { padding: 18px; background: var(--lmde-ivory); }
+.lmde-four-cs dt { font-size: 30px; }
+.lmde-four-cs dd { margin: 8px 0 0; }
+.lmde-education-topics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.lmde-education-topics p { margin-top: 8px; }
+.lmde-faq { border-bottom: 1px solid var(--lmde-rule); padding: clamp(26px, 4vw, 46px) 0; }
+.lmde-faq h2 { font-size: clamp(36px, 4.5vw, 52px); }
+.lmde-faq-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; margin-top: 20px; }
+.lmde-faq-grid h3 { font-size: 27px; }
+.lmde-faq-grid p { max-width: 60ch; margin-top: 8px; }
+
 @media (max-width: 900px) {
   .lm-diamond-edit { width: calc(100% - 52px); }
   .lmde-collection-grid, .lmde-cuts { gap: 15px; }
@@ -79,6 +102,8 @@
   .lmde-collection-grid { gap: 22px; }
   .lmde-card p { min-height: auto; margin-bottom: 11px; }
   .lmde-cut-card h4 { font-size: 31px; }
+  .lmde-four-cs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lmde-education-topics, .lmde-faq-grid { grid-template-columns: minmax(0, 1fr); gap: 24px; }
 }
 
 /* Display crops follow the silhouettes in the selected catalog stills. */

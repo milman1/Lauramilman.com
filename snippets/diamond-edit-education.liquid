@@ -1,0 +1,82 @@
+{% doc %}
+  Diamond buying guide shown on The Diamond Edit page.
+
+  @param {block[]} faq_blocks - Diamond questions and answers from the section template.
+  @param {string} page_url - Canonical URL of The Diamond Edit.
+{% enddoc %}
+
+<section id="diamond-education" class="lmde-education" aria-labelledby="diamond-education-title">
+  <h2 id="diamond-education-title">Diamond Education</h2>
+  <p>Once you have a shape and budget in mind, compare a few stones side by side. The 4Cs give you a starting point for understanding what you see.</p>
+
+  <h3>The 4Cs</h3>
+  <dl class="lmde-four-cs">
+    <div>
+      <dt>Cut</dt>
+      <dd>Cut describes how a diamond’s facets are proportioned and finished. It affects how the stone handles light. Compare stones in motion to see how their sparkle changes.</dd>
+    </div>
+    <div>
+      <dt>Color</dt>
+      <dd>On the D-to-Z scale, D is colorless and grades toward Z show more yellow or brown. Fancy-color diamonds use a separate scale that describes their hue and intensity.</dd>
+    </div>
+    <div>
+      <dt>Clarity</dt>
+      <dd>Clarity grades reflect internal inclusions and surface blemishes. Ask which features you can see without magnification, especially in open-looking step cuts like emerald and Asscher.</dd>
+    </div>
+    <div>
+      <dt>Carat</dt>
+      <dd>Carat measures weight. Two diamonds of the same weight can look different in size, so check their millimeter measurements and compare how they look face-up.</dd>
+    </div>
+  </dl>
+
+  <div class="lmde-education-topics">
+    <div>
+      <h3>Shape and facet pattern</h3>
+      <p>Shape is the outline you see face-up. Round and oval brilliant cuts tend to give lively flashes, while emerald cuts show longer bands of light. Old Mine cuts often have broad facets and a softer, cushion-like outline.</p>
+    </div>
+    <div>
+      <h3>Natural and lab-grown</h3>
+      <p>Natural diamonds formed in the earth. Lab-grown diamonds are made in controlled conditions and have essentially the same chemical composition and crystal structure. Compare both by appearance, grading details, and price.</p>
+    </div>
+    <div>
+      <h3>Reading a grading report</h3>
+      <p>Look for the lab name, report number, origin, and measurements. You can check the number with the issuing lab, then use the stone’s photos or video to see how its proportions and facets look in motion.</p>
+    </div>
+  </div>
+</section>
+
+{%- liquid
+  assign faq_entities = ''
+  assign faq_id = page_url | append: '#diamond-faq'
+-%}
+{%- capture faq_content -%}
+  {%- for block in faq_blocks -%}
+    {%- assign question = block.settings.question | strip -%}
+    {%- assign answer = block.settings.answer | strip -%}
+    {%- if question != blank and answer != blank -%}
+      <div {{ block.shopify_attributes }}>
+        <h3>{{ question | escape }}</h3>
+        <p>{{ answer | escape | newline_to_br }}</p>
+      </div>
+      {%- capture faq_entity -%}
+        {"@type":"Question","name":{{ question | json }},"acceptedAnswer":{"@type":"Answer","text":{{ answer | json }}}}
+      {%- endcapture -%}
+      {%- if faq_entities != blank -%}
+        {%- assign faq_entities = faq_entities | append: ',' -%}
+      {%- endif -%}
+      {%- assign faq_entities = faq_entities | append: faq_entity -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+
+{%- if faq_entities != blank -%}
+  <section id="diamond-faq" class="lmde-faq" aria-labelledby="diamond-faq-title">
+    <h2 id="diamond-faq-title">Diamond Buying Questions</h2>
+    <div class="lmde-faq-grid">{{ faq_content }}</div>
+  </section>
+  {%- comment -%}Encode literal less-than signs so editor text cannot close the script tag.{%- endcomment -%}
+  {%- assign json_less_than = '%5Cu003c' | url_decode -%}
+  <script type="application/ld+json">
+    {"@context":"https://schema.org","@type":"FAQPage","@id":{{ faq_id | json }},"url":{{ page_url | json }},"mainEntity":[{{ faq_entities | replace: '<', json_less_than }}]}
+  </script>
+{%- endif -%}

@@ -145,6 +145,7 @@
       <!-- ── Detail ── -->
       <div class="dpdp__detail">
         <h1 class="dpdp__title">{{ product.title }}</h1>
+        {%- if section.settings.show_store_reviews -%}{% render 'store-reviews', mode: 'line' %}{%- endif -%}
         <p class="dpdp__stock">Stock #{{ m.stock_ref | default: v.sku }}</p>
 
         <div class="dpdp__pricing">
@@ -173,8 +174,8 @@
             <fieldset class="dpdp__purchase-choice" data-diamond-choice hidden>
               <legend>{{ 'diamond_purchase.how_to_buy' | t }}</legend>
               <div class="dpdp__purchase-options">
-                <label><input type="radio" name="diamond-purchase-{{ section.id }}" value="ring" aria-controls="DiamondBuild-{{ section.id }}" checked><span>{{ 'diamond_purchase.build_ring' | t }}</span></label>
-                <label><input type="radio" name="diamond-purchase-{{ section.id }}" value="diamond" aria-controls="DiamondBuy-{{ section.id }}"><span>{{ 'diamond_purchase.diamond_only' | t }}</span></label>
+                <label><input type="radio" name="diamond-purchase-{{ section.id }}" value="diamond" aria-controls="DiamondBuy-{{ section.id }}" checked><span>{{ 'diamond_purchase.diamond_only' | t }}</span></label>
+                <label><input type="radio" name="diamond-purchase-{{ section.id }}" value="ring" aria-controls="DiamondBuild-{{ section.id }}"><span>{{ 'diamond_purchase.build_ring' | t }}</span></label>
               </div>
             </fieldset>
             <div id="DiamondBuild-{{ section.id }}" data-diamond-build>
@@ -204,11 +205,6 @@
 
           </div>
         </div>
-        {%- comment -%}
-          Private viewing next to the buy buttons: many loose-stone buyers want
-          to see the stone first. Opens the Private Clients form with this stone
-          filled in (sections/private-client.liquid reads interest and piece).
-        {%- endcomment -%}
         {%- if v.available -%}
           {%- comment -%}
             Lead times from the merchant (2026-11-26): loose stones are in stock
@@ -240,7 +236,9 @@
       {%- endif -%}
 
       <div class="dpdp__support">
-        {% render 'product-inquiry', product: product %}
+        {%- unless v.available -%}
+          {% render 'product-inquiry', product: product %}
+        {%- endunless -%}
 
         {%- if m.cert_url -%}
           <a class="dpdp__cert-btn" href="{{ m.cert_url }}" data-cert-popout target="_blank" rel="noopener">
@@ -256,6 +254,8 @@
         </ul>
 
         {%- assign g_url = section.settings.google_reviews_url -%}
+        {%- comment -%} The synced store reviews line under the title replaces this manual line. {%- endcomment -%}
+        {%- if section.settings.show_store_reviews and shop.metafields.lmny.store_reviews.value.rating -%}{%- assign g_url = blank -%}{%- endif -%}
         {%- if g_url != blank -%}
           <a class="dpdp__reviews" href="{{ g_url }}" target="_blank" rel="noopener">
             {%- if section.settings.google_rating != blank and section.settings.google_review_count > 0 -%}
@@ -323,6 +323,8 @@
     </div>
   {%- endif -%}
 </section>
+
+{%- if section.settings.show_store_reviews -%}{% render 'store-reviews', mode: 'section' %}{%- endif -%}
 
 {% render 'structured-data-product',
   product: product,
@@ -856,6 +858,13 @@
   "tag": "section",
   "class": "section-diamond-product",
   "settings": [
+    {
+      "type": "checkbox",
+      "id": "show_store_reviews",
+      "label": "Show store reviews",
+      "info": "The newest Google reviews of the store, synced daily. Labelled as store reviews, never as reviews of the product.",
+      "default": true
+    },
     {
       "type": "header",
       "content": "Google reviews"

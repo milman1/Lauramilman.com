@@ -21,10 +21,11 @@ liquid.registerTag('stylesheet', {
 liquid.registerTag('form', {
  parse(token,tokens) {
   this.product = token.args.startsWith("'product'"); this.templates=[];
+  this.formId = token.args.match(/\bid:\s*'([^']+)'/)?.[1] || '';
   const stream=this.liquid.parser.parseStream(tokens).on('tag:endform',()=>stream.stop()).on('template',t=>this.templates.push(t));stream.start();
  },
  *render(ctx,emitter) {
-  emitter.write(this.product ? '<form id="diamond-form-test" action="/cart/add" method="post" data-product-form>' : '<form action="/contact" method="post">');
+  emitter.write(this.product ? '<form id="diamond-form-test" action="/cart/add" method="post" data-product-form>' : '<form id="'+this.formId+'" action="/contact" method="post">');
   yield this.liquid.renderer.renderTemplates(this.templates,ctx,emitter);emitter.write('</form>');
  }
 });
@@ -55,7 +56,7 @@ async function pageFor(options={},width=1440,javascript=true) {
  await page.route('**/*',route=>{
   const req=route.request(),url=new URL(req.url());
   if (url.hostname === 'calendly.com') return route.fulfill({contentType:'text/html',body:'<h1>Calendly booking</h1>'});
-  if(req.method()==='POST'){posts.push({path:url.pathname,body:req.postDataJSON()});return route.fulfill({status:options.failCart?422:200,contentType:'application/json',body:options.failCart?'{}':'{"id":123456,"quantity":1}'});}
+  if(req.method()==='POST'){posts.push({path:url.pathname,body:req.postDataJSON()});return route.fulfill({status:options.failCart?422:200,contentType:'application/json',body:options.failCart?'{"description":"Sold out"}':'{"id":123456,"quantity":1}'});}
   if(url.pathname==='/cart.js')return route.fulfill({contentType:'application/json',body:'{"items":[],"item_count":1}'});
   if(url.pathname.startsWith('/assets/'))return route.fulfill({contentType:url.pathname.endsWith('.css')?'text/css':'text/javascript',body:read(url.pathname.slice(1))});
   if(req.resourceType()==='image') {
@@ -71,14 +72,18 @@ async function pageFor(options={},width=1440,javascript=true) {
 for(const width of [1440,390,320]) {
  const {page:p,posts}=await pageFor({},width);
  assert.equal(await p.locator('[data-diamond-choice]').isVisible(),true);
- assert.equal(await p.locator('[data-diamond-buy]').isVisible(),false);
- assert.equal(await p.locator('[data-diamond-build]').isVisible(),true);
+ assert.equal(await p.locator('[data-diamond-choice] input:checked').inputValue(),'diamond','Diamond only is chosen first');
+ assert.deepEqual(await p.locator('[data-diamond-choice] input').evaluateAll(i=>i.map(x=>x.value)),['diamond','ring']);
+ assert.equal(await p.locator('[data-diamond-buy] .atc-btn').first().isVisible(),true,'Add diamond to cart shows without a click');
+ assert.equal(await p.locator('[data-diamond-build]').isVisible(),false);
+ assert.equal(await p.locator('[data-diamond-settings]').isVisible(),true,'matching settings stay on show');
  const bookingLinks = p.locator('.product-appointment-links a');
  assert.deepEqual(await bookingLinks.evaluateAll(links => links.map(link => link.origin + link.pathname)), [
   'https://calendly.com/hello-lauramilman/30min',
   'https://calendly.com/hello-lauramilman/virtual-meeting'
  ]);
  for (const link of await bookingLinks.all()) assert.equal(await link.isVisible(), true);
+ assert.equal(new Set(await bookingLinks.evaluateAll(links => links.map(link => link.getBoundingClientRect().top))).size, 1);
  assert.equal(await p.locator('.dsp__card').count(),3);
  const first=p.locator('.dsp__card').first();assert.match(await first.innerText(),/Setting from \$1,200/);assert.match(await first.innerText(),/With this diamond from \$1,417/);
  for(const link of await p.locator('.dsp__link, .dsp__all, [data-diamond-build] a').evaluateAll(links=>links.map(a=>a.href))) {const u=new URL(link);assert.equal(u.pathname,'/pages/ring-builder');assert.equal(u.searchParams.get('diamond'),'lg-test');}
@@ -86,8 +91,10 @@ for(const width of [1440,390,320]) {
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  const tops=await p.locator('.dpdp__stat').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().top));assert.equal(new Set(tops).size,1);
  if(process.env.LMNY_DIAMOND_PREVIEW && width!==320){await p.locator('.dsp').scrollIntoViewIfNeeded();await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:process.env.LMNY_DIAMOND_PREVIEW+'/build-'+width+'.png',fullPage:true});}
- await p.locator('[data-diamond-choice] input[value="ring"]').focus();await p.keyboard.press('ArrowRight');
- assert.equal(await p.locator('[data-diamond-buy]').isVisible(),true);assert.equal(await p.locator('[data-diamond-settings]').isVisible(),false);
+ await p.locator('[data-diamond-choice] input[value="diamond"]').focus();await p.keyboard.press('ArrowRight');
+ assert.equal(await p.locator('[data-diamond-build]').isVisible(),true);assert.equal(await p.locator('[data-diamond-buy]').isVisible(),false);
+ await p.keyboard.press('ArrowLeft');
+ assert.equal(await p.locator('[data-diamond-buy]').isVisible(),true);assert.equal(await p.locator('[data-diamond-settings]').isVisible(),true);
  await p.locator('[data-diamond-buy] .atc-btn').first().click();await p.waitForFunction(()=>document.querySelector('[data-diamond-buy] .atc-btn').textContent.includes('Added'));
  assert.deepEqual(posts,[{path:'/cart/add.js',body:{id:123456,quantity:1}}]);
  if(width<600) {
@@ -133,8 +140,10 @@ console.log('PASS unavailable/no-matching-setting fallback, native Buy now check
   assert.equal(await booking.isVisible(), false);
   assert.equal(await link.evaluate(element => element === document.activeElement), true);
  }
- await p.getByRole('link', { name: 'Ask about this stone' }).click();
- const question = p.getByRole('dialog', { name: 'Ask about this stone' });
+ const ask = p.locator('.dpdp-service__meet').getByRole('link', { name: 'Ask about this diamond' });
+ assert.equal(await p.locator('#PdpAskForm').count(), 1);
+ await ask.click();
+ const question = p.getByRole('dialog', { name: 'Ask about this diamond' });
  assert.equal(await question.isVisible(), true);
  assert.equal(await question.locator('[name="contact[stock_number]"]').getAttribute('value'), 'TEST-DIAMOND');
  assert.equal(await question.getByLabel('Your question').isVisible(), true);
@@ -150,7 +159,7 @@ for (const allowed of [true,false]) {
  await p.locator('[data-diamond-buy] .atc-btn').first().click();
  await p.waitForFunction(()=>document.querySelector('[data-diamond-buy] .atc-btn').textContent.includes('Added'));
  let events=await p.evaluate(()=>tracked);
- assert.deepEqual(events.map(e=>e.name),allowed?['lmny_diamond_purchase_viewed','lmny_purchase_mode_selected','lmny_diamond_added_to_cart']:[]);
+ assert.deepEqual(events.map(e=>e.name),allowed?['lmny_diamond_purchase_viewed','lmny_diamond_cart_attempted','lmny_diamond_added_to_cart']:[],'Diamond only is already chosen, so adding needs no mode switch');
  if(!allowed){await p.evaluate(()=>{window.allowed=true;document.dispatchEvent(new Event('visitorConsentCollected'));});assert.deepEqual(await p.evaluate(()=>tracked.map(e=>e.name)),['lmny_diamond_purchase_viewed']);}
  await p.evaluate(()=>{window.allowed=false;document.dispatchEvent(new Event('visitorConsentCollected'));});
  const count=await p.evaluate(()=>tracked.length);
@@ -161,18 +170,27 @@ for (const allowed of [true,false]) {
 {
  const {page:p}=await pageFor({tracking:true});
  await p.evaluate(()=>document.addEventListener('click',e=>{if(e.target.closest('a'))e.preventDefault();}));
- for(const selector of ['[data-diamond-build] a','.dsp__all','.dsp__link']) await p.locator(selector).first().click();
+ for(const selector of ['.dsp__all','.dsp__link']) await p.locator(selector).first().click();
+ assert.equal((await p.evaluate(()=>tracked)).some(e=>e.name==='lmny_purchase_mode_selected'),false,'setting cards start a ring without switching mode');
+ await p.locator('[data-diamond-choice] input[value="ring"]').check();
+ await p.locator('[data-diamond-build] a').first().click();
  const events=await p.evaluate(()=>tracked);
- assert.deepEqual(events.filter(e=>e.name==='lmny_ring_builder_started').map(e=>e.data.entry_point),['main_cta','all_settings','setting_card']);
+ assert.deepEqual(events.filter(e=>e.name==='lmny_ring_builder_started').map(e=>e.data.entry_point),['all_settings','setting_card','main_cta']);
  assert.equal(events.filter(e=>e.name==='lmny_setting_selected').length,1);
- assert.equal(events.some(e=>e.name==='lmny_purchase_mode_selected'),false);
+ assert.equal(events.filter(e=>e.name==='lmny_purchase_mode_selected').length,1);
  await p.close();
 }
-{
+for (const [selector,entryPoint] of [['[data-diamond-buy] .atc-btn','add_to_cart'],['[data-buy-now]','buy_now']]) {
  const {page:p}=await pageFor({tracking:true,failCart:true});
  await p.locator('[data-diamond-choice] input[value="diamond"]').check();
- await p.locator('[data-diamond-buy] .atc-btn').first().click();
- await p.waitForFunction(()=>!document.querySelector('[data-diamond-buy] .atc-btn').disabled);
+ await p.locator(selector).first().click();
+ await p.waitForFunction(()=>tracked.some(e=>e.name==='lmny_diamond_cart_failed'));
+ const [,attempt,failure]=await p.evaluate(()=>tracked);
+ assert.equal(attempt.name,'lmny_diamond_cart_attempted');
+ assert.equal(attempt.data.entry_point,entryPoint);
+ assert.equal(failure.name,'lmny_diamond_cart_failed');
+ assert.equal(failure.data.entry_point,entryPoint);
+ assert.equal(failure.data.failure_reason,'inventory_unavailable');
  assert.equal(await p.evaluate(()=>tracked.some(e=>e.name==='lmny_diamond_added_to_cart')),false);
  await p.close();
 }

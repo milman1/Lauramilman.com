@@ -29,3 +29,24 @@ it('reads all redirect pages so later-page redirects are not recreated', async (
   expect(await client.redirectPaths()).toEqual(new Set(['/products/nd-one', '/products/nd-two']));
   expect(requests.map(r => r.variables)).toEqual([{ after: null }, { after: 'next' }]);
 });
+
+it('reads archived diamond specs in bounded batches and skips active products', async () => {
+  const requests: any[] = [];
+  vi.stubGlobal('fetch', vi.fn(async (_url, init) => {
+    const request = JSON.parse(init.body);
+    requests.push(request);
+    return Response.json({ data: { nodes: request.variables.ids.map((id: string) => ({
+      id,
+      status: id.endsWith('/99') ? 'ACTIVE' : 'ARCHIVED',
+      shape: { value: 'Oval' },
+      carat: { value: '2.35' },
+    })) } });
+  }));
+  const client = new ShopifyClient('example.myshopify.com', 'test-token');
+  const ids = Array.from({ length: 101 }, (_, i) => `gid://shopify/Product/${i}`);
+  const specs = await client.archivedDiamondRedirectSpecs(ids);
+  expect(requests.map(request => request.variables.ids.length)).toEqual([100, 1]);
+  expect(specs.size).toBe(100);
+  expect(specs.get('gid://shopify/Product/100')).toEqual({ shape: 'Oval', carat: '2.35' });
+  expect(specs.has('gid://shopify/Product/99')).toBe(false);
+});

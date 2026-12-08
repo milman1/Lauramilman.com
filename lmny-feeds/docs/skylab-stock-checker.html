@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LMNY | Skylab stock checker</title>
+<style>
+:root{color:#33241c;background:#f7f2eb;font:16px system-ui,sans-serif}
+body{margin:0}main{max-width:1120px;margin:0 auto;padding:42px 22px 64px}
+h1{font:normal clamp(32px,6vw,54px) Georgia,serif;margin:0 0 12px}p{line-height:1.5}
+.controls,.results{background:#fffdf9;border:1px solid #ded0c2;padding:20px;margin-top:24px}
+.inputs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
+label{display:block;font-weight:600}input,select,button{font:inherit}input{display:block;margin-top:8px;max-width:100%}
+button{border:1px solid #533a2b;background:#533a2b;color:white;padding:9px 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}.bar{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:16px}
+select{padding:8px;background:#fffdf9;color:inherit;border:1px solid #a68f7b}#message{min-height:24px;margin-bottom:0}
+#summary{font-weight:600}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #e5dace;vertical-align:top}th{white-space:nowrap}
+small{color:#624f41}details{margin-top:18px}summary{cursor:pointer}a{color:#533a2b}
+</style>
+</head>
+<body>
+<main>
+<h1>Skylab stock checker</h1>
+<p>Compare current New York inventory with your Shopify catalog before adding engagement rings and wedding bands.</p>
+<section class="controls" aria-label="Catalog inputs">
+<div class="inputs">
+<label>Skylab jewelry export <input id="supplier" type="file" accept=".xlsx,.csv"></label>
+<label>Shopify product export <input id="shopify" type="file" accept=".csv"></label>
+</div>
+<div class="bar"><button id="run" type="button">Compare stock</button></div>
+<p id="message" role="status">Files are processed in this browser.</p>
+<details><summary>How to export</summary>
+<ol>
+<li>In Skylab Lab Grown Jewelry, select <b>Ring</b> and <b>Eternity band</b>, then select <b>Stock</b>, <b>New York</b> and a minimum price of <b>$1</b>. Click <b>Select All</b> and <b>Export Excel</b>.</li>
+<li>In Shopify Products, export <b>All products</b> as CSV. Include drafts and archived listings so previous imports can be detected.</li>
+<li>Compare the files, then download the candidate list when you’re ready to prepare Shopify drafts. Confirm each selected lot’s stock before publishing.</li>
+</ol>
+</details>
+</section>
+<section class="results" id="results" hidden aria-label="Comparison results">
+<div id="summary" aria-live="polite"></div>
+<div class="bar">
+<label for="filter">Show</label>
+<select id="filter"><option value="Candidate">New candidates</option><option value="Review">Needs review</option><option value="Listed">Already in Shopify</option><option value="Excluded">Out of scope</option><option value="All">All rows</option></select>
+<label for="certification">Grading report</label>
+<select id="certification"><option value="all">All items</option><option value="reported">Report number supplied</option><option value="missing">No report number supplied</option></select>
+<button id="export" type="button">Download candidate CSV</button>
+</div>
+<p><small>Exported stock may combine lots or sizes. Confirm sellable quantity on the exact lot. The candidate CSV is a private review list with supplier prices and media links.</small></p>
+<div class="scroll"><table><thead><tr><th>Item</th><th>Lot / SKU</th><th>Size</th><th>Grading report</th><th>Exported stock</th><th>Est. retail</th><th>Result</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+</main>
+<script>
+'use strict';
+
+const text = value => String(value ?? '').trim();
+const normalize = value => text(value).toUpperCase().replace(/[^A-Z0-9]/g, '');
+const column = value => text(value).toLowerCase().replace(/[^a-z0-9]/g, '');
+const number = value => {
+  const valueText = text(value).replace(/[$,]/g, '');
+  return valueText ? Number(valueText) : NaN;
+};
+const usd = new Intl.NumberFormat('en-US', {style:'currency',currency:'USD'});
+
+function parseCSV(input) {
+  const rows = [];
+  let row = [], field = '', quoted = false;
+  const save = () => { row.push(field); if (row.some(value => text(value))) rows.push(row); row = []; field = ''; };
+  const source = input.replace(/^\uFEFF/,'');
+  for (let index = 0; index < source.length; index++) {
+    const char = source[index];
+    if (char === '"') {
+      if (quoted && source[index + 1] === '"') { field += '"'; index++; }
+      else quoted = !quoted;
+    } else if (!quoted && char === ',') { row.push(field); field = ''; }
+    else if (!quoted && char === '\n') save();
+    else if (!quoted && char === '\r') { if (source[index + 1] === '\n') index++; save(); }
+    else field += char;
+  }
+  if (quoted) throw new Error('A CSV contains a quotation mark without a closing quote.');
+  if (field || row.length) save();
+  return rows;
+}
+
+async function readXLSX(file) {
+  const data = new Uint8Array(await file.arrayBuffer());
+  const view = new DataView(data.buffer);
+  const u16 = at => view.getUint16(at,true);
+  const u32 = at => view.getUint32(at,true);
+  let end = data.length - 22;
+  while (end >= Math.max(0,data.length-65557) && u32(end) !== 0x06054b50) end--;
+  if (end < Math.max(0,data.length-65557)) throw new Error('The Skylab file is not a valid XLSX.');
+  const entries = new Map(), decode = new TextDecoder();
+  const entryCount = u16(end+10);
+  let offset = u32(end+16);
+  for (let index=0; index<entryCount; index++) {
+    if (u32(offset)!==0x02014b50) throw new Error('The XLSX directory is unreadable.');
+    const nameSize=u16(offset+28);
+    const name=decode.decode(data.slice(offset+46,offset+46+nameSize));
+    entries.set(name,{method:u16(offset+10),length:u32(offset+20),size:u32(offset+24),start:u32(offset+42)});
+    offset+=46+nameSize+u16(offset+30)+u16(offset+32);
+  }
+  const readXML = async name => {
+    const entry=entries.get(name);
+    if (!entry) return null;
+    if (entry.size > 25_000_000 || ![0,8].includes(entry.method)) throw new Error('This XLSX format is unsupported. Export the Skylab results again or save the first sheet as CSV.');
+    const start=entry.start+30+u16(entry.start+26)+u16(entry.start+28);
+    const raw=data.slice(start,start+entry.length);
+    const bytes=entry.method===0 ? raw : await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    const parsed=new DOMParser().parseFromString(decode.decode(bytes),'application/xml');
+    if (parsed.getElementsByTagName('parsererror').length) throw new Error('The XLSX worksheet XML is unreadable.');
+    return parsed;
+  };
+  const tags=(node,name)=>Array.from(node?.getElementsByTagNameNS('*',name) ?? []);
+  const joined=(node,name)=>tags(node,name).map(child=>child.textContent).join('');
+  const strings=tags(await readXML('xl/sharedStrings.xml'),'si').map(node=>joined(node,'t'));
+  const worksheet=await readXML('xl/worksheets/sheet1.xml');
+  if (!worksheet) throw new Error('The Skylab export needs a worksheet in the first tab.');
+  return tags(worksheet,'row').map(node=>{
+    const row=[];
+    for (const cell of tags(node,'c')) {
+      const label=(cell.getAttribute('r')||'').match(/^[A-Z]+/)?.[0];
+      if (!label) continue;
+      const position=Array.from(label).reduce((total,letter)=>total*26+letter.charCodeAt(0)-64,0)-1;
+      const value=joined(cell,'v');
+      row[position]=cell.getAttribute('t')==='s' ? strings[Number(value)] : cell.getAttribute('t')==='inlineStr' ? joined(cell,'t') : value;
+    }
+    return row;
+  });
+}
+
+function records(rows, definitions, source) {
+  if (!rows?.length) throw new Error(source+' file is empty.');
+  const headers=rows[0].map(column);
+  const index={};
+  for (const [key, names] of Object.entries(definitions)) {
+    index[key]=names.map(column).map(name=>headers.indexOf(name)).find(at=>at>=0) ?? -1;
+    if(index[key]<0 && names.required) throw new Error(source+' is missing the '+names[0]+' column.');
+  }
+  return rows.slice(1).filter(row=>row.some(value=>text(value))).map(row=>
+    Object.fromEntries(Object.entries(index).map(([key,at])=>[key,text(row[at])]))
+  );
+}
+const required=(...names)=>Object.assign(names,{required:true});
+const supplierHeaders={
+  sku:required('Sku #','SKU'),sku2:['Sku_02'],lot:required('Lot Name'),title:required('Title'),
+  location:required('Location'),availability:required('Avability','Availability'),stock:required('Stock'),cost:required('Total Price'),
+  type:required('Jewelry Type'),style:required('Jewelry Subtype'),size:required('Jewelry Size'),metal:required('Metal Type'),
+  shape:required('Diamond Shape'),weight:required('Total Diamond Weight'),center:['Avg Center Weight'],count:['Total Diamond Pcs'],
+  treatment:required('Treatment'),report:['Report'],lab:['Lab Name'],color:['Color'],clarity:['Clarity'],
+  main:['Stone Details'],side:['Stone Details_1'],image1:required('Image File'),image2:['Image File_1'],image3:['Image File_2'],
+  image4:['Image File_3'],video:required('Video File')
+};
+const shopifyHeaders={sku:required('Variant SKU','SKU'),handle:required('Handle','URL handle'),title:required('Title'),
+  status:required('Status'),option1:['Option1 Value'],option2:['Option2 Value'],option3:['Option3 Value']};
+
+function shopifyIndex(rows){
+  const exact=new Map(), lots=new Map(), products=new Map();
+  for (const row of rows) {
+    if (row.title) products.set(row.handle,row);
+  }
+  const append=(map,key,row)=>{
+    if (key) map.set(key,[...(map.get(key)||[]),row]);
+  };
+  for (const row of rows) {
+    if (!row.sku) continue;
+    const product=products.get(row.handle) ?? row;
+    const variant={...row,title:product.title,status:product.status};
+    append(exact,normalize(row.sku),variant);
+    for (const token of row.sku.toUpperCase().split(/[^A-Z0-9]+/)) {
+      if (/^(?:RG|EB)\d{2,}$/.test(token)) append(lots,token,variant);
+    }
+  }
+  return {exact,lots,products};
+}
+
+function candidateIssues(item){
+  const photos=new Set([item.image1,item.image2,item.image3,item.image4].filter(validURL));
+  const issues=[];
+  if (photos.size<3 || !validURL(item.video)) issues.push('Needs 3 photos and a video');
+  if (!item.shape || !item.metal || !(number(item.size)>0) || !(number(item.weight)>0)) issues.push('Incomplete specs or ring size');
+  if (!item.main) issues.push('Missing stone details');
+  const detailColor=item.main.match(/\s([D-Z])\s(?:IF|VVS[12]?|VS[12]?|SI[12]?|I[123]?)\s/i)?.[1]?.toUpperCase();
+  const colorRange=item.color.toUpperCase().match(/^([D-Z])(?:\s*[-–]\s*([D-Z]))?$/);
+  if (detailColor && colorRange && (detailColor<colorRange[1] || detailColor>(colorRange[2]||colorRange[1]))) issues.push('Conflicting diamond color');
+  const detailClarity=item.main.match(/\s(IF|VVS[12]?|VS[12]?|SI[12]?|I[123]?)\s+\d+pcs/i)?.[1]?.toUpperCase();
+  if (detailClarity && /^(IF|VVS[12]|VS[12]|SI[12]|I[123])$/i.test(item.clarity) && detailClarity!==item.clarity.toUpperCase()) issues.push('Conflicting diamond clarity');
+  const weights=Array.from((item.main+' '+item.side).matchAll(/([\d.]+)\s*cts?\b/gi),match=>Number(match[1]));
+  if (weights.length && Math.abs(weights.reduce((total,value)=>total+value,0)-number(item.weight))>.03) issues.push('Stone weights do not reconcile');
+  if (gradedLab(item) && !hasReport(item)) issues.push('Missing lab report number');
+  if (!gradedLab(item) && hasReportNumber(item)) issues.push('Report number and lab status disagree');
+  return issues;
+}
+function gradedLab(item){
+  return /^(?:IGI|GIA|GCAL|HRD)$/i.test(item.lab);
+}
+function hasReportNumber(item){
+  return /\d{4}/.test(item.report);
+}
+function hasReport(item){
+  return gradedLab(item) && hasReportNumber(item);
+}
+function reportLabel(item){
+  if (hasReport(item)) return item.lab+' '+item.report;
+  if (hasReportNumber(item)) return 'Report needs verification';
+  return gradedLab(item) ? item.lab+' · number missing' : '—';
+}
+function matchesReportFilter(item){
+  const filter=$('certification').value;
+  return filter==='all' || (filter==='reported' ? hasReport(item) : !hasReport(item));
+}
+function validURL(value){
+  try { return new URL(value).protocol==='https:'; } catch { return false; }
+}
+function similarListing(item,products){
+  const shape=item.shape.toLowerCase(), metal=item.metal.toLowerCase();
+  const style=item.style.toLowerCase();
+  if (!shape || !metal) return null;
+  const karat=metal.match(/\b(?:10|14|18)k\b/)?.[0];
+  const tone=metal.match(/\b(?:yellow|white|rose|platinum)\b/)?.[0];
+  for (const product of products.values()) {
+    const title=product.title.toLowerCase(), handle=product.handle.toLowerCase();
+    if (!title.includes('lab-grown') && !handle.includes('lab-grown')) continue;
+    if (!title.includes(shape) || (karat && !title.includes(karat)) || (tone && !title.includes(tone))) continue;
+    const weight=title.match(/(\d+(?:\.\d+)?)\s*ctw?\b/)?.[1];
+    const family=[['half eternity',/half[- ]eternity/],['3/4',/three[- ]quarter|3\/4/],['eternity band',/eternity/],['solitaire',/solitaire/],['hidden halo',/hidden[- ]halo/],['3 stones',/three[- ]stone|3[- ]stone/]].find(([word])=>style.includes(word));
+    const sameFamily=family && family[1].test(title);
+    const sameWeight=weight && Math.abs(Number(weight)-number(item.weight))<=.05;
+    if ((sameFamily || sameWeight) && (item.type.toLowerCase().includes('band') ? /band/.test(title) : /ring/.test(title))) return product;
+  }
+  return null;
+}
+
+function compare(supplier,shopify){
+  const {exact,lots,products}=shopifyIndex(shopify);
+  const repeats=new Map();
+  for (const item of supplier) if (item.lot) repeats.set(normalize(item.lot),(repeats.get(normalize(item.lot))||0)+1);
+  return supplier.map(item=>{
+    const row={...item, result:'Excluded', why:'', match:null};
+    const finish=(result,why,match=null)=>Object.assign(row,{result,why,match});
+    const engagement=/^ring$/i.test(item.type) && /solitaire|hidden halo|\b3 stones\b|three.stone|side.stone|diamond shank|^halo$/i.test(item.style);
+    const band=/eternity band|wedding band/i.test(item.type);
+    if (!engagement && !band) return finish('Excluded','Outside engagement ring and wedding band styles');
+    if (!/^(stock|in stock)$/i.test(item.availability) || item.location.toLowerCase()!=='new york' || !(number(item.stock)>0) || !(number(item.cost)>0)) return finish('Excluded','Requires priced New York stock');
+    if (!/^lab[ -]?grown$/i.test(item.treatment)) return finish('Excluded','Lab-grown diamond intake only');
+    row.retail=engagement ? Math.round(number(item.cost)*2.75) : Math.round(number(item.cost)*200)/100;
+    const lotMatch=lots.get(normalize(item.lot))?.[0] || exact.get(normalize(item.lot))?.[0];
+    const combined=normalize(item.sku+item.sku2);
+    const skuMatch=item.sku2 ? exact.get(combined)?.[0] : null;
+    if (lotMatch || skuMatch) {
+      const match=lotMatch||skuMatch;
+      return finish('Listed','Matched Shopify SKU · '+(match.status||'unknown status'),match);
+    }
+    const issues=candidateIssues(item);
+    if (!item.lot || !item.sku || repeats.get(normalize(item.lot))>1) issues.push('Missing or repeated lot identity');
+    const group=exact.get(normalize(item.sku))?.[0] || similarListing(item,products);
+    if (group) issues.push('Similar Shopify listing; compare exact design and variant');
+    return issues.length ? finish('Review',issues.join(' · '),group) : finish('Candidate','No exact match in this Shopify export');
+  });
+}
+
+const $=id=>document.getElementById(id);
+let comparison=[];
+function paint(){
+  const filter=$('filter').value;
+  const visible=comparison.filter(item=>(filter==='All'||item.result===filter)&&matchesReportFilter(item));
+  $('rows').replaceChildren();
+  $('export').disabled=!comparison.some(item=>item.result==='Candidate'&&matchesReportFilter(item));
+  if (!visible.length) {
+    const td=$('rows').insertRow().insertCell();
+    td.colSpan=7; td.textContent='No rows in this view.';
+  }
+  for (const item of visible) {
+    const tr=$('rows').insertRow();
+    for (const value of [item.title||item.style,[item.lot,item.sku].filter(Boolean).join(' / '),item.size||'—',reportLabel(item),item.stock||'—',item.retail ? usd.format(item.retail) : '—']) tr.insertCell().textContent=value;
+    const cell=tr.insertCell();
+    cell.textContent=item.why;
+    if (item.match?.handle) {
+      const name=item.match.title||item.match.handle;
+      const link=document.createElement(item.match.status.toLowerCase()==='active'?'a':'span');
+      if (link.tagName==='A') {
+        link.href='https://www.lauramilman.com/products/'+encodeURIComponent(item.match.handle);
+        link.target='_blank';link.rel='noopener';
+      }
+      link.textContent=name;
+      cell.append(document.createElement('br'),link);
+    }
+  }
+}
+$('filter').addEventListener('change',paint);
+$('certification').addEventListener('change',paint);
+for(const id of ['supplier','shopify']) $(id).addEventListener('change',()=>{
+  $('results').hidden=true; comparison=[]; $('message').textContent='Select both exports, then compare stock.';
+});
+$('run').addEventListener('click',async()=>{
+  const supplier=$('supplier').files[0], shopify=$('shopify').files[0];
+  if (!supplier||!shopify) { $('message').textContent='Choose both files to compare.';return; }
+  if (supplier.size>25_000_000 || shopify.size>100_000_000) { $('message').textContent='File is too large. Use a filtered Skylab export and Shopify product CSV.';return; }
+  $('run').disabled=true; $('results').hidden=true;
+  $('message').textContent='Reading the two exports…';
+  try {
+    const [sourceRows,destinationCSV]=await Promise.all([
+      /\.xlsx$/i.test(supplier.name)?readXLSX(supplier):supplier.text().then(parseCSV),shopify.text()
+    ]);
+    const supplierRows=records(sourceRows,supplierHeaders,'Skylab');
+    const shopifyRows=records(parseCSV(destinationCSV),shopifyHeaders,'Shopify');
+    if (!shopifyRows.some(row=>row.title&&row.handle)) throw new Error('The Shopify export has no product records.');
+    comparison=compare(supplierRows,shopifyRows);
+    if ($('supplier').files[0]!==supplier || $('shopify').files[0]!==shopify) return;
+    const counts=Object.fromEntries(['Candidate','Review','Listed','Excluded'].map(key=>[key,comparison.filter(item=>item.result===key).length]));
+    $('summary').textContent=counts.Candidate+' new candidates · '+counts.Review+' to review · '+counts.Listed+' already listed · '+counts.Excluded+' excluded';
+    $('filter').value=counts.Candidate?'Candidate':'Review';
+    $('certification').value='all';
+    $('message').textContent='Compared '+supplierRows.length+' Skylab rows with '+shopifyRows.filter(row=>row.title).length+' Shopify products.';
+    $('export').disabled=!counts.Candidate; $('results').hidden=false; paint();
+  } catch(error) { $('message').textContent=error.message; }
+  finally { $('run').disabled=false; }
+});
+function csvCell(value){
+  let raw=String(value??'');
+  if (/^[=+\-@\t\r]/.test(raw)) raw="'"+raw;
+  return '"'+raw.replaceAll('"','""')+'"';
+}
+$('export').addEventListener('click',()=>{
+  const keys=['title','lot','sku','sku2','type','style','metal','shape','size','weight','center','count','color','clarity','lab','report','location','stock','cost','retail','image1','image2','image3','image4','video','why'];
+  const headings=['Title','Supplier lot','Supplier group SKU','Option code','Type','Style','Metal','Shape','US size','Total carat weight','Center weight field','Diamond count','Color','Clarity','Lab','Report','Location','Exported stock (verify exact lot)','Supplier cost USD','Estimated retail USD','Photo 1','Photo 2','Photo 3','Photo 4','Video','Result'];
+  const rows=[headings,...comparison.filter(item=>item.result==='Candidate'&&matchesReportFilter(item)).map(item=>keys.map(key=>item[key]))];
+  const blob=new Blob(['\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'});
+  const url=URL.createObjectURL(blob), link=document.createElement('a');
+  link.href=url;link.download='LMNY-Skylab-candidates-'+new Date().toISOString().slice(0,10)+'.csv';
+  link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+</script>
+</body>
+</html>

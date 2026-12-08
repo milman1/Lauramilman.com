@@ -21,6 +21,33 @@ const DEFAULT_BASE_URL = 'https://belgiumdia.com';
 /** Safety cap so a misbehaving pager can't loop forever (~3,800 naturals). */
 const MAX_PAGES = 500;
 
+/**
+ * How the last fetch of each feed's snapshot ended, for the run report: a
+ * short feed and a short collection look identical by row count alone.
+ * From the cache, the Worker's record of the supplier pagination; direct
+ * from the supplier, the total its first page declares.
+ */
+export interface FeedSnapshotInfo {
+  source: 'cache' | 'supplier';
+  declaredTotal: string;
+  pages: string;
+  end: string;
+  fetchedAt?: string;
+}
+export const feedSnapshotInfo: Partial<Record<BelgiumDiaKind, FeedSnapshotInfo>> = {};
+
+export function describeSnapshot(info: FeedSnapshotInfo | undefined): string {
+  if (!info) return '';
+  const at = info.fetchedAt ? `, cached ${info.fetchedAt}` : '';
+  return ` (${info.source}: supplier declared total ${info.declaredTotal}, ${info.pages} page(s), ended by ${info.end}${at})`;
+}
+
+export function declaredTotalOf(payload: unknown): string {
+  const p = payload as { meta?: { total?: unknown }; pagination?: { total?: unknown }; data?: { total?: unknown }; total?: unknown } | null;
+  const total = p?.meta?.total ?? p?.pagination?.total ?? (Array.isArray(p?.data) ? undefined : p?.data?.total) ?? p?.total;
+  return total != null && Number.isFinite(Number(total)) ? String(Number(total)) : 'none';
+}
+
 function baseUrl(): string {
   const url = process.env.BELGIUMDIA_API_URL || DEFAULT_BASE_URL;
   return url.replace(/\/+$/, '');
@@ -142,9 +169,22 @@ async function fetchPageFrom(kind: BelgiumDiaKind, page: number, base: string): 
     // Status only — never the URL (it carries the key).
     throw new Error(`Belgium Dia ${kind} feed: HTTP ${res.status}`);
   }
-  const rows = extractRows(await res.json());
+  const payload = await res.json();
+  const rows = extractRows(payload);
   if (rows === null) {
     throw new Error(`Belgium Dia ${kind} feed: could not locate a row array in the response shape`);
+  }
+  if (page === 1) {
+    const cacheVersion = res.headers.get('X-Feed-Cache-Version');
+    feedSnapshotInfo[kind] = cacheVersion
+      ? {
+          source: 'cache',
+          declaredTotal: res.headers.get('X-Feed-Declared-Total') ?? 'unknown',
+          pages: res.headers.get('X-Feed-Pages') ?? 'unknown',
+          end: res.headers.get('X-Feed-End') ?? 'unknown',
+          fetchedAt: res.headers.get('X-Feed-Fetched-At') ?? undefined,
+        }
+      : { source: 'supplier', declaredTotal: declaredTotalOf(payload), pages: 'unknown', end: 'unknown' };
   }
   return rows;
 }
@@ -163,6 +203,7 @@ export async function fetchBelgiumDiaFeed(kind: BelgiumDiaKind): Promise<Raw[]> 
   }
 
   // Diamonds: page until an empty page, a repeated page, or the safety cap.
+  delete feedSnapshotInfo[kind];
   const all: Raw[] = [];
   let prevSig = '';
   let page = 1;
@@ -171,9 +212,17 @@ export async function fetchBelgiumDiaFeed(kind: BelgiumDiaKind): Promise<Raw[]> 
     const fetched = await fetchPage(kind, page, direct);
     const rows = fetched.rows;
     direct = fetched.direct;
-    if (rows.length === 0) break;
+    const info = feedSnapshotInfo[kind];
+    if (rows.length === 0) {
+      if (info?.source === 'supplier') Object.assign(info, { pages: String(page), end: 'empty-page' });
+      break;
+    }
     const sig = pageSignature(rows);
-    if (sig === prevSig) break; // provider ignored `page` / returned the same page again
+    if (sig === prevSig) {
+      // provider ignored `page` / returned the same page again
+      if (info?.source === 'supplier') Object.assign(info, { pages: String(page), end: 'repeated-page' });
+      break;
+    }
     prevSig = sig;
     all.push(...rows);
   }
