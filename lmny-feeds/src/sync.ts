@@ -600,12 +600,12 @@ async function main() {
     notes.push(`${unavailableArchived} listing(s) archived as merchant-unavailable (Hermès Kelly PM + Mother of Pearl)`);
   }
   const confirmedNaturals = confirmedNaturalListings(publishable, catalog);
-  const acceptedDrops = acceptedDiamondDrops({ natural: feeds.natural?.fetched, lab: feeds.lab?.fetched });
+  const acceptedDrops = acceptedDiamondDrops({ natural: feeds.natural?.fetched, lab: feeds.lab?.fetched }, decisions);
   const protectedKinds = protectIncompleteDiamondFeeds(decisions, catalog, confirmedNaturals, acceptedDrops);
   for (const kind of acceptedDrops) {
     const rule = ACCEPTED_DIAMOND_FEED_DROPS[kind as keyof typeof ACCEPTED_DIAMOND_FEED_DROPS];
     const deferred = deferArchivesOverCap(decisions, kind, rule.archivesPerRun);
-    const message = `Accepted smaller ${kind} feed (merchant decision 2026-12-08, until ${rule.until}): ` +
+    const message = `Accepted one-time ${kind} drop (merchant decision 2026-12-08, until ${rule.until}): ` +
       `archiving up to ${rule.archivesPerRun} listings this run; ${deferred} deferred to later runs.`;
     notes.push(message);
     console.log(message);

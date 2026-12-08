@@ -61,11 +61,20 @@ export function protectIncompleteDiamondFeeds(
   return protectedKinds;
 }
 
-/** Kinds whose large drop the merchant accepted for this run (see config). */
-export function acceptedDiamondDrops(fetchedRows: Partial<Record<DiamondKind, number>>, now = new Date()): Set<DiamondKind> {
+/** Kinds whose one-time drop the merchant accepted for this run (see config). */
+export function acceptedDiamondDrops(
+  fetchedRows: Partial<Record<DiamondKind, number>>,
+  decisions: Decision[],
+  now = new Date(),
+): Set<DiamondKind> {
   const accepted = new Set<DiamondKind>();
-  for (const [kind, rule] of Object.entries(ACCEPTED_DIAMOND_FEED_DROPS) as [DiamondKind, { minRows: number; until: string }][]) {
-    if ((fetchedRows[kind] ?? 0) >= rule.minRows && now < new Date(rule.until)) accepted.add(kind);
+  for (const [kind, rule] of Object.entries(ACCEPTED_DIAMOND_FEED_DROPS) as
+    [DiamondKind, { minRows: number; maxRemovals: number; until: string }][]) {
+    const removals = new Set(decisions.filter(d => kindForHandle(d.handle) === kind &&
+      (d.action === 'delete' || d.action === 'archive')).map(d => d.handle)).size;
+    if ((fetchedRows[kind] ?? 0) >= rule.minRows && removals <= rule.maxRemovals && now < new Date(rule.until)) {
+      accepted.add(kind);
+    }
   }
   return accepted;
 }

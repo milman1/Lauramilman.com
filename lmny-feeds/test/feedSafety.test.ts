@@ -95,12 +95,20 @@ it('refreshes only active natural listings with a matching grading report and ex
   ]);
 });
 
-it('follows the accepted smaller natural feed until the decision expires', () => {
+it('accepts only the one-time natural backlog, then the guard is back', () => {
   const before = new Date('2026-12-08T12:00:00Z');
-  expect([...acceptedDiamondDrops({ natural: 6195, lab: 28118 }, before)]).toEqual(['natural']);
-  expect(acceptedDiamondDrops({ natural: 4999 }, before).size).toBe(0); // a broken, shorter feed stays held
-  expect(acceptedDiamondDrops({ natural: 6195 }, new Date('2026-12-22T00:00:00Z')).size).toBe(0);
-  expect(acceptedDiamondDrops({ lab: 3000 }, before).has('lab')).toBe(false); // lab keeps its guard
+  const backlog = removals(Array.from({ length: 17796 }, (_, i) => ({ handle: `nd-${i}` })));
+  expect([...acceptedDiamondDrops({ natural: 6195, lab: 28118 }, backlog, before)]).toEqual(['natural']);
+  // A broken, shorter natural feed still trips the guard.
+  expect(acceptedDiamondDrops({ natural: 4999 }, backlog, before).size).toBe(0);
+  // A new drop on top of the backlog still trips it.
+  const bigger = removals(Array.from({ length: 18001 }, (_, i) => ({ handle: `nd-${i}` })));
+  expect(acceptedDiamondDrops({ natural: 6195 }, bigger, before).size).toBe(0);
+  // After the window, the normal guard applies to everything.
+  expect(acceptedDiamondDrops({ natural: 6195 }, backlog, new Date('2026-12-10T04:00:00Z')).size).toBe(0);
+  // Lab is never accepted.
+  const labDrop = removals(Array.from({ length: 20000 }, (_, i) => ({ handle: `lg-${i}` })));
+  expect(acceptedDiamondDrops({ lab: 8000 }, labDrop, before).has('lab')).toBe(false);
 });
 
 it('lets accepted natural removals through, archives in batches, and still guards lab', () => {
