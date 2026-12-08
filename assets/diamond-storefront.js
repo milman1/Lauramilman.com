@@ -608,6 +608,7 @@
       '<p class="lm-alt__intro">' + (few
         ? 'Only a few stones match exactly. These come close, in the same shape and origin, and each says what’s different.'
         : 'Same shape and the same origin you chose. Open any stone for its full grades and details.') +
+      ' <a href="/blogs/journal/diamond-4cs-what-to-spend-on-first">Where to compromise, and where not to</a>.' +
       '</p>' +
       '<div class="products-grid lm-dfilter__results">' +
       matches.map(function (m) { return cardHtml(m.stone, altCardExtra(m)); }).join('') +
@@ -697,7 +698,10 @@
     } else {
       if (resultsEl) {
         resultsEl.classList.add('is-loading');
-        resultsEl.innerHTML = '<p>Loading diamonds matching your selection…</p>';
+        /* Keep the server-rendered stones in place until live results arrive. */
+        if (!resultsEl.querySelector('[data-server-stones]')) {
+          resultsEl.innerHTML = '<p>Loading diamonds matching your selection…</p>';
+        }
       }
       if (countEl) countEl.textContent = 'Loading diamonds…';
       if (pagerEl) pagerEl.innerHTML = '';

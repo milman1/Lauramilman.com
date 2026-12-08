@@ -173,6 +173,7 @@ describe('Smart Alternatives on the diamond search', () => {
     expect(results.innerHTML).toContain('Why it’s a smart alternative');
     expect(results.innerHTML).toContain('H color instead of G (one grade)');
     expect(results.innerHTML).toContain('Ask us to source your stone');
+    expect(results.innerHTML).toContain("/blogs/journal/diamond-4cs-what-to-spend-on-first");
     for (const [url] of fetch.mock.calls) expect(new URL(url).searchParams.get('kind')).toBe('lab');
   });
 });

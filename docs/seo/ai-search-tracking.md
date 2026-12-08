@@ -52,7 +52,9 @@ cheapest seller wins. Watch for the About page, `/pages/private-clients` and
 stone pages (they now show delivery times and a Midtown viewing link).
 
 Competitors to note when they appear: Brilliant Earth, VRAI, Blue Nile, Rare
-Carat and Virabyani (a New York jeweler; added 2026-11-27).
+Carat, Virabyani (a New York jeweler; added 2026-11-27) and Robin Hood
+Diamonds (robinhooddiamonds.com, a Diamond District lab-grown bridal jeweler;
+added 2026-12-08 after the merchant saw it cited in AI answers instead of us).
 
 Record per query and engine: is lauramilman.com cited or linked (yes/no), which
 URL, and which competitors appear. Keep results in `docs/seo/weekly/` or a dated
@@ -81,9 +83,14 @@ not run JavaScript sees zero stones and no prices on those pages. Product pages
 are fine: they carry Product JSON-LD with price, availability, shipping,
 IGI report number and every grade.
 
-Proposed fix (needs a theme PR and a preview check, not done): in `api_mode`,
-server-render the first 24 to 48 stones as a plain linked list (carat, shape,
-color, clarity, cut, report lab, price) and emit `ItemList` JSON-LD for them.
+Fix (2026-12-08, branch `claude/friendly-goldberg-shkhik`, live once merged):
+in `api_mode` the section now renders the collection's first 24 stones as a
+plain linked list (title with grades and lab, cut, price) inside
+`#lm-diamond-results`, and the collection JSON-LD lists them as an `ItemList`.
+The live search replaces the list in the browser. The large collections are
+real smart collections whose products match the page (checked 2026-12-08:
+for example `5-carat-and-up-round-lab-grown-diamonds` holds 788 stones,
+sorted by price), so the list matches what a shopper sees by default.
 
 ## Content shipped for this
 
