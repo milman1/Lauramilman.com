@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { confirmedNaturalListings, protectIncompleteDiamondFeeds } from '../src/feedSafety.js';
+import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, protectIncompleteDiamondFeeds } from '../src/feedSafety.js';
 import type { CatalogEntry, Decision, Publishable, StoneItem } from '../src/types.js';
 
 function removals(catalog: { handle: string }[], action: 'archive' | 'delete' = 'archive'): Decision[] {
@@ -93,4 +93,26 @@ it('refreshes only active natural listings with a matching grading report and ex
   expect(decisions.filter(({ action }) => action !== 'skip')).toEqual([
     { handle: 'nd-sx-present', action: 'update', reason: 'hash_changed' },
   ]);
+});
+
+it('follows the accepted smaller natural feed until the decision expires', () => {
+  const before = new Date('2026-12-08T12:00:00Z');
+  expect([...acceptedDiamondDrops({ natural: 6195, lab: 28118 }, before)]).toEqual(['natural']);
+  expect(acceptedDiamondDrops({ natural: 4999 }, before).size).toBe(0); // a broken, shorter feed stays held
+  expect(acceptedDiamondDrops({ natural: 6195 }, new Date('2026-12-22T00:00:00Z')).size).toBe(0);
+  expect(acceptedDiamondDrops({ lab: 3000 }, before).has('lab')).toBe(false); // lab keeps its guard
+});
+
+it('lets accepted natural removals through, archives in batches, and still guards lab', () => {
+  const natural = Array.from({ length: 24043 }, (_, i) => ({ handle: `nd-${i}` }));
+  const lab = Array.from({ length: 100 }, (_, i) => ({ handle: `lg-${i}` }));
+  const decisions = [...removals(natural.slice(0, 17796)), ...removals(lab.slice(0, 50))];
+  const result = protectIncompleteDiamondFeeds(decisions, [...natural, ...lab], new Set(), new Set(['natural']));
+  expect([...result.keys()]).toEqual(['lab']);
+  expect(deferArchivesOverCap(decisions, 'natural', 3000)).toBe(14796);
+  const nat = decisions.filter(d => d.handle.startsWith('nd-'));
+  expect(nat.filter(d => d.action === 'archive')).toHaveLength(3000);
+  expect(nat.filter(d => d.reason === 'archive_deferred')).toHaveLength(14796);
+  expect(decisions.some(d => d.action === 'delete')).toBe(false);
+  expect(decisions.filter(d => d.handle.startsWith('lg-')).every(d => d.action === 'skip' && d.reason === 'incomplete_feed')).toBe(true);
 });

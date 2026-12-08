@@ -301,6 +301,19 @@ export function labGrownJewelryRetailFromCost(costUsd: number, sku?: string | nu
   return Math.round(costUsd * LAB_GROWN_JEWELRY.costMultiple * 100) / 100;
 }
 
+/**
+ * Merchant decision 2026-12-08 (#540): follow Belgium Dia's smaller natural
+ * feed. Its API returned 24,391 natural stones on Dec 3 morning and about
+ * 6,195 since (the XX partner stones with no New York location were cut).
+ * While a run fetches at least `minRows` natural rows and is before `until`,
+ * the 20% mass-removal guard lets those natural removals through, archiving
+ * at most `archivesPerRun` listings per run. A shorter feed, the lab feed,
+ * and any run after `until` keep the guard. Archive only, never delete.
+ */
+export const ACCEPTED_DIAMOND_FEED_DROPS = {
+  natural: { minRows: 5000, until: '2026-12-22T00:00:00Z', archivesPerRun: 3000 },
+} as const;
+
 /** Quality gates for stones (natural and lab). Worst grade allowed through. */
 export const STONE_GATES = {
   worstColor: 'L',

@@ -11,7 +11,8 @@
  */
 
 import { supplierBackfillWrites } from './supplierBackfill.js';
-import { confirmedNaturalListings, protectIncompleteDiamondFeeds } from './feedSafety.js';
+import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, protectIncompleteDiamondFeeds } from './feedSafety.js';
+import { ACCEPTED_DIAMOND_FEED_DROPS } from '../config/pricing.js';
 import { reconcileArchiveRedirects } from './archiveRedirects.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -599,7 +600,16 @@ async function main() {
     notes.push(`${unavailableArchived} listing(s) archived as merchant-unavailable (Hermès Kelly PM + Mother of Pearl)`);
   }
   const confirmedNaturals = confirmedNaturalListings(publishable, catalog);
-  const protectedKinds = protectIncompleteDiamondFeeds(decisions, catalog, confirmedNaturals);
+  const acceptedDrops = acceptedDiamondDrops({ natural: feeds.natural?.fetched, lab: feeds.lab?.fetched });
+  const protectedKinds = protectIncompleteDiamondFeeds(decisions, catalog, confirmedNaturals, acceptedDrops);
+  for (const kind of acceptedDrops) {
+    const rule = ACCEPTED_DIAMOND_FEED_DROPS[kind as keyof typeof ACCEPTED_DIAMOND_FEED_DROPS];
+    const deferred = deferArchivesOverCap(decisions, kind, rule.archivesPerRun);
+    const message = `Accepted smaller ${kind} feed (merchant decision 2026-12-08, until ${rule.until}): ` +
+      `archiving up to ${rule.archivesPerRun} listings this run; ${deferred} deferred to later runs.`;
+    notes.push(message);
+    console.log(message);
+  }
   const isProtected = (kind: Kind | null) =>
     (kind === 'natural' || kind === 'lab') && protectedKinds.has(kind);
   for (const [kind, message] of protectedKinds) {

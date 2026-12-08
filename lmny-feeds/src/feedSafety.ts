@@ -2,6 +2,7 @@ import { kindForHandle } from './diff.js';
 import { certKey } from './certDedup.js';
 import { handleFor } from './product.js';
 import type { CatalogEntry, Decision, Publishable } from './types.js';
+import { ACCEPTED_DIAMOND_FEED_DROPS } from '../config/pricing.js';
 
 const DIAMOND_KINDS = ['natural', 'lab'] as const;
 type DiamondKind = (typeof DIAMOND_KINDS)[number];
@@ -36,6 +37,7 @@ export function protectIncompleteDiamondFeeds(
   decisions: Decision[],
   catalog: (Pick<CatalogEntry, 'handle'> & Partial<Pick<CatalogEntry, 'status'>>)[],
   confirmedNaturals: ReadonlySet<string> = new Set(),
+  accepted: ReadonlySet<DiamondKind> = new Set(),
 ): Map<DiamondKind, string> {
   const protectedKinds = new Map<DiamondKind, string>();
   for (const kind of DIAMOND_KINDS) {
@@ -43,6 +45,7 @@ export function protectIncompleteDiamondFeeds(
     const existing = new Set(catalog.filter(p => kindForHandle(p.handle) === kind && p.status !== 'ARCHIVED').map(p => p.handle)).size;
     const removals = new Set(decisions.filter(d => kindForHandle(d.handle) === kind &&
       (d.action === 'delete' || d.action === 'archive')).map(d => d.handle)).size;
+    if (accepted.has(kind)) continue;
     if (removals >= 20 && removals / existing > 0.2) {
       protectedKinds.set(kind, `Protected ${kind} diamonds: feed would remove ${removals}/${existing} listings (>20%). Check feed completeness.`);
     }
@@ -56,4 +59,27 @@ export function protectIncompleteDiamondFeeds(
     }
   }
   return protectedKinds;
+}
+
+/** Kinds whose large drop the merchant accepted for this run (see config). */
+export function acceptedDiamondDrops(fetchedRows: Partial<Record<DiamondKind, number>>, now = new Date()): Set<DiamondKind> {
+  const accepted = new Set<DiamondKind>();
+  for (const [kind, rule] of Object.entries(ACCEPTED_DIAMOND_FEED_DROPS) as [DiamondKind, { minRows: number; until: string }][]) {
+    if ((fetchedRows[kind] ?? 0) >= rule.minRows && now < new Date(rule.until)) accepted.add(kind);
+  }
+  return accepted;
+}
+
+/** Archive at most `cap` listings of one kind this run; defer the rest to later runs. */
+export function deferArchivesOverCap(decisions: Decision[], kind: DiamondKind, cap: number): number {
+  let kept = 0;
+  let deferred = 0;
+  for (const decision of decisions) {
+    if (kindForHandle(decision.handle) !== kind || decision.action !== 'archive') continue;
+    if (kept < cap) { kept += 1; continue; }
+    decision.action = 'skip';
+    decision.reason = 'archive_deferred';
+    deferred += 1;
+  }
+  return deferred;
 }
