@@ -16,6 +16,7 @@ function openCollection(fetch: ReturnType<typeof vi.fn>) {
     classList: { add() {}, remove() {} },
     addEventListener() {},
     insertAdjacentHTML(_: string, html: string) { this.innerHTML = html + this.innerHTML; },
+    querySelector: () => null,
   };
   const count = { textContent: '' };
   const sort = {

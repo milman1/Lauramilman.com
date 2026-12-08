@@ -222,13 +222,14 @@
       {%- if org_logo != blank -%}
       "logo": {{ org_logo | image_url: width: 600 | prepend: 'https:' | json }},
       {%- endif -%}
-      "description": "New York fine jeweler: 14K gold chains, lab-grown diamond jewelry, signed pre-owned and estate jewelry, certified loose diamonds and pre-owned watches.",
+      "description": "Laura Milman New York is a jeweler in New York's Diamond District with more than 30 years in the trade: lab-grown and natural diamonds you can see in person or by video, custom engagement rings, signed estate jewelry, 14K gold chains and pre-owned watches.",
+      "slogan": "Your personal jeweler in New York's Diamond District.",
       "founder": {
         "@type": "Person",
         "name": "Laura Milman",
         "url": "{{ shop.url }}/pages/about"
       },
-      "knowsAbout": ["Lab-grown diamond jewelry", "14K gold chains", "Pre-owned designer jewelry", "Estate jewelry authentication", "Loose diamonds", "Pre-owned luxury watches"],
+      "knowsAbout": ["Lab-grown diamonds", "Natural diamonds", "Custom engagement rings", "Lab-grown diamond jewelry", "14K gold chains", "Pre-owned designer jewelry", "Estate jewelry authentication", "Loose diamonds", "Pre-owned luxury watches"],
       "address": {
         "@type": "PostalAddress",
         "streetAddress": "1185 6th Avenue, Floor 3",

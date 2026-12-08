@@ -105,7 +105,8 @@ describe('theme SEO integration', () => {
     expect(themeFile('templates/page.google-reviews.liquid')).toContain('published on Google');
     expect(themeFile('templates/page.google-reviews.liquid')).toContain('data-embed-id="25717519"');
     expect(layout).toContain('AggregateRating');
-    expect(diamondCollection).toContain('include_products: false');
+    expect(diamondCollection).not.toContain('include_products: false');
+    expect(diamondCollection).toContain('data-server-stones');
     expect(diamondCollection).toContain("render 'product-card'");
     expect(collection).toContain("render 'collection-guide'");
     expect(themeFile('sections/header.liquid')).toContain('navigation_simple.all_jewelry');

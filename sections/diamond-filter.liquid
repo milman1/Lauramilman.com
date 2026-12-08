@@ -80,7 +80,12 @@
 
 {%- unless search_only -%}
   {%- if api_mode -%}
-    {% render 'structured-data-collection', collection: collection, include_products: false %}
+    {%- comment -%}
+      The stones below the filter load with JavaScript, which most AI
+      crawlers do not run. The first stones of the collection are rendered
+      into the page and listed here, so crawlers see real stones and prices.
+    {%- endcomment -%}
+    {% render 'structured-data-collection', collection: collection, include_products: true %}
   {%- else -%}
     {% render 'structured-data-collection', collection: collection, include_products: true %}
   {%- endif -%}
@@ -175,7 +180,29 @@
     </div>
 
     <div id="lm-diamond-results" class="lm-dfilter__results-host" aria-live="polite">
-      <p>Loading diamonds matching your selection…</p>
+      {%- comment -%}
+        Server-rendered first stones (plain links, real prices). JavaScript
+        replaces them with the live search; crawlers and no-JS visitors keep them.
+      {%- endcomment -%}
+      {%- if collection.products.size > 0 and section.settings.ring_builder_mode != true -%}
+        <div data-server-stones>
+        <ul class="lm-dfilter__static">
+          {%- for stone in collection.products limit: 24 -%}
+            {%- assign stone_cut = stone.metafields.custom.cut.value -%}
+            <li>
+              <a href="{{ stone.url }}">{{ stone.title | escape }}</a>
+              {%- if stone_cut != blank %}<span>{{ stone_cut | escape }} cut</span>{% endif -%}
+              <span>{{ stone.price | money }}</span>
+            </li>
+          {%- endfor -%}
+        </ul>
+        {%- if collection.products_count > 24 -%}
+          <p class="lm-dfilter__static-note">Showing 24 of {{ collection.products_count }} stones. Use the filters to search them all.</p>
+        {%- endif -%}
+        </div>
+      {%- else -%}
+        <p>Loading diamonds matching your selection…</p>
+      {%- endif -%}
       <noscript><p>Enable JavaScript to use diamond search, or browse the collections below.</p></noscript>
     </div>
     <div id="lm-diamond-pager"></div>
@@ -197,6 +224,7 @@
 </section>
 
 <script src="{{ 'diamond-query.js' | asset_url }}" defer></script>
+<script src="{{ 'diamond-alternatives.js' | asset_url }}" defer></script>
 <script src="{{ 'diamond-storefront.js' | asset_url }}" defer></script>
 
 {%- else -%}
