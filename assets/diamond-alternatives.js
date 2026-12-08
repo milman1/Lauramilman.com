@@ -70,6 +70,10 @@
     };
   }
 
+  function onlyRounds(shapes) {
+    return !!(shapes && shapes.length) && shapes.every(function (s) { return /^round$/i.test(String(s).trim()); });
+  }
+
   function sameList(a, b) {
     return (a || []).join(',') === (b || []).join(',');
   }
@@ -90,11 +94,15 @@
       sort: 'price_asc',
     };
     if (c.shapes && c.shapes.length) base.shapes = c.shapes.join(',');
+    /* Only round stones carry a cut grade. For any other shape (or no shape
+       chosen) a cut filter would drop every stone, so the searches leave cut
+       out and assess() applies the cut rule to the stones that have one. */
+    var cutGraded = onlyRounds(c.shapes);
     function strict() {
       var p = Object.assign({}, base);
       if (c.colors && c.colors.length) p.colors = c.colors.join(',');
       if (c.clarities && c.clarities.length) p.clarities = c.clarities.join(',');
-      if (c.cuts && c.cuts.length) p.cuts = c.cuts.join(',');
+      if (cutGraded && c.cuts && c.cuts.length) p.cuts = c.cuts.join(',');
       if (c.minCarat != null) p.min_carat = String(c.minCarat);
       if (c.maxCarat != null) p.max_carat = String(c.maxCarat);
       if (c.maxPrice != null) p.max_price = String(c.maxPrice);
@@ -110,7 +118,10 @@
       moved++;
       searches.push({ key: 'clarity', params: Object.assign(strict(), { clarities: r.clarities.join(',') }) });
     }
-    if (!sameList(r.cuts, c.cuts)) {
+    if (c.cuts && c.cuts.length && !cutGraded) {
+      moved++;
+      searches.push({ key: 'cut', params: Object.assign(strict(), { per_page: '24' }) });
+    } else if (!sameList(r.cuts, c.cuts)) {
       moved++;
       searches.push({ key: 'cut', params: Object.assign(strict(), { cuts: r.cuts.join(',') }) });
     }
@@ -135,7 +146,7 @@
       var all = Object.assign({}, base, { per_page: '24' });
       if (r.colors.length) all.colors = r.colors.join(',');
       if (r.clarities.length) all.clarities = r.clarities.join(',');
-      if (r.cuts.length) all.cuts = r.cuts.join(',');
+      if (cutGraded && r.cuts.length) all.cuts = r.cuts.join(',');
       if (r.minCarat != null) all.min_carat = String(r.minCarat);
       if (r.maxCarat != null) all.max_carat = String(r.maxCarat);
       if (r.maxPrice != null) all.max_price = String(r.maxPrice);
@@ -231,7 +242,13 @@
     }
 
     var cutB = bounds(CUT, c.cuts);
-    if (cutB) {
+    if (cutB && !stone.cut && !/^round$/i.test(String(stone.shape || ''))) {
+      /* Fancy shapes carry no cut grade; that is the shape, not a flaw. */
+      score += 0.25;
+      changes++;
+      differences.push('No cut grade (' + String(stone.shape).toLowerCase() + ' diamonds are not graded for cut)');
+      reasons.push('Cut is graded only on round diamonds. For this shape, check polish and symmetry on the report and watch the video.');
+    } else if (cutB) {
       var ui = index(CUT, stone.cut);
       if (ui === -1) return null;
       if (ui > cutB.worst) {

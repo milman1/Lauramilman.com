@@ -97,6 +97,17 @@ describe('Smart Alternatives rules', () => {
     expect(ranked.map((m: { stone: { stock_ref: string } }) => m.stone.stock_ref)).toEqual(['one-off', 'two-off']);
   });
 
+  it('applies the cut rule only to round diamonds, which are the only ones graded for cut', () => {
+    const oval = alt.assess(request, stone({ cut: null }));
+    expect(oval.differences).toEqual(['No cut grade (oval diamonds are not graded for cut)']);
+    expect(oval.reasons[0]).toMatch(/graded only on round diamonds/);
+    const round = { ...request, shapes: ['Round'] };
+    expect(alt.assess(round, stone({ shape: 'Round', cut: null }))).toBeNull();
+    for (const search of alt.plan(request)) expect(search.params.cuts, search.key).toBeUndefined();
+    expect(alt.plan(round).find((s: { key: string }) => s.key === 'cut').params.cuts).toBe('Ideal,Excellent');
+    expect(alt.plan({ kind: 'lab', cuts: ['Ideal'] }).map((s: { key: string }) => s.key)).toEqual(['cut']);
+  });
+
   it('plans one search per dimension the shopper set, plus a combined one', () => {
     expect(alt.plan(request).map((s: { key: string }) => s.key)).toEqual(['color', 'clarity', 'cut', 'carat', 'price', 'all']);
     expect(alt.plan({ kind: 'lab', colors: ['E'] }).map((s: { key: string }) => s.key)).toEqual(['color']);
