@@ -28,3 +28,8 @@ jobs:
         env:
           BELGIUMDIA_API_KEY: ${{ secrets.BELGIUMDIA_API_KEY }}
         run: node lmny-feeds/scripts/probe-natural-pages.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: natural-feed-stock
+          path: probe/stock.txt
+          retention-days: 3

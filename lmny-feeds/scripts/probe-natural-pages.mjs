@@ -1,46 +1,34 @@
-// Read-only probe: page through the supplier's natural feed directly (not the
-// Worker cache) and print how many rows each page returns. Prints no key and
-// no stone data. Used to tell a short supplier feed from a short collection.
+// Read-only probe: page through the supplier's natural feed directly and
+// summarise it. Prints no key. Writes the stock numbers to probe/stock.txt
+// (uploaded as a private workflow artifact) so they can be compared with the
+// stones the sync still holds.
+import { mkdirSync, writeFileSync } from 'node:fs';
 const key = process.env.BELGIUMDIA_API_KEY;
 if (!key) throw new Error('BELGIUMDIA_API_KEY is not set');
 const UA = 'Mozilla/5.0 (compatible; LMNY-FeedSync/1.0; +https://lauramilman.com)';
-
-function url(page) {
+const all = [];
+for (let page = 1; page <= 20; page++) {
   const u = new URL('https://belgiumdia.com/api/developer-api/diamond');
-  u.searchParams.set('type', 'natural');
-  u.searchParams.set('page', String(page));
-  u.searchParams.set('key', key);
-  return u;
+  u.searchParams.set('type', 'natural'); u.searchParams.set('page', String(page)); u.searchParams.set('key', key);
+  const body = await (await fetch(u, { headers: { Accept: 'application/json', 'User-Agent': UA } })).json();
+  const rows = Array.isArray(body.data) ? body.data : [];
+  console.log(`page ${page}: rows ${rows.length}, total_results ${body.total_results}, total_page ${body.total_page}, message ${body.message}`);
+  all.push(...rows);
+  if (!rows.length || page >= Number(body.total_page || 0)) break;
 }
-
-function rowsOf(p) {
-  if (Array.isArray(p)) return p;
-  for (const v of Object.values(p ?? {})) if (Array.isArray(v)) return v;
-  return null;
+console.log('fields:', Object.keys(all[0] || {}).join(', '));
+const skip = /stock|cert|report|image|video|url|link|price|rap|disc|amount|measure|comment|key|weight|carat|depth|table|ratio|diameter|length|width|height|angle|girdle|culet|crown|pavilion/i;
+for (const f of Object.keys(all[0] || {})) {
+  if (skip.test(f)) continue;
+  const c = {};
+  for (const r of all) { const v = String(r[f] ?? '').slice(0, 30) || '(blank)'; c[v] = (c[v] || 0) + 1; }
+  const top = Object.entries(c).sort((a, b) => b[1] - a[1]);
+  if (top.length > 40) continue;
+  console.log(`${f}: ${top.slice(0, 12).map(([v, n]) => `${v}=${n}`).join(' | ')}`);
 }
-
-async function get(page, headers) {
-  const res = await fetch(url(page), { headers: { Accept: 'application/json', ...headers } });
-  const text = await res.text();
-  let body;
-  try { body = JSON.parse(text); } catch { body = null; }
-  const rows = rowsOf(body);
-  const meta = body && !Array.isArray(body)
-    ? Object.fromEntries(Object.entries(body).filter(([, v]) => !Array.isArray(v)).map(([k, v]) => [k, typeof v === 'object' ? JSON.stringify(v).slice(0, 200) : v]))
-    : {};
-  return { status: res.status, rows: rows ? rows.length : null, meta, firstRef: rows?.[0] ? String(rows[0].stock_no ?? rows[0].Stock_No ?? rows[0].id ?? '').slice(0, 4) : '' };
-}
-
-let total = 0;
-for (let page = 1; page <= 40; page++) {
-  const r = await get(page, { 'User-Agent': UA });
-  console.log(`with UA  page ${page}: HTTP ${r.status}, rows ${r.rows}, meta ${JSON.stringify(r.meta)}`);
-  if (!r.rows) break;
-  total += r.rows;
-}
-console.log(`with UA total: ${total}`);
-await new Promise(r => setTimeout(r, 5000));
-for (const page of [4, 5]) {
-  const r = await get(page, {});
-  console.log(`no UA    page ${page}: HTTP ${r.status}, rows ${r.rows}, meta ${JSON.stringify(r.meta)}`);
-}
+const has = (re) => all.filter(r => Object.entries(r).some(([k, v]) => re.test(k) && String(v || '').startsWith('http'))).length;
+console.log(`rows ${all.length}; with video link ${has(/video/i)}; with image link ${has(/image/i)}; with cert link ${has(/cert/i)}`);
+const stockKey = Object.keys(all[0] || {}).find(k => /^stock/i.test(k));
+mkdirSync('probe', { recursive: true });
+writeFileSync('probe/stock.txt', all.map(r => String(r[stockKey])).join('\n') + '\n');
+console.log(`wrote ${all.length} stock numbers from field ${stockKey}`);
