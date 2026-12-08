@@ -43,8 +43,9 @@ export function describeSnapshot(info: FeedSnapshotInfo | undefined): string {
 }
 
 export function declaredTotalOf(payload: unknown): string {
-  const p = payload as { meta?: { total?: unknown }; pagination?: { total?: unknown }; data?: { total?: unknown }; total?: unknown } | null;
-  const total = p?.meta?.total ?? p?.pagination?.total ?? (Array.isArray(p?.data) ? undefined : p?.data?.total) ?? p?.total;
+  const p = payload as { meta?: { total?: unknown }; pagination?: { total?: unknown }; data?: { total?: unknown }; total?: unknown; total_results?: unknown } | null;
+  // Belgium Dia reports its count as total_results beside page_no/total_page.
+  const total = p?.meta?.total ?? p?.pagination?.total ?? (Array.isArray(p?.data) ? undefined : p?.data?.total) ?? p?.total ?? p?.total_results;
   return total != null && Number.isFinite(Number(total)) ? String(Number(total)) : 'none';
 }
 

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { collectFeed } from '../cloudflare-worker/complete-feed.js';
 // @ts-expect-error Cloudflare Worker runs native JavaScript.
 import worker from '../cloudflare-worker/feed-cache.js';
-import { describeSnapshot, feedSnapshotInfo, fetchBelgiumDiaFeed } from '../src/feeds/belgiumdia.js';
+import { declaredTotalOf, describeSnapshot, feedSnapshotInfo, fetchBelgiumDiaFeed } from '../src/feeds/belgiumdia.js';
 
 const json = (body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json', ...headers } });
@@ -102,5 +102,12 @@ describe('feed snapshot completeness record', () => {
       .mockResolvedValueOnce(json({ data: [] })));
     await fetchBelgiumDiaFeed('natural');
     expect(feedSnapshotInfo.natural).toMatchObject({ source: 'cache', declaredTotal: 'unknown', pages: 'unknown', end: 'unknown' });
+  });
+});
+
+describe('supplier declared total', () => {
+  it('reads Belgium Dia total_results', () => {
+    expect(declaredTotalOf({ page_no: 1, total_page: 3, total_results: 6195, data: [] })).toBe('6195');
+    expect(declaredTotalOf({ data: [] })).toBe('none');
   });
 });

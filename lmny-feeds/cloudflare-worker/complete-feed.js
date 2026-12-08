@@ -40,7 +40,8 @@ export async function collectFeed(kind, fetchPage, maxPages = 500, stats = {}) {
     }
     const rows = rowsFrom(payload);
     if (rows === null) throw new Error(`Feed ${kind} page ${page}: missing row array`);
-    const total = payload?.meta?.total ?? payload?.pagination?.total ?? payload?.data?.total ?? payload?.total;
+    // Belgium Dia reports its count as total_results beside page_no/total_page.
+    const total = payload?.meta?.total ?? payload?.pagination?.total ?? payload?.data?.total ?? payload?.total ?? payload?.total_results;
     if (total != null && Number.isFinite(Number(total))) {
       if (expectedTotal != null && expectedTotal !== Number(total)) throw new Error(`Feed ${kind}: total changed during pagination`);
       expectedTotal = Number(total);
