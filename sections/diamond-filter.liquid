@@ -184,8 +184,9 @@
         Server-rendered first stones (plain links, real prices). JavaScript
         replaces them with the live search; crawlers and no-JS visitors keep them.
       {%- endcomment -%}
-      {%- if collection.products.size > 0 -%}
-        <ul class="lm-dfilter__static" data-server-stones>
+      {%- if collection.products.size > 0 and section.settings.ring_builder_mode != true -%}
+        <div data-server-stones>
+        <ul class="lm-dfilter__static">
           {%- for stone in collection.products limit: 24 -%}
             {%- assign stone_cut = stone.metafields.custom.cut.value -%}
             <li>
@@ -198,6 +199,7 @@
         {%- if collection.products_count > 24 -%}
           <p class="lm-dfilter__static-note">Showing 24 of {{ collection.products_count }} stones. Use the filters to search them all.</p>
         {%- endif -%}
+        </div>
       {%- else -%}
         <p>Loading diamonds matching your selection…</p>
       {%- endif -%}

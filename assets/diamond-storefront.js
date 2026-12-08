@@ -64,6 +64,21 @@
   var form = document.getElementById('DiamondFilterForm');
   var resultsEl = document.getElementById('lm-diamond-results');
   var countEl = document.getElementById('lm-diamond-count');
+
+  /* The server-rendered stones (for crawlers) are the collection's first,
+     unfiltered page. A visit that arrives already filtered, sorted or paged
+     (a shared search, the homepage filter, a sold-stone redirect) must not
+     show them as if they matched: show the loading line instead. */
+  (function () {
+    var serverStones = resultsEl && resultsEl.querySelector && resultsEl.querySelector('[data-server-stones]');
+    if (!serverStones) return;
+    var params;
+    try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
+    var arrivedFiltered = ['shape', 'shapes', 'filter.p.m.custom.diamond_shape', 'color', 'colors', 'clarity', 'clarities',
+      'cut', 'cuts', 'min_carat', 'max_carat', 'min_price', 'max_price', 'page', 'sort', 'lmny_redirect', 'ring']
+      .some(function (key) { return params.has(key); });
+    if (arrivedFiltered) serverStones.outerHTML = '<p>Loading diamonds matching your selection\u2026</p>';
+  })();
   var pagerEl = document.getElementById('lm-diamond-pager');
   var sortEl = document.getElementById('lm-diamond-sort');
 
