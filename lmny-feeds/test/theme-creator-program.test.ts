@@ -20,7 +20,8 @@ describe('influencer program', () => {
     expect(page).toContain('10% off loose lab-grown diamonds and gold jewelry');
     expect(page).toContain('lab-grown diamonds and gold jewelry');
     expect(page).not.toContain('watches, style, or New York');
-    expect(page).toContain('does not combine with LMNYWELCOME');
+    expect(page).toContain('does not combine with any other offer');
+    expect(page).not.toContain('LMNYWELCOME');
     expect(page).toContain('You earn 10% of what your audience pays');
     expect(page).toContain('after the 30-day return window closes');
     expect(page).toContain('until it reaches $50');

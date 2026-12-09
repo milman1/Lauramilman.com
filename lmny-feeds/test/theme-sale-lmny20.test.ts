@@ -14,11 +14,12 @@ describe('LMNY20 sale messaging', () => {
   const ringBuilder = themeFile('sections/ring-builder-flow.liquid');
   const popup = themeFile('snippets/welcome-popup.liquid');
 
-  it('hides the Black Friday theme display now, while the welcome offer has no pause', () => {
+  it('hides the Black Friday theme display now', () => {
     expect(window).toContain('var END = 0;');
     expect(window).not.toContain('1796187599000');
     expect(window).toContain('if (Date.now() < END) return;');
     expect(popup).not.toContain('PAUSED_UNTIL');
+    expect(popup).not.toContain('LMNYWELCOME');
   });
 
   it('decides in the browser: live elements hide and over elements show after the end', () => {
@@ -39,8 +40,8 @@ describe('LMNY20 sale messaging', () => {
     expect(line).toContain('<strong>Black Friday:</strong> 20% off with code LMNY20 at checkout, through December 1.');
     expect(line).toContain("c.handle == 'all'");
     expect(line).toContain("render 'product-is-watch'");
-    expect(product.indexOf("render 'sale-offer-line'")).toBeGreaterThan(-1);
-    expect(product.indexOf("render 'sale-offer-line'")).toBeLessThan(product.indexOf("render 'welcome-offer-line'"));
+    expect(product).toContain("render 'sale-offer-line'");
+    expect(product).not.toContain('welcome-offer-line');
   });
 
   it('keeps the sale off loose diamonds', () => {
