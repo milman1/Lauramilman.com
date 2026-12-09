@@ -73,20 +73,20 @@
         </ul>
       </div>
       {%- comment -%}
-        Signup sits in the footer. The 10% jewelry offer is live.
+        Signup sits in the footer. The welcome discount ended 9 December 2026.
       {%- endcomment -%}
       <div class="footer__column footer__signup">
-        <h2 class="footer__column-title">{{ section.settings.signup_title | default: '10% off jewelry' }}</h2>
-        <p class="footer__signup-text">{{ section.settings.signup_text | default: 'Code LMNYWELCOME at checkout. Excludes watches and loose stones. High jewelry and vintage included.' }}</p>
+        <h2 class="footer__column-title">{{ section.settings.signup_title | default: 'Join the list' }}</h2>
+        <p class="footer__signup-text">{{ section.settings.signup_text | default: 'New pieces and notes from Laura Milman New York.' }}</p>
         {%- form 'customer', id: 'FooterSignup', class: 'footer__signup-form' -%}
-          <input type="hidden" name="contact[tags]" value="newsletter,welcome10">
+          <input type="hidden" name="contact[tags]" value="newsletter">
           <label for="FooterSignupEmail" class="footer__signup-label">Email address</label>
           <div class="footer__signup-field">
             <input id="FooterSignupEmail" type="email" name="contact[email]" placeholder="you@example.com" required autocomplete="email">
-            <button type="submit">Get the code</button>
+            <button type="submit">Join</button>
           </div>
           {%- if form.posted_successfully? -%}
-            <p class="footer__signup-msg" role="status">{{ section.settings.signup_success | default: 'Your code is LMNYWELCOME. 10% off jewelry. Excludes watches and loose stones.' }}</p>
+            <p class="footer__signup-msg" role="status">{{ section.settings.signup_success | default: 'You are on the list.' }}</p>
           {%- endif -%}
           {%- if form.errors -%}
             <p class="footer__signup-msg" role="alert">{{ form.errors.messages['email'] }}</p>
@@ -332,9 +332,9 @@
       "label": "TikTok URL"
     },
     { "type": "header", "content": "Signup" },
-    { "type": "text", "id": "signup_title", "label": "Signup heading", "default": "10% off jewelry" },
-    { "type": "textarea", "id": "signup_text", "label": "Signup text", "default": "Code LMNYWELCOME at checkout. Excludes watches and loose stones. High jewelry and vintage included." },
-    { "type": "text", "id": "signup_success", "label": "Message after signing up", "default": "Your code is LMNYWELCOME. 10% off jewelry. Excludes watches and loose stones." }
+    { "type": "text", "id": "signup_title", "label": "Signup heading", "default": "Join the list" },
+    { "type": "textarea", "id": "signup_text", "label": "Signup text", "default": "New pieces and notes from Laura Milman New York." },
+    { "type": "text", "id": "signup_success", "label": "Message after signing up", "default": "You are on the list." }
 
   ]
 }

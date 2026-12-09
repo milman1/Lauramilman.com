@@ -203,23 +203,6 @@
   gap: 8px;
 }
 
-.lm-holiday__offer {
-  display: grid;
-  min-height: 42px;
-  padding: 10px 16px;
-  place-items: center;
-  background: #4c171c;
-  color: var(--lmh-cream);
-  font: 600 12px/1.4 var(--lmh-sans);
-  letter-spacing: 0.12em;
-  text-align: center;
-  text-decoration: none;
-  text-transform: uppercase;
-}
-
-.lm-holiday__offer:hover { text-decoration: underline; text-underline-offset: 4px; }
-.lm-holiday__offer:focus-visible { outline-offset: -4px; }
-
 .lm-holiday--editorial .lm-holiday__scrim { display: none; }
 
 .lm-holiday--photo-editorial .lm-holiday__btn--secondary {

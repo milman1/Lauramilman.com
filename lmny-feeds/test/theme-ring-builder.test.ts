@@ -112,13 +112,13 @@ describe('ring builder page chrome', () => {
     expect(js).toContain("action === 'keep-personalizing'");
   });
 
-  it('keeps the welcome offer off ring-builder templates', () => {
+  it('does not show the retired welcome offer on ring builder', () => {
     const popup = themeFile('snippets/welcome-popup.liquid');
-    expect(popup).toContain("unless customer.tags contains 'welcome10' or template.suffix contains 'ring-builder'");
-    expect(popup).toContain('lmny-welcome-seen');
-    expect(popup).toContain('if (!seen) return');
-    expect(popup).toContain('.header--nav-open');
-    expect(popup).toContain('20000');
+    const layout = themeFile('layout/theme.liquid');
+    expect(layout).not.toContain("render 'welcome-popup'");
+    expect(popup).not.toContain('LmWelcome');
+    expect(popup).not.toContain('LMNYWELCOME');
+    expect(themeFile('sections/ring-builder-flow.liquid')).not.toContain('LMNYWELCOME');
   });
 
   it('aborts a superseded diamond search and offers a retry', () => {

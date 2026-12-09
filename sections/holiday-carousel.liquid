@@ -27,13 +27,6 @@
     aria-roledescription="carousel"
     aria-label="{{ section.settings.accessibility_label | escape }}"
   >
-    {%- if section.settings.welcome_offer != blank -%}
-      {%- unless customer.tags contains 'welcome10' -%}
-        <a class="lm-holiday__offer" href="#FooterSignup" data-welcome-open>
-          {{ section.settings.welcome_offer | escape }}
-        </a>
-      {%- endunless -%}
-    {%- endif -%}
     <div class="lm-holiday__frame">
       {%- for block in section.blocks -%}
         {%- liquid
@@ -248,7 +241,6 @@
       "label": "Editorial layout with editable text and buttons",
       "default": false
     },
-    { "type": "text", "id": "welcome_offer", "label": "Welcome offer signup text" },
     {
       "type": "checkbox",
       "id": "autoplay",

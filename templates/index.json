@@ -264,8 +264,7 @@
         "interval": 6,
         "accessibility_label": "Engagement and holiday jewelry",
         "sale_visibility": "always",
-        "photo_editorial": true,
-        "welcome_offer": "Sign up for 10% off all jewelry on your first purchase"
+        "photo_editorial": true
       }
     },
     "hero": {
