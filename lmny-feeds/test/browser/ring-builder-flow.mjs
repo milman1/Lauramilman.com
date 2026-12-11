@@ -484,7 +484,7 @@ for (const allowed of [false,true]) {
  const events=await p.evaluate(()=>window.__events);
  if(!allowed) assert.deepEqual(events,[]);
  else {assert.ok(events.some(e=>e.event==='lmny_build_shared'));assert.ok(events.some(e=>e.event==='lmny_diamond_selected'));assert.equal(JSON.stringify(events).includes('PRIVATE INSCRIPTION'),false);assert.ok(events.every(e=>!('url' in e.data)&&!('engraving' in e.data)));}
- const consult=p.getByRole('link',{name:cfg.copy.book_viewing,exact:false}).first();
+ const consult=p.locator('[data-review-purchase]').getByRole('link',{name:cfg.copy.compare_with_laura,exact:true});
  const destination=new URL(await consult.getAttribute('href'),'https://lmny.test');
  assert.equal(destination.pathname,'/pages/private-clients');
  assert.equal(destination.searchParams.get('interest'),'ring');
