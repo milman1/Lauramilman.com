@@ -206,6 +206,11 @@
           </div>
         </div>
         {%- if v.available -%}
+          {%- assign comparison_subject = 'Compare diamonds like ' | append: product.title -%}
+          <p class="dpdp__purchase-note">
+            <a href="mailto:hello@lauramilman.com?subject={{ comparison_subject | url_encode | replace: '+', '%20' }}&amp;body={{ product.url | prepend: shop.url | url_encode }}"
+              data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="PdpAsk-{{ product.id }}">Ask Laura to compare three diamonds for your budget</a>
+          </p>
           {%- comment -%}
             Lead times from the merchant (2026-11-26): loose stones are in stock
             and arrive in about 1-2 business days; setting a stone takes 1-2

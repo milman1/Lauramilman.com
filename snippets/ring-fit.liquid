@@ -165,7 +165,19 @@
           {%- endfor -%}
         </select>
       </label>
-      <p class="pdp-fit__help" id="{{ pick_id }}-note">{% if finished_ring_layout %}One complimentary resizing included.{% else %}In-stock size {{ finished_ring_stock_size | escape }}. Allow extra time for other sizes.{% endif %}</p>
+      <p class="pdp-fit__help" id="{{ pick_id }}-note">
+        {%- if finished_ring_layout -%}
+          One complimentary resizing included.
+          {%- assign stock_variant = product.selected_or_first_available_variant -%}
+          {%- if stock_variant.available and stock_variant.inventory_management and stock_variant.inventory_quantity > 0 %}
+            In-stock size {{ finished_ring_stock_size | escape }} usually ships in 2–3 business days. Allow extra time for resizing.
+          {%- elsif product.available %}
+            <a href="#PdpInquire">Ask us to confirm delivery for your size.</a>
+          {%- endif -%}
+        {%- else -%}
+          In-stock size {{ finished_ring_stock_size | escape }}. Allow extra time for other sizes.
+        {%- endif -%}
+      </p>
     {%- elsif estate -%}
       <p class="pdp-fit__help">
         {%- if estate_size != '' -%}

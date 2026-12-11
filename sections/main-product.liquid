@@ -562,8 +562,6 @@
         {%- endcapture -%}
         {%- unless compact_purchase_layout -%}{{ trust_strip }}{%- endunless -%}
 
-        {%- render 'sale-offer-line', product: product -%}
-
         <!-- 6. Badge pills from tags -->
         {%- if status_pill != '' or metal_pill != '' or signed_pill != '' -%}
           <div class="pdp-badges">

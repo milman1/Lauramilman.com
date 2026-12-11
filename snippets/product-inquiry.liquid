@@ -3,6 +3,7 @@
   @param {product} product - The product the inquiry is about.
   @param {boolean} [compact] - Hide the standalone heading when grouped with appointments.
   @param {string} [question_label] - Override the question link and dialog title.
+  @param {boolean} [show_comparison_prompt] - Explain how to request a loose diamond comparison.
 {% enddoc %}
 
 {%- liquid
@@ -136,6 +137,9 @@
           </p>
         {%- endif -%}
         <p class="pdp-offer__intro">{{ 'product_appointments.question_intro_html' | t: product: escaped_title }}</p>
+        {%- if show_comparison_prompt -%}
+          <p class="pdp-offer__intro">For a comparison, tell us your budget, preferred shape and size, and whether you’re shopping for a loose diamond or a complete ring.</p>
+        {%- endif -%}
 
         <input type="hidden" name="contact[request_type]" value="{% if is_loose_diamond %}Stone question{% else %}Product question{% endif %}">
         <input type="hidden" name="contact[product]" value="{{ display_title | escape }}">
