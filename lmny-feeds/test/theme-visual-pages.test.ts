@@ -171,3 +171,27 @@ describe('lab-grown diamond pages: pictures first, text on request', () => {
     expect(links).toContain('flex-wrap: nowrap; overflow-x: auto');
   });
 });
+
+describe('private-client consultation form', () => {
+  const section = themeFile('sections/private-client.liquid');
+
+  it('keeps the native inquiry and optional phone separate from marketing signup', () => {
+    const form = section.match(/{%- form 'contact'[^\n]+id: 'LmConsultContact'[^\n]*-%}([\s\S]*?){%- endform -%}/)?.[1];
+    expect(form).toBeDefined();
+    expect(form).toContain('name="contact[email]"');
+    expect(form).toMatch(/<input[^>]+name="contact\[phone\]"[^>]*>/);
+    expect(form?.match(/<input[^>]+name="contact\[phone\]"[^>]*>/)?.[0]).not.toMatch(/\brequired\b/);
+    expect(form).toContain('name="contact[viewing]"');
+    expect(form).toContain('name="contact[body]"');
+    expect(section).not.toMatch(/form\s+'customer'|LmConsultCustomer|contact\[accepts_marketing\]/);
+  });
+
+  it('records only the analytics marker on submit without taking over native delivery', () => {
+    const onSubmit = section.match(/contact\.addEventListener\('submit', function \(\) \{([\s\S]*?)\n    \}\);/)?.[1];
+    expect(onSubmit).toBeDefined();
+    expect(onSubmit).toContain('analyticsProcessingAllowed');
+    expect(onSubmit).toContain('sessionStorage.setItem');
+    expect(onSubmit).not.toMatch(/fetch\(|FormData|requestSubmit|preventDefault|\.submit\(/);
+    expect(section).toContain("track('private_viewing_submitted')");
+  });
+});

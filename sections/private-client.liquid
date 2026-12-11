@@ -138,11 +138,6 @@
         <p class="lm-consult__privacy">{{ section.settings.privacy_note }}</p>
       {%- endform -%}
 
-      {%- form 'customer', id: 'LmConsultCustomer', class: 'lm-consult__customer' -%}
-        <input type="hidden" name="contact[tags]" id="LmConsultTags" value="private-viewing">
-        <input type="email" name="contact[email]" id="LmConsultCustomerEmail" autocomplete="email">
-        <input type="tel" name="contact[phone]" id="LmConsultCustomerPhone" autocomplete="tel">
-      {%- endform -%}
     </div>
 
   </div>
@@ -339,14 +334,6 @@
     margin: 1rem 0 0;
   }
 
-  .lm-consult__customer {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-  }
-
   .lm-consult__success {
     font-family: var(--font-body, 'Montserrat', sans-serif);
     font-size: 0.88rem;
@@ -457,7 +444,6 @@
     attachRingBuild();
     window.addEventListener('hashchange', attachRingBuild);
     var contact = document.getElementById('LmConsultContact');
-    var customer = document.getElementById('LmConsultCustomer');
     if (!contact) return;
     var pendingViewingKey = 'lmny_private_viewing_pending';
     if (contact.querySelector('[data-private-viewing-success]')) {
@@ -470,34 +456,9 @@
       } catch (_) {}
     }
 
-    function tagsForInterest(value) {
-      var tags = ['private-viewing'];
-      if (value === 'A timepiece') tags.push('watch-interest');
-      if (value === 'An estate / vintage piece') tags.push('vintage-interest');
-      if (value === 'Fine jewelry') tags.push('jewelry-interest');
-      if (value === 'An engagement ring or wedding bands') tags.push('ring-interest');
-      if (value === 'Diamond or gemstone sourcing') tags.push('diamond-interest');
-      return tags.join(',');
-    }
-
     contact.addEventListener('submit', function () {
       if (window.Shopify?.customerPrivacy?.analyticsProcessingAllowed?.() === true) {
         try { sessionStorage.setItem(pendingViewingKey, String(Date.now())); } catch (_) {}
-      }
-      var email = (document.getElementById('ConsultEmail') || {}).value || '';
-      var phone = (document.getElementById('ConsultPhone') || {}).value || '';
-      var tagField = document.getElementById('LmConsultTags');
-      var custEmail = document.getElementById('LmConsultCustomerEmail');
-      var custPhone = document.getElementById('LmConsultCustomerPhone');
-      if (tagField && interestSelect) tagField.value = tagsForInterest(interestSelect.value);
-      if (custEmail) custEmail.value = email;
-      if (custPhone) custPhone.value = phone;
-      if (customer && email && phone) {
-        fetch(customer.getAttribute('action') || '/contact#contact_form', {
-          method: 'POST',
-          body: new FormData(customer),
-          headers: { 'Accept': 'text/html' }
-        }).catch(function () {});
       }
     });
   })();
