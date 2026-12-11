@@ -57,7 +57,7 @@ async function newPage(){const p=await b.newPage({viewport:{width:1024,height:95
  if(u.pathname==='/cart.js')return json({items:cartItems});
  if(u.pathname==='/cart/add.js'&&method==='POST'){const payload=r.request().postDataJSON();posts.push(payload);const lines=payload.items.map((item,i)=>({...item,key:'line-'+posts.length+'-'+i,variant_id:item.id,handle:i===0?item.properties._lm_setting_handle:i>=2?item.properties._lm_band_handle:item.properties._lm_diamond_handle}));if(mode==='partial'){cartItems.push(lines[0]);return r.fulfill({status:422,contentType:'application/json',body:JSON.stringify({status:422,description:'Sold out'})});}cartItems.push(...lines);if(mode==='lost_response')return r.abort('failed');return json({items:lines});}
  if(u.pathname==='/cart/update.js'){const {updates}=r.request().postDataJSON();cartItems=cartItems.filter(i=>updates[i.key]!==0);return json({items:cartItems});}
- if(u.hostname==='lmny.test'&&u.pathname==='/cart')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<h1>Native Shopify bag</h1><button>Checkout</button>'});
+ if(u.hostname==='lmny.test'&&u.pathname==='/cart')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<h1>Native Shopify bag</h1><form class="cart-form"><div data-ring-group></div><div role="alert" data-ring-preflight tabindex="-1" hidden data-missing-diamond="This diamond is unavailable." data-replace="Choose a replacement diamond"></div><button type="button" data-ring-checkout name="checkout">Checkout</button></form><script src="/assets/ring-checkout-guard.js"></script>'});
  if(u.hostname==='lmny.test')return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
  if(r.request().resourceType()==='image')return r.fulfill({contentType:'image/jpeg',body:Buffer.from((u.hostname==='images.test'?fixtureImages.diamond[0].image:fixtureImages.setting[0].image).split(',')[1],'base64')});return r.abort();});return p;}
 const shot=async(p,name)=>{if(process.env.LMNY_FLOW_PREVIEW)await p.screenshot({path:process.env.LMNY_FLOW_PREVIEW+'/'+name+'.png',fullPage:true});};
@@ -225,6 +225,33 @@ console.log('PASS full API filters, pagination, search recovery, detailed specs/
  const edit=await newPage();await edit.goto('https://lmny.test/pages/ring-builder?setting='+sh+'&diamond='+dh+'&edit_group='+group);await edit.locator('[data-field="size"]').waitFor();assert.equal(await edit.locator('[data-field="engraving"]').inputValue(),'Original');await edit.locator('[data-field="engraving"]').fill('Edited');await click(edit,'review-add');await edit.waitForURL('**/cart');assert.equal(cartItems.length,2);assert.equal(cartItems[0].properties.Engraving,'Edited');assert.notEqual(cartItems[0].properties._lm_ring_id,group);await edit.close();cartItems=[];
 }
 console.log('PASS editing an existing cart ring restores properties and replaces the old pair without duplicate lines.');
+{
+ const p=await newPage();await p.setViewportSize({width:390,height:844});
+ await choose(p);await p.locator('[data-field="size"]').selectOption('6.5');
+ await p.locator('[data-field="engraving"]').fill('Keep this');
+ await click(p,'review-add');await p.waitForURL('**/cart');
+ const group=cartItems[0].properties._lm_ring_id;
+ for (const line of cartItems) {
+  if (line.handle===line.properties._lm_diamond_handle) line.handle='lg-archived-fixture';
+  line.properties._lm_diamond_handle='lg-archived-fixture';
+ }
+ await p.reload();await p.getByRole('button',{name:'Checkout',exact:true}).click();
+ const recovery=p.getByRole('link',{name:'Choose a replacement diamond'});
+ await recovery.waitFor();assert.equal(new URL(p.url()).pathname,'/cart');
+ assert.ok(cartItems.every(line=>line.properties._lm_ring_id===group));
+ await recovery.click();await findDiamonds(p);
+ await click(p,'details-0');await click(p,'select');
+ assert.equal(await p.locator('[data-field="size"]').inputValue(),'6.5');
+ assert.equal(await p.locator('[data-field="engraving"]').inputValue(),'Keep this');
+ await click(p,'review-add');await p.waitForURL('**/cart');
+ assert.equal(cartItems.length,2);
+ assert.ok(cartItems.every(line=>line.properties._lm_ring_id!==group));
+ assert.ok(cartItems.every(line=>line.properties._lm_diamond_handle!=='lg-archived-fixture'));
+ await p.getByRole('button',{name:'Checkout',exact:true}).click();await p.waitForURL('**/checkout');
+ await p.close();cartItems=[];
+}
+console.log('PASS mobile stale diamond is blocked at checkout and replaced without losing ring size or engraving.');
+
 
 console.log('PASS editing an existing cart ring restores properties and replaces the old pair without duplicate lines.');
 
