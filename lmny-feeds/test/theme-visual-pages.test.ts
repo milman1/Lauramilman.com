@@ -93,7 +93,7 @@ describe('homepage: where to begin is picture-led', () => {
     expect(slide.mobile_image_asset).toBe('holiday-gifts-engagement-mobile.webp');
     expect(slide.image_alt).toContain('wedding band beside');
     expect(slide.image_alt).toContain('engagement ring');
-    expect(slide.button_label).toBe('Shop Finished Engagement Rings');
+    expect(slide.button_label).toBe('Shop Finished Rings');
     expect(slide.button_link).toBe('/collections/finished-engagement-rings');
     expect(slide.second_button_label).toBe('Build Your Ring');
     expect(slide.second_button_link).toBe('/pages/ring-builder');
