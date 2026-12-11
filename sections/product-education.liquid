@@ -71,8 +71,13 @@
         {%- if block.type == edu_block_type -%}
           <div class="pdp-edu__card" {{ block.shopify_attributes }}>
             <span class="pdp-edu__card-rule" aria-hidden="true"></span>
-            <h3 class="pdp-edu__card-title">{{ block.settings.title }}</h3>
-            <p class="pdp-edu__card-text">{{ block.settings.text }}</p>
+            {%- if product.tags contains 'grading-report-on-request' and block.type == 'lab_point' and block.id == 'lab-2' -%}
+              <h3 class="pdp-edu__card-title">Grading Report on Request</h3>
+              <p class="pdp-edu__card-text">Ask us about obtaining an independent grading report for this piece.</p>
+            {%- else -%}
+              <h3 class="pdp-edu__card-title">{{ block.settings.title }}</h3>
+              <p class="pdp-edu__card-text">{{ block.settings.text }}</p>
+            {%- endif -%}
           </div>
         {%- endif -%}
       {%- endfor -%}
