@@ -1,6 +1,7 @@
 {{ 'diamond-edit.css' | asset_url | stylesheet_tag }}
 {%- liquid
   assign diamond_edit_page = pages['diamond-edit']
+  assign oval_shopping_page = pages['shop-oval-lab-grown-diamonds-and-rings']
   assign is_diamond_edit_page = false
   assign show_teaser = false
   if request.page_type == 'page'
@@ -20,6 +21,9 @@
       <div class="lmde-intro-links">
         <a class="lmde-cta" href="#shop-loose-diamonds">Shop loose diamonds</a>
         <a class="lmde-cta" href="#diamond-education">Read the diamond guide</a>
+        {%- if oval_shopping_page.published_at != blank and oval_shopping_page.template_suffix == 'oval-diamond-shopping' -%}
+          <a class="lmde-cta" href="{{ oval_shopping_page.url }}">Shop oval diamonds and rings</a>
+        {%- endif -%}
       </div>
     {%- else -%}
       <h2 id="DiamondEdit-{{ section.id }}">The Diamond Edit</h2>
@@ -27,6 +31,9 @@
         <p>Explore natural and lab-grown diamonds, discover distinctive cuts, and learn what to look for in a stone.</p>
         <div class="lmde-intro-links">
           <a class="lmde-cta" href="{{ diamond_edit_page.url }}">Explore The Diamond Edit</a>
+          {%- if oval_shopping_page.published_at != blank and oval_shopping_page.template_suffix == 'oval-diamond-shopping' -%}
+            <a class="lmde-cta" href="{{ oval_shopping_page.url }}">Shop oval diamonds and rings</a>
+          {%- endif -%}
         </div>
       {%- else -%}
         <p>Explore loose lab-grown and natural diamonds, from fancy yellow stones to distinctive cuts like Old Mine.</p>
