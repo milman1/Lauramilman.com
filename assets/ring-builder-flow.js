@@ -252,7 +252,7 @@
     }
     async function product(handle) {
       if (!handlePattern.test(handle || '')) throw new Error(t('unavailable'));
-      const p = await request(route('products/' + handle + '?view=ring-flow-data'), { headers: { Accept: 'text/html' } });
+      const p = await request(route('products/' + handle + '?view=ring-flow-data'), { cache: 'no-store', headers: { Accept: 'text/html' } });
       if (p.handle !== handle || !p.available || !Array.isArray(p.variants) || !p.variants.some(v => v.available && Number.isFinite(v.price) && v.price > 0)) throw new Error(t('unavailable'));
       return p;
     }
@@ -2597,7 +2597,7 @@
       const group = 'design-' + (globalThis.crypto?.randomUUID?.() || Date.now() + '-' + Math.random().toString(36).slice(2));
       let addAttempted = false;
       let expectedIds;
-      const checkout = () => { window.location.assign(route('checkout')); };
+      const checkout = () => window.lmRingCheckout();
       const ownLines = c => (c.items || []).filter(item => item.properties?._lm_design_order === group);
       const itemId = item => Number(item.variant_id || item.id);
       const complete = lines => expectedIds && lines.length === 2 &&
@@ -2617,10 +2617,11 @@
         if (previousStone) {
           const existingGroup = previousStone.properties?._lm_design_order;
           const existing = (current.items || []).filter(item => existingGroup && item.properties?._lm_design_order === existingGroup);
-          if (complete(existing) && previousStone.properties?.['Ring size'] === size) { checkout(); return; }
+          if (complete(existing) && previousStone.properties?.['Ring size'] === size) { await checkout(); return; }
           throw new Error('This diamond is already in your bag. Remove it there to choose a different setting or size.');
         }
-        const properties = { _lm_design_order: group, 'Ring size': size };
+        const properties = { _lm_design_order: group, _lm_setting_handle: madeToOrderSettingHandle,
+          _lm_diamond_handle: stone.handle, 'Ring size': size };
         const items = [
           { id: expectedIds[0], quantity: 1, properties: { ...properties, Design: design.title, Metal: design.metal, Diamond: stone.title } },
           { id: expectedIds[1], quantity: 1, properties: { ...properties, 'Set in': design.title + ' · ' + design.metal } }
@@ -2628,12 +2629,12 @@
         addAttempted = true;
         await request(route('cart/add.js'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ items }) });
         if (!complete(ownLines(await cart()))) throw new Error(t('cart_failed'));
-        checkout();
+        await checkout();
       } catch (error) {
         if (addAttempted) {
           try {
             const lines = ownLines(await cart());
-            if (complete(lines)) { checkout(); return; }
+            if (complete(lines)) { await checkout(); return; }
             await removeGroup(lines);
           } catch (_) { error = new Error(t('cart_uncertain')); }
         }
@@ -3038,6 +3039,13 @@
       let failed = hasSharedBuild && !shared;
       if (settingHandle && state.editGroup) { try { const p = await product(settingHandle); if (editLine) state.options = p.variants.find(v => Number(v.id) === Number(editLine.variant_id || editLine.id))?.options?.slice() || []; setSetting(p, sameSelection || !!editLine); if (shared && (state.size !== shared.size || JSON.stringify(state.options) !== JSON.stringify(shared.options))) failed = true; } catch (_) { failed = true; state.setting = null; } }
       if (diamondHandle) { try { state.diamond = await diamond(diamondHandle); } catch (_) { failed = true; state.diamond = null; } }
+      const replacingStone = Boolean(editLine && state.setting && !state.diamond);
+      if (replacingStone) {
+        // Retain the saved group until the replacement bundle is verified in cart.
+        state.group = '';
+        state.filters.origin = /^nd-/.test(diamondHandle || '') ? 'natural' : 'lab';
+        state.filters.shape = state.setting.shape;
+      }
       const draft = hasDesignLink ? { reference: params.get('design'), diamond: diamondHandle, size: location.hash.slice(11) } : stored.designDraft;
       const draftDesign = draft && supplierDesigns.find(design => design.reference === draft.reference && design.shape === state.diamond?.shape && Number.isFinite(design.price));
       if (draftDesign && !freshPath && !state.setting && (params.get('step') || 'setting') === 'setting' &&
@@ -3066,7 +3074,7 @@
       else if (step === 'diamond') { state.kind = 'diamond'; go('catalog'); }
       else if (both()) go('review');
       else { state.kind = state.setting ? 'diamond' : state.diamond ? 'setting' : 'diamond'; go('catalog'); }
-      notice(failed ? t('restore_failed') : '', failed);
+      notice(replacingStone ? 'Choose another diamond. Your setting and ring size are saved.' : failed ? t('restore_failed') : '', failed);
       ready = true;
       afterRingEmail();
       track('builder_opened');

@@ -8,6 +8,7 @@
   async function update(key, quantity) {
     if (busy) return;
     busy = true;
+    root.dataset.ringCartBusy = 'true';
     root.querySelectorAll('button').forEach(b => { b.disabled = true; });
     const error = root.querySelector('[data-cart-error]');
     if (error) error.hidden = true;
@@ -21,6 +22,7 @@
       window.location.reload();
     } catch (_) {
       busy = false;
+      delete root.dataset.ringCartBusy;
       root.querySelectorAll('button').forEach(b => { if (!b.hasAttribute('data-incomplete-ring')) b.disabled = false; });
       if (error) error.hidden = false;
     }

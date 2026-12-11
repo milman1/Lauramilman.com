@@ -77,7 +77,7 @@ window.lmAddToCart = function (variantId, opts) {
     showCartNotification();
     updateCartCount();
     if (opts.checkout) {
-      window.location.href = '/checkout';
+      void window.lmRingCheckout();
     }
     return data;
   });
@@ -138,7 +138,7 @@ function formLineProperties(form) {
       .then(function () {
         form.dispatchEvent(new CustomEvent('lm:product-added-to-cart', { detail: { checkout: goCheckout } }));
         if (goCheckout) {
-          window.location.href = '/checkout';
+          void window.lmRingCheckout();
           return;
         }
         atcBtn.classList.add('added');
