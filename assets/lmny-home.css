@@ -590,6 +590,9 @@
   .lmh-split__title { margin-bottom: 24px; }
   .lmh-split__grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .lmh-split__media { aspect-ratio: 16 / 10; }
+  .lmh-split__media--show-whole-mobile { aspect-ratio: 1; background: #fff; }
+  .lmh-split__media--show-whole-mobile img { object-fit: contain; }
+  .lmh-split__tile:hover .lmh-split__media--show-whole-mobile img { transform: none; }
   .lmh-split__label { font-size: 26px; }
   .lmh-split__all { margin-top: 28px; }
 }

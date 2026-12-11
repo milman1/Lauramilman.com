@@ -58,7 +58,7 @@
         endif
       -%}
       <a class="lmh-split__tile" href="{{ tile_url }}" {{ block.shopify_attributes }}>
-        <span class="lmh-split__media"{% if block.settings.position != blank %} style="--pos: {{ block.settings.position }}"{% endif %}>
+        <span class="lmh-split__media{% if section.id contains '__gifts-by-occasion' and tile_collection.handle == 'lab-grown-pendants' %} lmh-split__media--show-whole-mobile{% endif %}"{% if block.settings.position != blank %} style="--pos: {{ block.settings.position }}"{% endif %}>
           {%- render 'lmh-img', img: tile_image, asset: block.settings.image_asset, alt: block.settings.image_alt, sizes: tile_sizes -%}
         </span>
         {%- if tile_title != blank -%}<span class="lmh-split__label">{{ tile_title | escape }}</span>{%- endif -%}

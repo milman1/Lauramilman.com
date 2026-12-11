@@ -4,13 +4,15 @@
   so a long listing title reads as it does in the approved preview.
 
   Params: card_product (product), card_title (text), card_sub (text),
-  sizes (string for srcset).
+  sizes (string for srcset), card_image_asset (optional theme asset).
 {%- endcomment -%}
 {%- if card_product != blank -%}
   {%- assign lmh_title = card_title | default: card_product.title -%}
   <a class="lmh-card" href="{{ card_product.url }}">
     <span class="lmh-card__media">
-      {%- if card_product.featured_image != blank -%}
+      {%- if card_image_asset != blank -%}
+        <img src="{{ card_image_asset | asset_url }}" alt="{{ lmh_title | escape }}" width="720" height="720" loading="lazy" decoding="async">
+      {%- elsif card_product.featured_image != blank -%}
         {{ card_product.featured_image | image_url: width: 720 | image_tag:
           widths: '240, 360, 480, 720',
           sizes: sizes,
