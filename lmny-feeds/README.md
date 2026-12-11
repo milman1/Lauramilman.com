@@ -15,18 +15,53 @@ holds a stones table — Shopify products are the only live copy.
 
 ## Skylab stock checks
 
-[Download the stock checker](docs/skylab-stock-checker.html) and open the HTML
-file in Chrome. Select a fresh Skylab jewelry export for priced New York
-stock and a Shopify product CSV that includes draft and archived listings.
-The checker flags existing listings, entries to review, and new engagement
-ring and wedding band candidates. Filter by grading report when needed.
+### U.S. bridal inventory audit
 
-Use the candidate CSV as a private shortlist. Confirm the exact supplier lot,
-quantity, grading report, and price before preparing any Shopify changes.
-Retail estimates are for intake review. Verify them against
-[`config/pricing.ts`](config/pricing.ts) before creating a draft. Follow the
-[jewelry intake and activation checklist](../docs/seo/finished-jewelry-activation-checklist.md)
-for listing and publication. Keep supplier exports and candidate CSVs out of Git.
+1. In Skylab, run separate searches for Lab Grown Jewelry and Natural Jewelry.
+   Select **Ring** and **Eternity band**, **Stock** and **Memo**, and the U.S.
+   locations. The portal currently shows **New York** and **Los Angeles**.
+   Use **Select All** and **Export Excel** for each search. Keep the exports
+   private.
+2. Count finished diamond engagement rings and wedding bands. Review unclear
+   styles separately. Omit loose stones, settings, made-to-order items, and
+   non-diamond pieces. Count distinct exported supplier records by lot ID
+   when present. These records are not a count of individual units.
+3. For the live Shopify count, deduplicate by product ID across Finished
+   Engagement Rings, Engagement Rings, and Lab-Grown Diamond Engagement Rings,
+   and across Wedding Bands and Men's Wedding Bands. Require Active status
+   and Online Store visibility. Count the Ring Settings collection separately.
+4. Match the supplier records against Shopify by exact lot identifier or
+   exact variant SKU. Include drafts and archives when looking for existing
+   matches. Group SKUs and similarities in style, metal, shape, or weight
+   are review signals. Keep possible overlaps out of the no-match count.
+5. Report no-match records by category and availability. Confirm stock,
+   grading report, media, and price before preparing Shopify changes.
+   For memo items, ask Skylab to confirm availability for the exact lot.
+
+### December 11, 2026 baseline
+
+| Category | Live Shopify products | In-stock Skylab records with no match | On-memo Skylab records with no match |
+|---|---:|---:|---:|
+| Finished engagement rings | 175 | 47 | 284 |
+| Wedding bands | 70 | 43 | 267 |
+| **Total** | **245** | **90** | **551** |
+
+The Shopify total excludes 18 live setting-only products. The supplier
+comparison matched 51 records to live listings and held 86 possible overlaps
+for review. Treat this table as a dated snapshot and refresh both sources
+for each new audit.
+
+### Offline shortlist checker
+
+[Download the stock checker](docs/skylab-stock-checker.html) and open it in
+Chrome for a quick shortlist of priced, in-stock New York lab-grown pieces.
+Use the full audit above for other U.S. locations, memo items, and natural
+diamond jewelry. The checker accepts a Skylab export and a Shopify product
+CSV that includes drafts and archives, and can filter by grading report.
+
+Keep supplier exports and shortlist CSVs out of Git. Confirm retail estimates
+against [`config/pricing.ts`](config/pricing.ts) before creating a draft and
+follow the [jewelry intake and activation checklist](../docs/seo/finished-jewelry-activation-checklist.md).
 
 ## How it works
 
