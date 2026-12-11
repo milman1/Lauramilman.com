@@ -58,6 +58,7 @@ describe('homepage: where to begin is picture-led', () => {
   it('features finished rings above the ring builder and Diamond Edit', () => {
     const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//, '')) as {
       sections: {
+        'shop-links': { disabled: boolean };
         'holiday-editorial': {
           block_order: string[];
           blocks: Record<string, { settings: Record<string, string> }>;
@@ -71,6 +72,7 @@ describe('homepage: where to begin is picture-led', () => {
       'shop-links',
       'hero',
       'trust-strip',
+      'meet-laura',
       'finished-engagement-rings',
       'ring-builder',
       'oval-engagement-rings',
@@ -78,7 +80,6 @@ describe('homepage: where to begin is picture-led', () => {
       'mens-wedding-bands',
       'gifts-by-occasion',
       'diamond-edit',
-      'meet-laura',
       'gold',
       'reviews',
       'estate-edit',
@@ -87,6 +88,7 @@ describe('homepage: where to begin is picture-led', () => {
       'pre-owned',
       'private-clients',
     ]);
+    expect(home.sections['shop-links'].disabled).toBe(true);
     expect(home.order.indexOf('ring-builder')).toBeLessThan(home.order.indexOf('diamond-edit'));
     const editorial = home.sections['holiday-editorial'];
     expect(editorial.block_order).toEqual(['engagement', 'gift-diamonds', 'gift-gold']);

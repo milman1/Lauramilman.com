@@ -673,6 +673,7 @@
     },
     "shop-links": {
       "type": "lmh-split-tiles",
+      "disabled": true,
       "blocks": {
         "diamonds": {
           "type": "tile",
@@ -1317,6 +1318,7 @@
     "shop-links",
     "hero",
     "trust-strip",
+    "meet-laura",
     "finished-engagement-rings",
     "ring-builder",
     "oval-engagement-rings",
@@ -1324,7 +1326,6 @@
     "mens-wedding-bands",
     "gifts-by-occasion",
     "diamond-edit",
-    "meet-laura",
     "gold",
     "reviews",
     "estate-edit",
