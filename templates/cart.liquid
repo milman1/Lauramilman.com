@@ -17,7 +17,7 @@
       {%- liquid
         assign cart_kind = 'other'
         for item in cart.items
-          if item.properties._lm_ring_id != blank
+          if item.properties._lm_ring_id != blank or item.properties._lm_design_order != blank
             assign cart_kind = 'ring_build'
             break
           elsif item.product.type == 'Lab-Grown Diamond' or item.product.type == 'Natural Diamond'
@@ -154,7 +154,7 @@
                 {%- assign open_ring = '' -%}
                 {%- assign ring_remove_key = '' -%}
               {%- endif -%}
-              <div class="cart-item" data-key="{{ item.key }}">
+              <div class="cart-item" data-key="{{ item.key }}"{% if item.properties._lm_design_order != blank %} data-design-order{% endif %}>
 
                 <div class="cart-item__image-wrap">
                   {%- if item.image or item.product.images.size > 0 -%}
@@ -256,11 +256,18 @@
             <p class="cart-summary__tax-note">Return and exchange terms vary by item. <a href="/pages/shipping-returns">Shipping and returns</a></p>
 
             {% if incomplete_ring %}<p role="alert">{{ 'ring_flow.incomplete_ring' | t }}</p>{% endif %}
+            <div data-ring-preflight role="alert" tabindex="-1" hidden
+              data-missing-diamond="A diamond in your cart is no longer available. Replace the diamond or remove that build before checking out."
+              data-missing-piece="One piece of your ring is no longer available. Edit or remove that build before checking out."
+              data-retry="We couldn’t verify the pieces in your cart. Please try checkout again."
+              data-replace="Choose a replacement diamond"
+              data-edit="{{ 'ring_flow.edit_ring' | t | escape }}"></div>
             <p data-cart-error role="alert" hidden>{{ 'ring_flow.cart_update_failed' | t }}</p>
-            <button {% if incomplete_ring %}disabled data-incomplete-ring{% endif %} type="submit" name="checkout" class="btn btn--primary cart-summary__checkout-btn">
+            <button {% if incomplete_ring %}disabled data-incomplete-ring{% endif %} {% if cart_kind == 'ring_build' %}type="button" data-ring-checkout{% else %}type="submit"{% endif %} name="checkout" class="btn btn--primary cart-summary__checkout-btn">
               {{ 'sections.cart.checkout' | t }}
             </button>
 
+            {% if cart_kind == 'ring_build' %}<noscript><p>Enable JavaScript to verify your ring before checkout.</p></noscript>{% endif %}
             <a href="/collections/all" class="cart-summary__continue-link">
               {{ 'sections.cart.continue_shopping' | t }}
             </a>

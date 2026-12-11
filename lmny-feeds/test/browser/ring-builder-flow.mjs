@@ -33,7 +33,7 @@ const filterSource = fs.readFileSync(repo+'/sections/ring-builder-flow.liquid','
 const filterTemplate = await liquid.parseAndRender(filterSource,{request:{path:'/pages/ring-builder'},cart:{currency:{symbol:'$'}}});
 const ideaSource=fs.readFileSync(repo+'/sections/ring-builder-flow.liquid','utf8').match(/\{%- form 'contact', id: 'RingDesignHelpForm'[\s\S]*?\{%- endform -%\}/)[0];
 const ideaForm=await liquid.parseAndRender(ideaSource,{canonical_url:'https://lmny.test/pages/ring-builder'});
-const html=`<meta charset="utf-8"><link rel="stylesheet" href="/assets/ring-builder-flow.css"><link rel="stylesheet" href="/assets/diamond-filter.css"><div id="lmny-ring-builder"><div class="intro"><h1>${cfg.copy.title}</h1><nav><span data-stage="1">1</span><span data-stage="2">2</span><span data-stage="3">3</span></nav></div><div class="status" data-flow-status role="status"></div><div class="layout solo"><div class="flow-body" data-flow-main><button data-action="start-diamond">${cfg.copy.start_diamond}</button><button data-action="start-setting">${cfg.copy.start_setting}</button></div><aside data-flow-summary hidden></aside>${ideaForm}<section class="ring-email" data-ring-email hidden><form id="RingEmailForm" method="post" action="/contact"><input type="hidden" name="contact[ring_link]" data-ring-email-field="link"><input type="hidden" name="contact[setting]" data-ring-email-field="setting"><input type="hidden" name="contact[diamond]" data-ring-email-field="diamond"><input type="hidden" name="contact[ring_size]" data-ring-email-field="size"><input type="hidden" name="contact[options]" data-ring-email-field="options"><input type="hidden" name="contact[ring_subtotal]" data-ring-email-field="subtotal"><input type="email" name="contact[email]" required><button type="submit">Send to Laura</button></form></section></div><div class="dock" data-flow-dock hidden></div><footer><button data-action="restart">${cfg.copy.start_again}</button></footer>${filterTemplate}<script type="application/json" data-flow-config>${JSON.stringify(cfg)}</script></div><script src="/assets/lmny-ga4.js"></script><script src="/assets/colored-diamond-filter.js" defer></script><script src="/assets/ring-builder-flow.js" defer></script>`;
+const html=`<meta charset="utf-8"><link rel="stylesheet" href="/assets/ring-builder-flow.css"><link rel="stylesheet" href="/assets/diamond-filter.css"><div id="lmny-ring-builder"><div class="intro"><h1>${cfg.copy.title}</h1><nav><span data-stage="1">1</span><span data-stage="2">2</span><span data-stage="3">3</span></nav></div><div class="status" data-flow-status role="status"></div><div class="layout solo"><div class="flow-body" data-flow-main><button data-action="start-diamond">${cfg.copy.start_diamond}</button><button data-action="start-setting">${cfg.copy.start_setting}</button></div><aside data-flow-summary hidden></aside>${ideaForm}<section class="ring-email" data-ring-email hidden><form id="RingEmailForm" method="post" action="/contact"><input type="hidden" name="contact[ring_link]" data-ring-email-field="link"><input type="hidden" name="contact[setting]" data-ring-email-field="setting"><input type="hidden" name="contact[diamond]" data-ring-email-field="diamond"><input type="hidden" name="contact[ring_size]" data-ring-email-field="size"><input type="hidden" name="contact[options]" data-ring-email-field="options"><input type="hidden" name="contact[ring_subtotal]" data-ring-email-field="subtotal"><input type="email" name="contact[email]" required><button type="submit">Send to Laura</button></form></section></div><div class="dock" data-flow-dock hidden></div><footer><button data-action="restart">${cfg.copy.start_again}</button></footer>${filterTemplate}<script type="application/json" data-flow-config>${JSON.stringify(cfg)}</script></div><script src="/assets/lmny-ga4.js"></script><script src="/assets/ring-checkout-guard.js"></script><script src="/assets/colored-diamond-filter.js" defer></script><script src="/assets/ring-builder-flow.js" defer></script>`;
 async function newPage(){const p=await b.newPage({viewport:{width:1024,height:950}});p.setDefaultTimeout(5000);p.on('pageerror',e=>{throw e;});await p.route('**/*',async r=>{const u=new URL(r.request().url()),method=r.request().method();const json=o=>r.fulfill({contentType:'application/json',body:JSON.stringify(o)});
  if(u.hostname==='lmny.test'&&u.pathname==='/assets/lmny-ga4.js')return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(repo+'/assets/lmny-ga4.js','utf8')});
  if(u.hostname==='lmny.test'&&u.pathname==='/assets/colored-diamond-filter.js')return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(repo+'/assets/colored-diamond-filter.js','utf8')});
@@ -45,17 +45,19 @@ async function newPage(){const p=await b.newPage({viewport:{width:1024,height:95
   const data={page,pages:2,stones:page===1?[{...stone,id:1,available:false}]:[stone]};
   return r.fulfill({contentType:'text/html',body:'<section data-colored-diamonds data-currency="USD" data-section="colors"><script type="application/json" data-colored-data>'+JSON.stringify(data)+'</script></section>'});
  }
+ if(u.hostname==='lmny.test'&&u.pathname==='/assets/ring-checkout-guard.js')return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(repo+'/assets/ring-checkout-guard.js','utf8')});
  if(u.hostname==='lmny.test'&&u.pathname==='/assets/ring-builder-flow.js')return r.fulfill({contentType:'text/javascript',body:fs.readFileSync(repo+'/assets/ring-builder-flow.js','utf8')});
  if(u.hostname==='lmny.test'&&u.pathname==='/assets/diamond-filter.css')return r.fulfill({contentType:'text/css',body:fs.readFileSync(repo+'/assets/diamond-filter.css','utf8')});
  if(u.hostname==='lmny.test'&&u.pathname==='/assets/ring-builder-flow.css')return r.fulfill({contentType:'text/css',body:fs.readFileSync(repo+'/assets/ring-builder-flow.css','utf8')});
  if(u.pathname==='/products/made-to-order-ring-setting.js')return json({handle:'made-to-order-ring-setting',variants:[madeToOrderVariant].filter(Boolean)});
+ if(u.hostname==='lmny.test'&&u.pathname.startsWith('/products/')&&u.pathname.endsWith('.js')){const handle=u.pathname.slice(10,-3);const product=products.get(handle);return product?json(product):r.fulfill({status:404,contentType:'application/json',body:'{}'});}
  if(u.hostname==='lmny.test'&&u.pathname.startsWith('/products/')){const handle=u.pathname.split('/')[2];let product=structuredClone(products.get(handle));if(product && r.request().headers().accept?.includes('application/json'))return json({product:{id:1,title:product.title}});if(!product)return r.fulfill({status:404,contentType:'application/json',body:'{}'});if(productUnavailable&&product.setting)product.available=false;if(priceBump&&product.setting)product.variants.forEach(v=>v.price+=1000);return json(product);}
  if(u.hostname.endsWith('supabase.co')){if(transientFailures > 0 && !u.searchParams.has('stock_ref')){transientFailures--;return r.fulfill({status:500,contentType:'text/plain',body:'Inventory temporarily unavailable'});}if(failSearch)return r.fulfill({status:503,contentType:'application/json',body:'{}'});if(u.searchParams.has('stock_ref')){const ref=u.searchParams.get('stock_ref');const s=baseStones.find(s=>s.stock_ref===ref)||stoneRound;return json({stone:{...s,polish:'Excellent',symmetry:'Excellent',fluorescence:'None',measurements:'8 × 5 mm',table_pct:59,depth_pct:62}});}searches.push(Object.fromEntries(u.searchParams));const shape=u.searchParams.get('shape');const rows=shape==='Round'?[stoneRound]:shape==='Oval'?baseStones.filter(s=>diamonds.some(p=>p.handle==='lg-'+s.stock_ref)).slice(0,3):[];return json({stones:rows,total:rows.length,total_pages:rows.length?2:1});}
  if(u.pathname==='/contact'&&method==='POST'){contactPosts.push(new URLSearchParams(r.request().postData()));return r.fulfill({contentType:'text/html; charset=utf-8',body:'<p>sent</p>'});}
  if(u.pathname==='/cart.js')return json({items:cartItems});
  if(u.pathname==='/cart/add.js'&&method==='POST'){const payload=r.request().postDataJSON();posts.push(payload);const lines=payload.items.map((item,i)=>({...item,key:'line-'+posts.length+'-'+i,variant_id:item.id,handle:i===0?item.properties._lm_setting_handle:i>=2?item.properties._lm_band_handle:item.properties._lm_diamond_handle}));if(mode==='partial'){cartItems.push(lines[0]);return r.fulfill({status:422,contentType:'application/json',body:JSON.stringify({status:422,description:'Sold out'})});}cartItems.push(...lines);if(mode==='lost_response')return r.abort('failed');return json({items:lines});}
  if(u.pathname==='/cart/update.js'){const {updates}=r.request().postDataJSON();cartItems=cartItems.filter(i=>updates[i.key]!==0);return json({items:cartItems});}
- if(u.hostname==='lmny.test'&&u.pathname==='/cart')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<h1>Native Shopify bag</h1><button>Checkout</button>'});
+ if(u.hostname==='lmny.test'&&u.pathname==='/cart')return r.fulfill({contentType:'text/html; charset=utf-8',body:'<h1>Native Shopify bag</h1><form class="cart-form"><div data-ring-group></div><div role="alert" data-ring-preflight tabindex="-1" hidden data-missing-diamond="This diamond is unavailable." data-replace="Choose a replacement diamond"></div><button type="button" data-ring-checkout name="checkout">Checkout</button></form><script src="/assets/ring-checkout-guard.js"></script>'});
  if(u.hostname==='lmny.test')return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
  if(r.request().resourceType()==='image')return r.fulfill({contentType:'image/jpeg',body:Buffer.from((u.hostname==='images.test'?fixtureImages.diamond[0].image:fixtureImages.setting[0].image).split(',')[1],'base64')});return r.abort();});return p;}
 const shot=async(p,name)=>{if(process.env.LMNY_FLOW_PREVIEW)await p.screenshot({path:process.env.LMNY_FLOW_PREVIEW+'/'+name+'.png',fullPage:true});};
@@ -216,6 +218,33 @@ console.log('PASS changed price requires explicit confirmation before cart mutat
 {const p=await newPage();await choose(p);await p.locator('[data-field="size"]').selectOption('unsure');productUnavailable=true;const before=posts.length;await click(p,'review-add');await p.getByRole('alert').filter({hasText:'no longer available'}).waitFor();assert.equal(posts.length,before);productUnavailable=false;await p.close();}
 for(const failure of ['partial','lost_response']){const p=await newPage();await choose(p);await p.locator('[data-field="size"]').selectOption('unsure');cartItems=[{key:'unrelated',id:999,quantity:1,properties:{}}];mode=failure;await click(p,'review-add');if(failure==='partial'){await p.getByRole('alert').waitFor();assert.deepEqual(cartItems.map(i=>i.key),['unrelated']);assert.equal(await p.locator('[data-action="add"]').isDisabled(),false);}else{await p.waitForURL('**/cart');assert.equal(cartItems.length,3);assert.equal(posts.at(-1).items[0].properties['Size check'],'Not sure — confirm with Laura');}mode='normal';cartItems=[];await p.close();}
 console.log('PASS availability guard, unsure sizing, partial rollback preserving unrelated cart lines, lost-response idempotence.');
+{
+ const p=await newPage();await p.setViewportSize({width:390,height:844});
+ await choose(p);await p.locator('[data-field="size"]').selectOption('6.5');
+ await p.locator('[data-field="engraving"]').fill('Keep this');
+ await click(p,'review-add');await p.waitForURL('**/cart');
+ const group=cartItems[0].properties._lm_ring_id;
+ for (const line of cartItems) {
+  if (line.handle===line.properties._lm_diamond_handle) line.handle='lg-archived-fixture';
+  line.properties._lm_diamond_handle='lg-archived-fixture';
+ }
+ await p.reload();await p.getByRole('button',{name:'Checkout',exact:true}).click();
+ const recovery=p.getByRole('link',{name:'Choose a replacement diamond'});
+ await recovery.waitFor();assert.equal(new URL(p.url()).pathname,'/cart');
+ assert.ok(cartItems.every(line=>line.properties._lm_ring_id===group));
+ await recovery.click();await findDiamonds(p);
+ await click(p,'details-0');await click(p,'select');
+ assert.equal(await p.locator('[data-field="size"]').inputValue(),'6.5');
+ assert.equal(await p.locator('[data-field="engraving"]').inputValue(),'Keep this');
+ await click(p,'review-add');await p.waitForURL('**/cart');
+ assert.equal(cartItems.length,2);
+ assert.ok(cartItems.every(line=>line.properties._lm_ring_id!==group));
+ assert.ok(cartItems.every(line=>line.properties._lm_diamond_handle!=='lg-archived-fixture'));
+ await p.getByRole('button',{name:'Checkout',exact:true}).click();await p.waitForURL('**/checkout');
+ await p.close();cartItems=[];
+}
+console.log('PASS mobile stale diamond is blocked at checkout and replaced without losing ring size or engraving.');
+
 {const p=await newPage();await p.goto('https://lmny.test/pages/ring-builder');await click(p,'start-diamond');await click(p,'more-filters');await p.locator('[data-scale="color"] [data-grade="D"]').click();await p.locator('[data-scale="color"] [data-grade="E"]').click();await p.locator('[data-scale="clarity"] [data-grade="VS1"]').click();await p.locator('[data-filter="min_carat"]').fill('2');await p.locator('[data-filter="max_carat"]').fill('3');await p.locator('[data-search-form]').evaluate(f=>f.requestSubmit());await p.waitForTimeout(50);assert.equal(searches.at(-1).colors,'E,D');assert.equal(searches.at(-1).clarities,'VS1');assert.equal(searches.at(-1).min_carat,'2');await click(p,'next');await p.waitForTimeout(50);assert.equal(searches.at(-1).page,'2');failSearch=true;await click(p,'previous');await p.getByText(cfg.copy.cached_inventory,{exact:false}).waitFor();failSearch=false;await click(p,'retry');await click(p,'details-0');await p.getByText('Symmetry',{exact:true}).waitFor({state:'attached'});assert.ok(await p.locator('a').filter({hasText:'View certificate'}).getAttribute('href'));await click(p,'video-0');assert.equal(await p.locator('video').count(),1);await p.close();}
 console.log('PASS full API filters, pagination, search recovery, detailed specs/certificate/video.');
 {
@@ -223,6 +252,7 @@ console.log('PASS full API filters, pagination, search recovery, detailed specs/
  const edit=await newPage();await edit.goto('https://lmny.test/pages/ring-builder?setting='+sh+'&diamond='+dh+'&edit_group='+group);await edit.locator('[data-field="size"]').waitFor();assert.equal(await edit.locator('[data-field="engraving"]').inputValue(),'Original');await edit.locator('[data-field="engraving"]').fill('Edited');await click(edit,'review-add');await edit.waitForURL('**/cart');assert.equal(cartItems.length,2);assert.equal(cartItems[0].properties.Engraving,'Edited');assert.notEqual(cartItems[0].properties._lm_ring_id,group);await edit.close();cartItems=[];
 }
 console.log('PASS editing an existing cart ring restores properties and replaces the old pair without duplicate lines.');
+
 
 console.log('PASS editing an existing cart ring restores properties and replaces the old pair without duplicate lines.');
 
@@ -454,18 +484,14 @@ for (const allowed of [false,true]) {
  const events=await p.evaluate(()=>window.__events);
  if(!allowed) assert.deepEqual(events,[]);
  else {assert.ok(events.some(e=>e.event==='lmny_build_shared'));assert.ok(events.some(e=>e.event==='lmny_diamond_selected'));assert.equal(JSON.stringify(events).includes('PRIVATE INSCRIPTION'),false);assert.ok(events.every(e=>!('url' in e.data)&&!('engraving' in e.data)));}
- const inPerson=p.getByRole('link',{name:/Book an in-person meeting/}).first();
- const virtual=p.getByRole('link',{name:/Book a virtual meeting/}).first();
- assert.equal(await inPerson.getAttribute('href'),'https://calendly.com/hello-lauramilman/30min');
- assert.equal(await virtual.getAttribute('href'),'https://calendly.com/hello-lauramilman/virtual-meeting');
- for (const link of [inPerson, virtual]) {
-  assert.equal(await link.getAttribute('target'),'_blank');
-  assert.match(await link.getAttribute('rel')||'',/noopener/);
- }
- assert.match(await p.locator('.meeting-note').textContent(),/FaceTime or Google Meet/);
+ const consult=p.locator('[data-review-purchase]').getByRole('link',{name:cfg.copy.compare_with_laura,exact:true});
+ const destination=new URL(await consult.getAttribute('href'),'https://lmny.test');
+ assert.equal(destination.pathname,'/pages/private-clients');
+ assert.equal(destination.searchParams.get('interest'),'ring');
+ assert.match(destination.hash,/^#ring=/);
  await p.close();
 }
-console.log('PASS consent-aware funnel events omit private personalization; Make it yours opens the Calendly viewing page.');
+console.log('PASS consent-aware funnel events omit private personalization; Make it yours opens the private consultation page.');
 
 for (const mode of ['delayed-allow', 'deny-then-allow', 'loader-error']) {
  const p=await newPage();
