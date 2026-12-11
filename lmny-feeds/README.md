@@ -102,6 +102,13 @@ Keep supplier media inventories, exports, and other row-level review evidence
 out of Git. Use the [jewelry intake checklist](../docs/seo/finished-jewelry-activation-checklist.md)
 for any future listing.
 
+Later on December 11, the merchant confirmed US sizes 3–13 at the same
+price for the new men's band. The [6 CTW men’s eternity band](https://www.lauramilman.com/products/mens-6-ctw-round-lab-grown-diamond-eternity-band)
+went live in Men’s Wedding Bands at $3,937.50 in 14K yellow, white,
+and rose gold. The product page captures half-size increments and a
+“Not sure” request through the existing ring-size picker. The grading
+report is available upon request. The 22 other drafts remain review items.
+
 ## How it works
 
 1. **Fetch** all three feeds (`src/feeds/belgiumdia.ts`), usually via the
