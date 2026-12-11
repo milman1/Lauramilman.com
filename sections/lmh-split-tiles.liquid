@@ -49,7 +49,11 @@
             assign tile_product = tile_collection.products | where: 'available', true | first
             assign tile_image = tile_product.featured_image | default: tile_collection.featured_image
           else
-            assign tile_image = tile_collection.image | default: tile_collection.featured_image
+            assign tile_image = tile_collection.image
+            if tile_image == blank
+              assign tile_product = tile_collection.products | where: 'available', true | first
+              assign tile_image = tile_product.featured_image | default: tile_collection.featured_image
+            endif
           endif
         endif
       -%}

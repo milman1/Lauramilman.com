@@ -127,19 +127,19 @@
     if virtual_url == blank
       assign virtual_url = 'https://calendly.com/hello-lauramilman/virtual-meeting'
     endif
-    assign in_person_label = section.settings.in_person_label | default: 'Book an in-person meeting'
-    assign virtual_label = section.settings.virtual_label | default: 'Book a virtual meeting'
-    assign booking_note = section.settings.booking_note | default: 'Meet us in person at our Midtown, New York City office, or by video call on FaceTime or Google Meet.'
+    assign in_person_label = section.settings.in_person_label | default: 'Book a New York Visit'
+    assign virtual_label = section.settings.virtual_label | default: 'Book a Video Consultation'
+    assign booking_note = section.settings.booking_note | default: 'Compare diamonds and ring options by video. In-person appointments are available in New York City.'
   -%}
   {%- if in_person_label != blank or virtual_label != blank -%}
     <div class="hrg__booking">
       {%- if booking_note != blank -%}<p>{{ booking_note | escape }}</p>{%- endif -%}
       <div class="hrg__booking-actions">
-        {%- if in_person_label != blank and in_person_url != blank -%}
-          <a class="hrg__button hrg__button--primary" href="{{ in_person_url }}" target="_blank" rel="noopener">{{ in_person_label | escape }}<span class="sr-only"> (opens in a new tab)</span></a>
-        {%- endif -%}
         {%- if virtual_label != blank and virtual_url != blank -%}
-          <a class="hrg__button" href="{{ virtual_url }}" target="_blank" rel="noopener">{{ virtual_label | escape }}<span class="sr-only"> (opens in a new tab)</span></a>
+          <a class="hrg__button hrg__button--primary" href="{{ virtual_url }}" target="_blank" rel="noopener">{{ virtual_label | escape }}<span class="sr-only"> (opens in a new tab)</span></a>
+        {%- endif -%}
+        {%- if in_person_label != blank and in_person_url != blank -%}
+          <a class="hrg__button" href="{{ in_person_url }}" target="_blank" rel="noopener">{{ in_person_label | escape }}<span class="sr-only"> (opens in a new tab)</span></a>
         {%- endif -%}
       </div>
     </div>
@@ -322,13 +322,13 @@
       "type": "text",
       "id": "booking_note",
       "label": "Booking note",
-      "default": "Meet us in person at our Midtown, New York City office, or by video call on FaceTime or Google Meet."
+      "default": "Compare diamonds and ring options by video. In-person appointments are available in New York City."
     },
     {
       "type": "text",
       "id": "in_person_label",
       "label": "In-person button",
-      "default": "Book an in-person meeting"
+      "default": "Book a New York Visit"
     },
     {
       "type": "url",
@@ -340,7 +340,7 @@
       "type": "text",
       "id": "virtual_label",
       "label": "Virtual button",
-      "default": "Book a virtual meeting"
+      "default": "Book a Video Consultation"
     },
     {
       "type": "url",

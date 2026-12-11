@@ -32,10 +32,10 @@
       ],
       "settings": {
         "eyebrow": "Private Clients",
-        "title": "Private viewing",
-        "intro": "Explore engagement rings, natural or lab-grown diamonds, fine jewelry, watches and estate pieces with Laura, in New York or by video.",
-        "form_title": "Request a private viewing",
-        "submit_label": "Request viewing",
+        "title": "Private consultation",
+        "intro": "Explore engagement rings, diamonds, fine jewelry, watches, and estate pieces with Laura by video. In-person appointments are also available in New York City. We ship free and insured within the U.S.",
+        "form_title": "Request a consultation",
+        "submit_label": "Request consultation",
         "privacy_note": "We use your details to respond to this request. A phone number is optional; we can arrange your consultation by email.",
         "contact_email": "hello@lauramilman.com",
         "contact_location": "New York, NY \u2014 by appointment"

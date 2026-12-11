@@ -454,10 +454,10 @@
         "color_image": "shopify://shop_images/lmny-gallery-color-lab-pink.png",
         "title": "Make it yours.",
         "subtitle": "Start with the stone or the ring.",
-        "booking_note": "Meet us in person at our Midtown, New York City office, or by video call on FaceTime or Google Meet.",
-        "in_person_label": "Book an in-person meeting",
+        "booking_note": "Compare diamonds and ring options by video. In-person appointments are available in New York City.",
+        "in_person_label": "Book a New York Visit",
         "in_person_url": "https://calendly.com/hello-lauramilman/30min",
-        "virtual_label": "Book a virtual meeting",
+        "virtual_label": "Book a Video Consultation",
         "virtual_url": "https://calendly.com/hello-lauramilman/virtual-meeting",
         "rings": [
           "north-south-solitaire-prong-engagement-ring-setting-in-18k-yellow-gold",
@@ -537,6 +537,130 @@
         "link_url": "/collections/finished-engagement-rings"
       }
     },
+    "oval-engagement-rings": {
+      "type": "lmh-catalog-carousel",
+      "blocks": {
+        "oval-solitaire-yellow": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-solitaire-ring-2-12-ct-14k-yellow-gold-rg7672",
+            "title": "Oval Solitaire",
+            "subtitle": "2.12 ct · 14K yellow gold"
+          }
+        },
+        "oval-three-stone-white": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-three-stone-ring-2-08-ct-14k-white-gold-rg2096",
+            "title": "Oval Three-Stone",
+            "subtitle": "2.08 ct · 14K white gold"
+          }
+        },
+        "oval-halo-white": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-hidden-halo-ring-3-04-ct-14k-white-gold-rg6715",
+            "title": "Oval Hidden Halo",
+            "subtitle": "3.04 ct · 14K white gold"
+          }
+        },
+        "oval-solitaire-white": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-solitaire-ring-1-53-ct-14k-white-gold-rg7665",
+            "title": "Oval Solitaire",
+            "subtitle": "1.53 ct · 14K white gold"
+          }
+        },
+        "oval-three-stone-platinum": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-three-stone-ring-1-56-ct-platinum-rg986",
+            "title": "Oval Three-Stone",
+            "subtitle": "1.56 ct · platinum"
+          }
+        },
+        "oval-large-solitaire": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-solitaire-ring-3-52-ct-14k-white-gold-rg7837",
+            "title": "Oval Solitaire",
+            "subtitle": "3.52 ct · 14K white gold"
+          }
+        }
+      },
+      "block_order": [
+        "oval-solitaire-yellow",
+        "oval-three-stone-white",
+        "oval-halo-white",
+        "oval-solitaire-white",
+        "oval-three-stone-platinum",
+        "oval-large-solitaire"
+      ],
+      "settings": {
+        "title": "Oval engagement rings",
+        "featured_layout": true,
+        "link_text": "Shop oval rings",
+        "link_url": "/collections/finished-engagement-rings/oval"
+      }
+    },
+    "womens-wedding-bands": {
+      "type": "lmh-catalog-carousel",
+      "settings": {
+        "title": "Women’s wedding bands",
+        "featured_layout": true,
+        "collection": "wedding-bands",
+        "collection_card_limit": 8,
+        "link_text": "Shop women’s bands",
+        "link_url": "/collections/wedding-bands"
+      }
+    },
+    "mens-wedding-bands": {
+      "type": "lmh-catalog-carousel",
+      "settings": {
+        "title": "Men’s wedding bands",
+        "featured_layout": true,
+        "collection": "mens-wedding-bands",
+        "collection_card_limit": 8,
+        "link_text": "Shop men’s bands",
+        "link_url": "/collections/mens-wedding-bands"
+      }
+    },
+    "gifts-by-occasion": {
+      "type": "lmh-split-tiles",
+      "blocks": {
+        "push-gifts": {
+          "type": "tile",
+          "settings": {
+            "title": "Push Gifts",
+            "link_text": "Shop diamond pendants",
+            "collection": "lab-grown-pendants"
+          }
+        },
+        "anniversaries": {
+          "type": "tile",
+          "settings": {
+            "title": "Anniversaries",
+            "link_text": "Shop anniversary gifts",
+            "collection": "anniversary-gifts"
+          }
+        },
+        "just-because": {
+          "type": "tile",
+          "settings": {
+            "title": "Just Because",
+            "link_text": "Shop everyday jewelry",
+            "collection": "everyday-jewelry"
+          }
+        }
+      },
+      "block_order": ["push-gifts", "anniversaries", "just-because"],
+      "settings": {
+        "title": "Gifts by occasion",
+        "style": "warm",
+        "layout": "standard"
+      }
+    },
     "reviews": {
       "type": "lmh-reviews",
       "settings": {
@@ -549,6 +673,7 @@
     },
     "shop-links": {
       "type": "lmh-split-tiles",
+      "disabled": true,
       "blocks": {
         "diamonds": {
           "type": "tile",
@@ -1193,10 +1318,14 @@
     "shop-links",
     "hero",
     "trust-strip",
+    "meet-laura",
     "finished-engagement-rings",
     "ring-builder",
+    "oval-engagement-rings",
+    "womens-wedding-bands",
+    "mens-wedding-bands",
+    "gifts-by-occasion",
     "diamond-edit",
-    "meet-laura",
     "gold",
     "reviews",
     "estate-edit",

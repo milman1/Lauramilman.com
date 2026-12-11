@@ -43,10 +43,10 @@ describe('homepage: where to begin is picture-led', () => {
     expect(home).toContain('"type": "home-ring-gallery"');
     expect(home).toContain('"title": "Make it yours."');
     expect(home).toContain('"subtitle": "Start with the stone or the ring."');
-    expect(home).toContain('"booking_note": "Meet us in person at our Midtown, New York City office, or by video call on FaceTime or Google Meet."');
-    expect(home).toContain('"in_person_label": "Book an in-person meeting"');
+    expect(home).toContain('"booking_note": "Compare diamonds and ring options by video. In-person appointments are available in New York City."');
+    expect(home).toContain('"in_person_label": "Book a New York Visit"');
     expect(home).toContain('"in_person_url": "https://calendly.com/hello-lauramilman/30min"');
-    expect(home).toContain('"virtual_label": "Book a virtual meeting"');
+    expect(home).toContain('"virtual_label": "Book a Video Consultation"');
     expect(home).toContain('"virtual_url": "https://calendly.com/hello-lauramilman/virtual-meeting"');
     const gallery = themeFile('sections/home-ring-gallery.liquid');
     expect(gallery).toContain('target="_blank" rel="noopener"');
@@ -58,6 +58,7 @@ describe('homepage: where to begin is picture-led', () => {
   it('features finished rings above the ring builder and Diamond Edit', () => {
     const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//, '')) as {
       sections: {
+        'shop-links': { disabled: boolean };
         'holiday-editorial': {
           block_order: string[];
           blocks: Record<string, { settings: Record<string, string> }>;
@@ -71,10 +72,14 @@ describe('homepage: where to begin is picture-led', () => {
       'shop-links',
       'hero',
       'trust-strip',
+      'meet-laura',
       'finished-engagement-rings',
       'ring-builder',
+      'oval-engagement-rings',
+      'womens-wedding-bands',
+      'mens-wedding-bands',
+      'gifts-by-occasion',
       'diamond-edit',
-      'meet-laura',
       'gold',
       'reviews',
       'estate-edit',
@@ -83,6 +88,7 @@ describe('homepage: where to begin is picture-led', () => {
       'pre-owned',
       'private-clients',
     ]);
+    expect(home.sections['shop-links'].disabled).toBe(true);
     expect(home.order.indexOf('ring-builder')).toBeLessThan(home.order.indexOf('diamond-edit'));
     const editorial = home.sections['holiday-editorial'];
     expect(editorial.block_order).toEqual(['engagement', 'gift-diamonds', 'gift-gold']);
