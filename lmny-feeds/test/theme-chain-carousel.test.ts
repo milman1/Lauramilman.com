@@ -37,9 +37,9 @@ describe('homepage chain carousel', () => {
     const picked = (section.block_order || []).map((id) => section.blocks?.[id]?.settings?.product);
     expect(picked).toEqual(BANDS);
 
-    expect(liquid).toContain('section.settings.collection.products');
-    expect(liquid).toContain('section.settings.collection_2.products');
-    expect(liquid).not.toContain('collection_limit');
+    expect(liquid).toContain("'collection,collection_2' | split: ','");
+    expect(liquid).toContain('section.settings[field].products');
+    expect(section.settings?.collection_card_limit).toBeUndefined();
     expect(liquid).toContain('data-lmh-carousel');
     expect(liquid).toContain("render 'lmh-card'");
     expect(css).toContain('.lmh-carousel { background: var(--lmh-sand);');
