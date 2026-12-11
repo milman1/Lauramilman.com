@@ -53,6 +53,9 @@
     {%- endfor -%}
     {%- for block in section.blocks -%}
       {%- if block.type == 'product' and block.settings.product != blank -%}
+        {%- if section.settings.hide_sold_picks and block.settings.product.available == false -%}
+          {%- continue -%}
+        {%- endif -%}
         {%- assign mark = block.settings.product.id | prepend: '|' | append: '|' -%}
         {%- unless seen contains mark -%}
           {%- assign seen = seen | append: block.settings.product.id | append: '|' -%}
@@ -111,6 +114,7 @@
     { "type": "checkbox", "id": "featured_layout", "label": "Show a featured row with the collection link above", "default": false },
     { "type": "collection", "id": "collection", "label": "Collection", "info": "Every product in this collection, in its own order. Shopify returns at most 50." },
     { "type": "collection", "id": "collection_2", "label": "Second collection", "info": "Added after the first. A product already shown is skipped." },
+    { "type": "checkbox", "id": "hide_sold_picks", "label": "Hide unavailable hand-picked products", "default": false },
     { "type": "range", "id": "collection_card_limit", "label": "In-stock products per collection", "min": 0, "max": 16, "step": 1, "default": 0, "info": "Set to 0 to show every product, including sold pieces." },
     { "type": "text", "id": "link_text", "label": "Last card text", "default": "Shop all" },
     { "type": "url", "id": "link_url", "label": "Last card link" }
