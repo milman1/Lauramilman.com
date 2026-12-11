@@ -195,3 +195,19 @@ describe('private-client consultation form', () => {
     expect(section).toContain("track('private_viewing_submitted')");
   });
 });
+
+describe('homepage bridal and gift thumbnails', () => {
+  it('uses the white-background photo only for the sapphire band in the women’s carousel', () => {
+    const carousel = themeFile('sections/lmh-catalog-carousel.liquid');
+    const card = themeFile('snippets/lmh-card.liquid');
+    expect(carousel).toContain("section.id contains '__womens-wedding-bands' and product.handle == 'channel-set-sapphire-in-diamond-stackable-band'");
+    expect(carousel).toContain("assign card_image_asset = 'lmny-sapphire-band-white.webp'");
+    expect(card).toContain('card_image_asset | asset_url');
+    expect(card).toContain('card_product.featured_image | image_url');
+  });
+
+  it('shows the full Push Gifts image on mobile without changing other gift tiles', () => {
+    expect(themeFile('sections/lmh-split-tiles.liquid')).toContain("section.id contains '__gifts-by-occasion' and tile_collection.handle == 'lab-grown-pendants'");
+    expect(themeFile('assets/lmny-home.css')).toMatch(/\.lmh-split__media--show-whole-mobile img\s*\{\s*object-fit:\s*contain;/);
+  });
+});

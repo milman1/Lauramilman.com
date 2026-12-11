@@ -45,7 +45,11 @@
         {%- assign mark = product.id | prepend: '|' | append: '|' -%}
         {%- unless seen contains mark -%}
           {%- assign seen = seen | append: product.id | append: '|' -%}
-          <li class="lmh-shelf__item">{%- render 'lmh-card', card_product: product, card_title: '', card_sub: '', sizes: card_sizes -%}</li>
+          {%- assign card_image_asset = '' -%}
+          {%- if section.id contains '__womens-wedding-bands' and product.handle == 'channel-set-sapphire-in-diamond-stackable-band' -%}
+            {%- assign card_image_asset = 'lmny-sapphire-band-white.webp' -%}
+          {%- endif -%}
+          <li class="lmh-shelf__item">{%- render 'lmh-card', card_product: product, card_title: '', card_sub: '', sizes: card_sizes, card_image_asset: card_image_asset -%}</li>
           {%- assign cards_shown = cards_shown | plus: 1 -%}
           {%- if card_limit > 0 and cards_shown >= card_limit -%}{%- break -%}{%- endif -%}
         {%- endunless -%}
