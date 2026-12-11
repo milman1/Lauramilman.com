@@ -218,13 +218,6 @@ console.log('PASS changed price requires explicit confirmation before cart mutat
 {const p=await newPage();await choose(p);await p.locator('[data-field="size"]').selectOption('unsure');productUnavailable=true;const before=posts.length;await click(p,'review-add');await p.getByRole('alert').filter({hasText:'no longer available'}).waitFor();assert.equal(posts.length,before);productUnavailable=false;await p.close();}
 for(const failure of ['partial','lost_response']){const p=await newPage();await choose(p);await p.locator('[data-field="size"]').selectOption('unsure');cartItems=[{key:'unrelated',id:999,quantity:1,properties:{}}];mode=failure;await click(p,'review-add');if(failure==='partial'){await p.getByRole('alert').waitFor();assert.deepEqual(cartItems.map(i=>i.key),['unrelated']);assert.equal(await p.locator('[data-action="add"]').isDisabled(),false);}else{await p.waitForURL('**/cart');assert.equal(cartItems.length,3);assert.equal(posts.at(-1).items[0].properties['Size check'],'Not sure — confirm with Laura');}mode='normal';cartItems=[];await p.close();}
 console.log('PASS availability guard, unsure sizing, partial rollback preserving unrelated cart lines, lost-response idempotence.');
-{const p=await newPage();await p.goto('https://lmny.test/pages/ring-builder');await click(p,'start-diamond');await click(p,'more-filters');await p.locator('[data-scale="color"] [data-grade="D"]').click();await p.locator('[data-scale="color"] [data-grade="E"]').click();await p.locator('[data-scale="clarity"] [data-grade="VS1"]').click();await p.locator('[data-filter="min_carat"]').fill('2');await p.locator('[data-filter="max_carat"]').fill('3');await p.locator('[data-search-form]').evaluate(f=>f.requestSubmit());await p.waitForTimeout(50);assert.equal(searches.at(-1).colors,'E,D');assert.equal(searches.at(-1).clarities,'VS1');assert.equal(searches.at(-1).min_carat,'2');await click(p,'next');await p.waitForTimeout(50);assert.equal(searches.at(-1).page,'2');failSearch=true;await click(p,'previous');await p.getByText(cfg.copy.cached_inventory,{exact:false}).waitFor();failSearch=false;await click(p,'retry');await click(p,'details-0');await p.getByText('Symmetry',{exact:true}).waitFor({state:'attached'});assert.ok(await p.locator('a').filter({hasText:'View certificate'}).getAttribute('href'));await click(p,'video-0');assert.equal(await p.locator('video').count(),1);await p.close();}
-console.log('PASS full API filters, pagination, search recovery, detailed specs/certificate/video.');
-{
- const p=await newPage();await choose(p);await p.locator('[data-field="size"]').selectOption('6.5');await p.locator('[data-field="engraving"]').fill('Original');await click(p,'review-add');await p.waitForURL('**/cart');const group=posts.at(-1).items[0].properties._lm_ring_id;const sh=posts.at(-1).items[0].properties._lm_setting_handle;const dh=posts.at(-1).items[0].properties._lm_diamond_handle;await p.close();
- const edit=await newPage();await edit.goto('https://lmny.test/pages/ring-builder?setting='+sh+'&diamond='+dh+'&edit_group='+group);await edit.locator('[data-field="size"]').waitFor();assert.equal(await edit.locator('[data-field="engraving"]').inputValue(),'Original');await edit.locator('[data-field="engraving"]').fill('Edited');await click(edit,'review-add');await edit.waitForURL('**/cart');assert.equal(cartItems.length,2);assert.equal(cartItems[0].properties.Engraving,'Edited');assert.notEqual(cartItems[0].properties._lm_ring_id,group);await edit.close();cartItems=[];
-}
-console.log('PASS editing an existing cart ring restores properties and replaces the old pair without duplicate lines.');
 {
  const p=await newPage();await p.setViewportSize({width:390,height:844});
  await choose(p);await p.locator('[data-field="size"]').selectOption('6.5');
@@ -251,6 +244,14 @@ console.log('PASS editing an existing cart ring restores properties and replaces
  await p.close();cartItems=[];
 }
 console.log('PASS mobile stale diamond is blocked at checkout and replaced without losing ring size or engraving.');
+
+{const p=await newPage();await p.goto('https://lmny.test/pages/ring-builder');await click(p,'start-diamond');await click(p,'more-filters');await p.locator('[data-scale="color"] [data-grade="D"]').click();await p.locator('[data-scale="color"] [data-grade="E"]').click();await p.locator('[data-scale="clarity"] [data-grade="VS1"]').click();await p.locator('[data-filter="min_carat"]').fill('2');await p.locator('[data-filter="max_carat"]').fill('3');await p.locator('[data-search-form]').evaluate(f=>f.requestSubmit());await p.waitForTimeout(50);assert.equal(searches.at(-1).colors,'E,D');assert.equal(searches.at(-1).clarities,'VS1');assert.equal(searches.at(-1).min_carat,'2');await click(p,'next');await p.waitForTimeout(50);assert.equal(searches.at(-1).page,'2');failSearch=true;await click(p,'previous');await p.getByText(cfg.copy.cached_inventory,{exact:false}).waitFor();failSearch=false;await click(p,'retry');await click(p,'details-0');await p.getByText('Symmetry',{exact:true}).waitFor({state:'attached'});assert.ok(await p.locator('a').filter({hasText:'View certificate'}).getAttribute('href'));await click(p,'video-0');assert.equal(await p.locator('video').count(),1);await p.close();}
+console.log('PASS full API filters, pagination, search recovery, detailed specs/certificate/video.');
+{
+ const p=await newPage();await choose(p);await p.locator('[data-field="size"]').selectOption('6.5');await p.locator('[data-field="engraving"]').fill('Original');await click(p,'review-add');await p.waitForURL('**/cart');const group=posts.at(-1).items[0].properties._lm_ring_id;const sh=posts.at(-1).items[0].properties._lm_setting_handle;const dh=posts.at(-1).items[0].properties._lm_diamond_handle;await p.close();
+ const edit=await newPage();await edit.goto('https://lmny.test/pages/ring-builder?setting='+sh+'&diamond='+dh+'&edit_group='+group);await edit.locator('[data-field="size"]').waitFor();assert.equal(await edit.locator('[data-field="engraving"]').inputValue(),'Original');await edit.locator('[data-field="engraving"]').fill('Edited');await click(edit,'review-add');await edit.waitForURL('**/cart');assert.equal(cartItems.length,2);assert.equal(cartItems[0].properties.Engraving,'Edited');assert.notEqual(cartItems[0].properties._lm_ring_id,group);await edit.close();cartItems=[];
+}
+console.log('PASS editing an existing cart ring restores properties and replaces the old pair without duplicate lines.');
 
 
 console.log('PASS editing an existing cart ring restores properties and replaces the old pair without duplicate lines.');
@@ -483,18 +484,14 @@ for (const allowed of [false,true]) {
  const events=await p.evaluate(()=>window.__events);
  if(!allowed) assert.deepEqual(events,[]);
  else {assert.ok(events.some(e=>e.event==='lmny_build_shared'));assert.ok(events.some(e=>e.event==='lmny_diamond_selected'));assert.equal(JSON.stringify(events).includes('PRIVATE INSCRIPTION'),false);assert.ok(events.every(e=>!('url' in e.data)&&!('engraving' in e.data)));}
- const inPerson=p.getByRole('link',{name:/Book an in-person meeting/}).first();
- const virtual=p.getByRole('link',{name:/Book a virtual meeting/}).first();
- assert.equal(await inPerson.getAttribute('href'),'https://calendly.com/hello-lauramilman/30min');
- assert.equal(await virtual.getAttribute('href'),'https://calendly.com/hello-lauramilman/virtual-meeting');
- for (const link of [inPerson, virtual]) {
-  assert.equal(await link.getAttribute('target'),'_blank');
-  assert.match(await link.getAttribute('rel')||'',/noopener/);
- }
- assert.match(await p.locator('.meeting-note').textContent(),/FaceTime or Google Meet/);
+ const consult=p.getByRole('link',{name:cfg.copy.book_viewing,exact:false}).first();
+ const destination=new URL(await consult.getAttribute('href'),'https://lmny.test');
+ assert.equal(destination.pathname,'/pages/private-clients');
+ assert.equal(destination.searchParams.get('interest'),'ring');
+ assert.match(destination.hash,/^#ring=/);
  await p.close();
 }
-console.log('PASS consent-aware funnel events omit private personalization; Make it yours opens the Calendly viewing page.');
+console.log('PASS consent-aware funnel events omit private personalization; Make it yours opens the private consultation page.');
 
 for (const mode of ['delayed-allow', 'deny-then-allow', 'loader-error']) {
  const p=await newPage();

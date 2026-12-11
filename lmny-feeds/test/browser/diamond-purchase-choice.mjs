@@ -45,7 +45,7 @@ async function render({available=true,matches=true}={}) {
  const p=structuredClone(product);p.available=available;p.selected_or_first_available_variant.available=available;
  liquid.options.globals={collections:{'ring-settings':{products:matches?settings:[]}},routes:{root_url:'/',collections_url:'/collections'},shop:{url:'https://lmny.test'},request:{origin:'https://lmny.test'}};
  const html=await liquid.parseAndRender(read('sections/main-product-diamond.liquid'),{product:p,section:{id:'test',settings:{}},collections:{'ring-settings':{products:matches?settings:[]}},routes:{root_url:'/',collections_url:'/collections'},shop:{url:'https://lmny.test'},request:{origin:'https://lmny.test'},canonical_url:'https://lmny.test/products/lg-test'});
- return '<!doctype html><html><head><meta charset="utf-8"><script src="/assets/lmny-ga4.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/assets/theme.css"></head><body><header style="padding:18px;text-align:center;font-family:var(--font-heading);font-size:30px">Laura Milman <small style="display:block;font:10px var(--font-body);letter-spacing:5px">NEW YORK</small></header>'+html+'<div id="cart-notification" hidden>Added to cart</div><script src="/assets/theme.js"></script><footer style="height:160px;padding:50px">Laura Milman New York</footer></body></html>';
+ return '<!doctype html><html><head><meta charset="utf-8"><script src="/assets/lmny-ga4.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/assets/theme.css"></head><body><header style="padding:18px;text-align:center;font-family:var(--font-heading);font-size:30px">Laura Milman <small style="display:block;font:10px var(--font-body);letter-spacing:5px">NEW YORK</small></header>'+html+'<div id="cart-notification" hidden>Added to cart</div><script src="/assets/ring-checkout-guard.js"></script><script src="/assets/theme.js"></script><footer style="height:160px;padding:50px">Laura Milman New York</footer></body></html>';
 }
 const browser=await chromium.launch({executablePath:process.env.LMNY_TEST_CHROMIUM || undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64');
@@ -79,8 +79,8 @@ for(const width of [1440,390,320]) {
  assert.equal(await p.locator('[data-diamond-settings]').isVisible(),true,'matching settings stay on show');
  const bookingLinks = p.locator('.product-appointment-links a');
  assert.deepEqual(await bookingLinks.evaluateAll(links => links.map(link => link.origin + link.pathname)), [
-  'https://calendly.com/hello-lauramilman/30min',
-  'https://calendly.com/hello-lauramilman/virtual-meeting'
+  'https://calendly.com/hello-lauramilman/virtual-meeting',
+  'https://calendly.com/hello-lauramilman/30min'
  ]);
  for (const link of await bookingLinks.all()) assert.equal(await link.isVisible(), true);
  assert.equal(new Set(await bookingLinks.evaluateAll(links => links.map(link => link.getBoundingClientRect().top))).size, 1);
