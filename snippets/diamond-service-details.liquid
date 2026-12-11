@@ -23,7 +23,7 @@
     {%- render 'product-appointment-links', section_id: section.id, product: product, short_labels: true -%}
     {%- assign question_label = 'product_appointments.ask_about_diamond' | t -%}
     <div id="PdpInquire">
-      {%- render 'product-inquiry', product: product, compact: true, question_label: question_label -%}
+      {%- render 'product-inquiry', product: product, compact: true, question_label: question_label, show_comparison_prompt: true -%}
     </div>
   </div>
 </div>

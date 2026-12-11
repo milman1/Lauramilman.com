@@ -8,7 +8,6 @@ function themeFile(path: string): string {
 describe('LMNY20 sale messaging', () => {
   const window = themeFile('snippets/sale-window.liquid');
   const header = themeFile('sections/header.liquid');
-  const line = themeFile('snippets/sale-offer-line.liquid');
   const product = themeFile('sections/main-product.liquid');
   const diamondProduct = themeFile('sections/main-product-diamond.liquid');
   const ringBuilder = themeFile('sections/ring-builder-flow.liquid');
@@ -35,29 +34,11 @@ describe('LMNY20 sale messaging', () => {
     expect(header).not.toContain('/discount/LMNY20');
   });
 
-  it('shows a one-line offer on jewelry product pages only', () => {
-    expect(line).toContain('<p class="lm-sale-line" data-sale-live hidden>');
-    expect(line).toContain('<strong>Black Friday:</strong> 20% off with code LMNY20 at checkout, through December 1.');
-    expect(line).toContain("c.handle == 'all'");
-    expect(line).toContain("render 'product-is-watch'");
-    expect(product).toContain("render 'sale-offer-line'");
+  it('omits the retired offer from product pages and the ring builder', () => {
+    for (const template of [product, diamondProduct, ringBuilder]) {
+      expect(template).not.toMatch(/LMNY20|data-sale-live|sale-offer-line/);
+    }
     expect(product).not.toContain('welcome-offer-line');
-  });
-
-  it('keeps the sale off loose diamonds', () => {
-    // Loose diamonds use their own template, which does not render the line.
-    expect(diamondProduct).not.toContain('sale-offer-line');
-    // Second guard inside the snippet: product type and the lg-/nd- handles.
-    expect(line).toContain("sale_type == 'lab-grown diamond'");
-    expect(line).toContain("sale_type == 'natural diamond'");
-    expect(line).toContain("sale_prefix == 'lg-' or sale_prefix == 'nd-'");
-    expect(line).toMatch(/if sale_type == [^\n]*\n\s*assign sale_ok = false/);
-  });
-
-  it('tells ring builder shoppers the sale covers the setting, not the diamond', () => {
-    expect(ringBuilder).toContain('data-sale-live hidden');
-    expect(ringBuilder).toContain('20% off the setting with code LMNY20, through December 1. Loose diamonds are not included.');
-    expect(ringBuilder).toContain("render 'sale-window'");
   });
 
   it('applies the code from every banner button', () => {

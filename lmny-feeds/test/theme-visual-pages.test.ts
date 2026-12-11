@@ -55,7 +55,7 @@ describe('homepage: where to begin is picture-led', () => {
     expect(gallery).not.toMatch(/Diamond District|showroom/i);
   });
 
-  it('places Make it yours above the Diamond Edit and sends Explore Loose Diamonds to the lab-grown collection', () => {
+  it('features finished rings above the ring builder and Diamond Edit', () => {
     const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//, '')) as {
       sections: {
         'holiday-editorial': {
@@ -71,10 +71,10 @@ describe('homepage: where to begin is picture-led', () => {
       'shop-links',
       'hero',
       'trust-strip',
+      'finished-engagement-rings',
       'ring-builder',
       'diamond-edit',
       'meet-laura',
-      'finished-engagement-rings',
       'gold',
       'reviews',
       'estate-edit',
@@ -88,13 +88,13 @@ describe('homepage: where to begin is picture-led', () => {
     expect(editorial.block_order).toEqual(['engagement', 'gift-diamonds', 'gift-gold']);
     const slide = editorial.blocks.engagement.settings;
     expect(slide.heading).toBe('Make it a Ring This Holiday Season.');
-    expect(slide.subtext).toBe('10% off bridal through December 31.');
+    expect(slide.subtext).toBe('10% off eligible bridal styles automatically at checkout through December 31.');
     expect(slide.image_asset).toBe('holiday-gifts-engagement-desktop.webp');
     expect(slide.mobile_image_asset).toBe('holiday-gifts-engagement-mobile.webp');
     expect(slide.image_alt).toContain('wedding band beside');
     expect(slide.image_alt).toContain('engagement ring');
-    expect(slide.button_label).toBe('Explore Loose Diamonds');
-    expect(slide.button_link).toBe('/collections/lab-grown-diamonds');
+    expect(slide.button_label).toBe('Shop Finished Engagement Rings');
+    expect(slide.button_link).toBe('/collections/finished-engagement-rings');
     expect(slide.second_button_label).toBe('Build Your Ring');
     expect(slide.second_button_link).toBe('/pages/ring-builder');
     expect(editorial.blocks['gift-diamonds'].settings).toMatchObject({

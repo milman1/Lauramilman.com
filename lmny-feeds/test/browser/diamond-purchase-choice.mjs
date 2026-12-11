@@ -47,7 +47,7 @@ async function render({available=true,matches=true}={}) {
  const html=await liquid.parseAndRender(read('sections/main-product-diamond.liquid'),{product:p,section:{id:'test',settings:{}},collections:{'ring-settings':{products:matches?settings:[]}},routes:{root_url:'/',collections_url:'/collections'},shop:{url:'https://lmny.test'},request:{origin:'https://lmny.test'},canonical_url:'https://lmny.test/products/lg-test'});
  return '<!doctype html><html><head><meta charset="utf-8"><script src="/assets/lmny-ga4.js"></script><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="/assets/theme.css"></head><body><header style="padding:18px;text-align:center;font-family:var(--font-heading);font-size:30px">Laura Milman <small style="display:block;font:10px var(--font-body);letter-spacing:5px">NEW YORK</small></header>'+html+'<div id="cart-notification" hidden>Added to cart</div><script src="/assets/theme.js"></script><footer style="height:160px;padding:50px">Laura Milman New York</footer></body></html>';
 }
-const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
+const browser=await chromium.launch({executablePath:process.env.LMNY_TEST_CHROMIUM || undefined,headless:true,args:['--no-sandbox','--disable-dev-shm-usage']});
 const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64');
 async function pageFor(options={},width=1440,javascript=true) {
  const html=await render(options);const page=await browser.newPage({viewport:{width,height:1000},javaScriptEnabled:javascript});const posts=[];page.setDefaultTimeout(10000);
@@ -149,9 +149,15 @@ console.log('PASS unavailable/no-matching-setting fallback, native Buy now check
  assert.equal(await question.getByLabel('Your question').isVisible(), true);
  await p.keyboard.press('Escape');
  assert.equal(await question.isVisible(), false);
+ const compare = p.getByRole('link', { name: 'Ask Laura to compare three diamonds for your budget' });
+ await compare.click();
+ assert.equal(await question.isVisible(), true);
+ assert.equal(await question.getByText(/tell us your budget, preferred shape and size/).isVisible(), true);
+ await p.keyboard.press('Escape');
+ assert.equal(await compare.evaluate(element => element === document.activeElement), true);
  await p.close();
 }
-console.log('PASS popup booking, focus restoration, and the email-question form.');
+console.log('PASS popup booking, focus restoration, and the email form for diamond questions and comparisons.');
 for (const allowed of [true,false]) {
  const {page:p}=await pageFor({tracking:true,allowed});
  assert.equal(await p.evaluate(()=>tracked.length),allowed?1:0);
