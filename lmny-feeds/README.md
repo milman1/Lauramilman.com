@@ -63,6 +63,45 @@ Keep supplier exports and shortlist CSVs out of Git. Confirm retail estimates
 against [`config/pricing.ts`](config/pricing.ts) before creating a draft and
 follow the [jewelry intake and activation checklist](../docs/seo/finished-jewelry-activation-checklist.md).
 
+
+## Alyce bridal catalog checks
+
+Read the public Alyce engagement-ring and eternity-band collections and scan
+the public product catalog for explicitly titled bridal pieces outside those
+collections. Paginate to completion and confirm a product has an available
+variant. Alyce availability indicates that the supplier currently offers the
+variant for order. Record physical stock only when the supplier confirms it.
+
+Match by supplier product ID, variant ID, and handle against Shopify products
+of every status. When an unmatched supplier record shares an existing design's
+product photos, check the existing listing before creating another product.
+Report live products, review drafts, reissued design pages, and genuinely new
+designs separately. For live products missing a bridal collection, add the
+existing product to the appropriate collection and verify membership.
+
+### December 11, 2026 baseline
+
+The supplier's two main bridal collections contained 86 engagement-ring
+records and 24 eternity-band records. Five apparently new band records reused
+existing designs and photos. One men's round lab-grown diamond wedding band
+was a new design. The public product page confirms metal options and permits
+orders, but it does not specify the sizes available for that design. Confirm
+the exact supported sizes and ordering process before creating or activating
+the listing. The 22 existing in-scope Shopify drafts still carry review flags,
+including sizing and photos.
+
+| Shopify collection | Existing live products added | Live collection total after change |
+|---|---:|---:|
+| Engagement Rings | 71 | 122 |
+| Wedding Bands | 14 | 36 |
+| Men's Wedding Bands | 2 | 50 |
+
+Shopify readback verified all 87 memberships and preserved the previous
+memberships. No new products or draft activations were recorded in this run.
+Keep supplier media inventories, exports, and other row-level review evidence
+out of Git. Use the [jewelry intake checklist](../docs/seo/finished-jewelry-activation-checklist.md)
+for any future listing.
+
 ## How it works
 
 1. **Fetch** all three feeds (`src/feeds/belgiumdia.ts`), usually via the
