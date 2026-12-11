@@ -173,7 +173,7 @@
       return `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener">${esc(t(key))}<span class="sr-only"> (opens in a new tab)</span></a>`;
     }
     function meetingOffer() {
-      const links = meetingLink(cfg.meeting, 'book_in_person', 'primary') + meetingLink(cfg.virtualMeeting, 'book_virtual', 'secondary');
+      const links = meetingLink(cfg.virtualMeeting, 'book_virtual', 'primary') + meetingLink(cfg.meeting, 'book_in_person', 'secondary');
       if (!links) return '';
       return `<p class="quiet meeting-note">${esc(t('meeting_note'))}</p><div class="meeting-actions">${links}</div>`;
     }

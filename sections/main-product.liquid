@@ -519,7 +519,7 @@
         {%- if show_private_viewing -%}
           {{ private_viewing_link }}
         {%- elsif finished_ring_layout and current_variant.available -%}
-          <p><a href="#PdpClientHelp-{{ section.id }}">Book a Private Viewing</a></p>
+          <p><a href="#PdpClientHelp-{{ section.id }}">See the Ring with Laura</a></p>
         {%- endif -%}
 
         <div class="pdp-installments">
@@ -666,7 +666,7 @@
         {%- endunless -%}
         <section class="pdp-client-help" aria-labelledby="PdpClientHelp-{{ section.id }}">
           <h2 id="PdpClientHelp-{{ section.id }}">Meet Laura</h2>
-          <p>{% if finished_ring_layout %}See the ring in Midtown or meet by video.{% else %}See this piece in Midtown or meet by video.{% endif %}</p>
+          <p>{% if finished_ring_layout %}See the ring up close by video or in New York City.{% else %}See this piece up close by video or in New York City.{% endif %}</p>
           <div class="pdp-client-actions" id="PdpInquire">
             {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title -%}
             {% render 'product-inquiry', product: product, compact: true %}

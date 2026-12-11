@@ -34,8 +34,8 @@
       "header": {
         "type": "header",
         "settings": {
-          "announce_text": "Private appointments in NYC",
-          "announce_link_text": "Book a viewing",
+          "announce_text": "Personal jewelry guidance by video",
+          "announce_link_text": "Book a consultation",
           "announce_link_short": "Book",
           "announce_url": "/pages/private-clients",
           "logo": "shopify://shop_images/LMNY-header-lockup.png",
@@ -139,7 +139,7 @@
         "type": "shopify://apps/inbox/blocks/chat/841fc607-4181-4ad1-842d-e24d7f8bad6b",
         "disabled": false,
         "settings": {
-          "greeting_message": "Welcome to Laura Milman New York. Ask us about a piece, sizing, or booking a private viewing in Midtown, New York City.",
+          "greeting_message": "Welcome to Laura Milman New York. Ask us about a piece, sizing, or arranging a video consultation.",
           "show_featured_products": false,
           "featured_products": [],
           "background_color": "#fdfaf6",

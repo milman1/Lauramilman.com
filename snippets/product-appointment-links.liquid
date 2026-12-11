@@ -21,8 +21,8 @@
   endif
 -%}
 <div class="product-appointment-links">
-  <a href="https://calendly.com/hello-lauramilman/30min?a1={{ encoded_booking_note }}" data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="{{ booking_dialog_id }}">{{ in_person_key | t }}</a>
   <a href="https://calendly.com/hello-lauramilman/virtual-meeting?a1={{ encoded_booking_note }}" data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="{{ booking_dialog_id }}">{{ virtual_key | t }}</a>
+  <a href="https://calendly.com/hello-lauramilman/30min?a1={{ encoded_booking_note }}" data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="{{ booking_dialog_id }}">{{ in_person_key | t }}</a>
 </div>
 
 <dialog class="pdp-dialog pdp-dialog--booking" id="{{ booking_dialog_id }}" aria-labelledby="{{ booking_dialog_id }}-title">
