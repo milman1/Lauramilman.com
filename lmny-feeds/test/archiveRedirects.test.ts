@@ -99,3 +99,14 @@ describe('archive redirect reconciliation', () => {
       .toBe('/collections/natural-diamonds?min_carat=0.3&max_carat=0.59&lmny_redirect=nd-small');
   });
 });
+
+it('carries original public grades and price on new diamond redirects without changing the collection filters', () => {
+  const target = new URL(archiveRedirectTarget('lab', 'lg-426492', {
+    shape: 'Round', carat: '2.02', color: 'F', clarity: 'VS1', retail: '787.00',
+  }), 'https://example.test');
+  expect(target.pathname).toBe('/collections/lab-grown-diamonds');
+  expect(Object.fromEntries(target.searchParams)).toMatchObject({
+    shape: 'Round', min_carat: '1.72', max_carat: '2.32', lmny_redirect: 'lg-426492',
+    original_carat: '2.02', original_color: 'F', original_clarity: 'VS1', original_price: '787',
+  });
+});
