@@ -100,6 +100,7 @@ jobs:
           BELGIUMDIA_API_KEY: ${{ secrets.BELGIUMDIA_API_KEY }}
           # LGD white lab stones (src/feeds/lgd.ts); used only when SYNC_FEEDS lists lgd-lab.
           LGD_API_KEY: ${{ secrets.LGD_API_KEY }}
+          LGD_INQUIRIES_ENABLED: ${{ vars.LGD_INQUIRIES_ENABLED }}
           # SRD natural diamonds (src/feeds/srd.ts); used only when SYNC_FEEDS lists srd.
           SRD_API_TOKEN: ${{ secrets.SRD_API_TOKEN }}
           BELGIUMDIA_API_URL: ${{ vars.BELGIUMDIA_API_URL }}
