@@ -10,8 +10,8 @@
  * (`docs/audits/2026-09-09-site-audit.md` section 6).
  *
  * Loose diamonds use LOOSE_DIAMOND_CHANNELS below (Online Store, Shop,
- * Google & YouTube, Microsoft Channel since 2026-12-12). They are not on
- * Meta, Pinterest, eBay, or Uploadify.
+ * Google & YouTube, Microsoft Channel and TikTok since 2026-12-12). The
+ * sync does not publish them to Meta, Pinterest, eBay, or Uploadify.
  *
  * Changing this list is a pull request against this file — never a
  * hardcoded publication name in a sync, and never a one-off publish in
@@ -44,11 +44,11 @@ export const SALES_CHANNELS = [
 /**
  * Channels for loose stones. Merchant decision 2026-12-12: loose diamonds go
  * to Google & YouTube and Microsoft Channel (Bing Shopping and Copilot) as
- * well, so AI shopping answers can show them. Stones listed before this
+ * well, so AI shopping answers can show them, and TikTok (same day). Stones listed before this
  * change are published by the hourly channel catch-up
  * (src/channelCatchUp.ts). Meta and Pinterest stay off.
  */
-export const LOOSE_DIAMOND_CHANNELS = ['Online Store', 'Shop', 'Google & YouTube', 'Microsoft Channel'] as const;
+export const LOOSE_DIAMOND_CHANNELS = ['Online Store', 'Shop', 'Google & YouTube', 'Microsoft Channel', 'TikTok'] as const;
 
 /** What a feed product is, for channel purposes. */
 export type ChannelKind = 'diamond' | 'watch' | 'estate';

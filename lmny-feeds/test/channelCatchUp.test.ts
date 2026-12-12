@@ -7,6 +7,7 @@ const PUBS = new Map([
   ['Shop', 'gid://shopify/Publication/2'],
   ['Google & YouTube', 'gid://shopify/Publication/3'],
   ['Microsoft Channel', 'gid://shopify/Publication/4'],
+  ['TikTok', 'gid://shopify/Publication/5'],
 ]);
 
 /** Fake store: each product id maps to the set of publication numbers it is on. */
@@ -46,13 +47,13 @@ describe('missingChannelQuery', () => {
 });
 
 describe('catchUpLooseDiamondChannels', () => {
-  it('publishes stones missing Google or Microsoft to every loose-diamond channel, then re-reads', async () => {
-    const { client, published, state } = fakeStore({ a: [1, 2], b: [1, 2, 3], c: [1, 2, 3, 4] });
+  it('publishes stones missing Google, Microsoft or TikTok to every loose-diamond channel, then re-reads', async () => {
+    const { client, published, state } = fakeStore({ a: [1, 2], b: [1, 2, 3], c: [1, 2, 3, 4, 5] });
     const result = await catchUpLooseDiamondChannels(client, { dryRun: false });
     expect(published.sort()).toEqual(['a', 'b']);
     expect(result.published).toBe(2);
-    expect(result.remaining).toEqual({ 'Online Store': 0, Shop: 0, 'Google & YouTube': 0, 'Microsoft Channel': 0 });
-    expect([...state.get('a')!].sort()).toEqual([1, 2, 3, 4]);
+    expect(result.remaining).toEqual({ 'Online Store': 0, Shop: 0, 'Google & YouTube': 0, 'Microsoft Channel': 0, TikTok: 0 });
+    expect([...state.get('a')!].sort()).toEqual([1, 2, 3, 4, 5]);
   });
   it('writes nothing on a dry run', async () => {
     const { client, published } = fakeStore({ a: [1, 2] });
