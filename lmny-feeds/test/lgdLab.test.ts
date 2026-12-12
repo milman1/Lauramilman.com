@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { dedupeByCert } from '../src/certDedup.js';
-import { isLgdHandle, lgdLabEnabled, normalizeLgdLab } from '../src/feeds/lgd.js';
+import { isLgdHandle, lgdLabEnabled, normalizeLgdLab, normalizeLgdLabInquiries } from '../src/feeds/lgd.js';
 import { handleFor, metafieldsFor, titleFor } from '../src/product.js';
+import { lgdInquiryRows } from '../src/lgd-inquiries.js';
 import { priceLab } from '../src/markup.js';
 import { supplierForHandle } from '../src/supplierBackfill.js';
 import type { Publishable, StoneItem } from '../src/types.js';
@@ -71,4 +73,39 @@ describe('one listing per IGI report', () => {
     const b = stone('LU-1', 250, 600, 'LGD'); (b.item as StoneItem).certNumber = undefined;
     expect(dedupeByCert([a, b], new Set()).kept).toHaveLength(2);
   });
+});
+
+describe('LGD inquiry-only inventory', () => {
+  it('recognizes only explicit memo/hold and retains existing Shopify pricing gates', () => {
+    const input = [row({ Availability: 'memo' }), row({ Stock_No: '7', Availability: 'ON HOLD' }),
+      row({ Stock_No: '8', Availability: 'Sold' }), row({ Stock_No: '9', Availability: 'On memo', Buy_Price_Total: '400' }),
+      row({ Stock_No: '10' }), row({ Stock_No: '11', Availability: 'Hold' }), row({ Stock_No: '11' })];
+    expect(normalizeLgdLab(input).items.map(s => s.stockRef)).toEqual(['LU-10', 'LU-11']);
+    expect(normalizeLgdLabInquiries(input).map(s => s.stockRef)).toEqual(['LU-600123', 'LU-7']);
+  });
+  it('excludes live products and duplicate IGI numbers and exposes only the public inquiry fields', () => {
+    const items = normalizeLgdLabInquiries([row({ Availability: 'Hold' }), row({ Stock_No: '7', Availability: 'Memo' })]);
+    const active = new Map([['lg-lu-600123', 'ACTIVE']]);
+    const catalog = [{ handle: 'lg-lu-600123', gradingLab: 'IGI', certNumber: 'LG612345678' }];
+    expect(lgdInquiryRows(items, catalog, active, [])).toEqual([]);
+    expect(lgdInquiryRows(items, [], new Map(), [items[0]!])).toEqual([]);
+    const result = lgdInquiryRows(items, catalog, new Map([['lg-lu-600123', 'ARCHIVED']]), []);
+    expect(result).toHaveLength(1);
+    expect(result[0]).toMatchObject({ stock_ref: 'LU-600123', shape: 'Oval', carat: 2.01, retail_usd: 452 });
+    expect(Object.keys(result[0]!).sort()).toEqual(['carat', 'clarity', 'color', 'cut', 'lab', 'retail_usd', 'shape', 'stock_ref'].sort());
+  });
+});
+
+it('keeps inquiry rows out of ordinary product and ring lookups', () => {
+  const edge = readFileSync(new URL('../supabase/functions/diamonds/index.ts', import.meta.url), 'utf8');
+  const storefront = readFileSync(new URL('../../assets/diamond-storefront.js', import.meta.url), 'utf8');
+  const shopifyLookup = edge.slice(edge.indexOf('if (stockRef)'), edge.indexOf('const kind ='));
+  expect(shopifyLookup).toContain('.from("stones")');
+  expect(shopifyLookup).toContain('.eq("available", true)');
+  expect(shopifyLookup).not.toContain('diamond_inquiries');
+  expect(edge).toContain('if (inquiry) return json({ inquiry_stones');
+  const ui = storefront.slice(storefront.indexOf('async function loadInquiryPage'), storefront.indexOf('async function load()'));
+  expect(ui).toContain('>Confirm availability</button>');
+  expect(ui).toContain('data-reserve-stone');
+  expect(ui).not.toMatch(/data-buy-handle|data-add-handle|\/products\/|builderActions/);
 });
