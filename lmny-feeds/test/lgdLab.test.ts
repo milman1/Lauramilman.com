@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { dedupeByCert } from '../src/certDedup.js';
 import { isLgdHandle, lgdLabEnabled, normalizeLgdLab, normalizeLgdLabInquiries } from '../src/feeds/lgd.js';
@@ -108,4 +109,35 @@ it('keeps inquiry rows out of ordinary product and ring lookups', () => {
   expect(ui).toContain('>Confirm availability</button>');
   expect(ui).toContain('data-reserve-stone');
   expect(ui).not.toMatch(/data-buy-handle|data-add-handle|\/products\/|builderActions/);
+});
+
+it('uses USD consistently for the inquiry card and its prefilled estimate even in a GBP session', async () => {
+  const source = readFileSync(new URL('../../assets/diamond-storefront.js', import.meta.url), 'utf8');
+  const result = { innerHTML: '', addEventListener() {} };
+  let toggle: () => void = () => { throw new Error('Inquiry toggle was not registered'); };
+  const shelf = {
+    open: false,
+    querySelector: () => result,
+    addEventListener(_event: string, handler: () => void) { toggle = handler; },
+  };
+  const root = {
+    dataset: { apiBase: 'https://inventory.example/diamonds', currency: 'GBP' },
+    querySelector: (selector: string) => selector === '[data-diamond-inquiry-list]' ? shelf : null,
+  };
+  const form = { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] };
+  const fetch = async (url: string) => Response.json(url.includes('inquiry_only=1') ?
+    { inquiry_stones: [{ stock_ref: 'LU-42', shape: 'Round', carat: 2, color: 'F', clarity: 'VS1', retail_usd: 625 }], total_pages: 1 } :
+    { stones: [], total: 0, total_pages: 1 });
+  runInNewContext(source, {
+    AbortController, URLSearchParams, setTimeout, clearTimeout, fetch,
+    document: { getElementById: (id: string) => id === 'lm-diamond-api' ? root : id === 'DiamondFilterForm' ? form : null },
+    window: { location: { search: '', pathname: '/collections/lab-grown-diamonds' }, history: { replaceState() {} } },
+  });
+  await new Promise<void>(resolve => setImmediate(resolve));
+  shelf.open = true;
+  toggle();
+  await new Promise<void>(resolve => setImmediate(resolve));
+  expect(result.innerHTML).toContain('$625.00 USD · subject to confirmation');
+  expect(result.innerHTML).toContain('data-reserve-price="$625.00 USD"');
+  expect(result.innerHTML).not.toContain('£');
 });
