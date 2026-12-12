@@ -9,10 +9,9 @@
  * Google Shopping, Instagram and Facebook Shops, and Pinterest
  * (`docs/audits/2026-09-09-site-audit.md` section 6).
  *
- * Loose diamonds keep the narrow base list below. Google is an explicit
- * curated exception reconciled in src/googleLoose.ts, configured in
- * config/googleLoose.ts (merchant authorization 2026-10-18). It does not
- * grant Meta, Pinterest, eBay, or Uploadify eligibility.
+ * Loose diamonds use LOOSE_DIAMOND_CHANNELS below (Online Store, Shop,
+ * Google & YouTube, Microsoft Channel since 2026-12-12). They are not on
+ * Meta, Pinterest, eBay, or Uploadify.
  *
  * Changing this list is a pull request against this file — never a
  * hardcoded publication name in a sync, and never a one-off publish in
@@ -38,21 +37,24 @@ export const SALES_CHANNELS = [
   'Facebook & Instagram',
   'Pinterest',
   // Merchant decision 2026-11-04: watches and pre-owned pieces also go to
-  // Microsoft (Bing Shopping and Copilot). Loose stones stay off it.
+  // Microsoft (Bing Shopping and Copilot). Loose stones joined it 2026-12-12.
   'Microsoft Channel',
 ] as const;
 
 /**
- * Base channels for loose stones. The curated Google pilot is reconciled
- * independently so hash-skipped products and withdrawals are covered.
+ * Channels for loose stones. Merchant decision 2026-12-12: loose diamonds go
+ * to Google & YouTube and Microsoft Channel (Bing Shopping and Copilot) as
+ * well, so AI shopping answers can show them. Stones listed before this
+ * change are published by the hourly channel catch-up
+ * (src/channelCatchUp.ts). Meta and Pinterest stay off.
  */
-export const LOOSE_DIAMOND_CHANNELS = ['Online Store', 'Shop'] as const;
+export const LOOSE_DIAMOND_CHANNELS = ['Online Store', 'Shop', 'Google & YouTube', 'Microsoft Channel'] as const;
 
 /** What a feed product is, for channel purposes. */
 export type ChannelKind = 'diamond' | 'watch' | 'estate';
 
 /**
- * The channel list for a feed product. Diamonds get the two-channel list;
+ * The channel list for a feed product. Diamonds get the loose-stone list;
  * watches (Belgium Dia) and estate pieces (Back Vault) get the full list.
  */
 export function channelsFor(kind: ChannelKind): readonly string[] {

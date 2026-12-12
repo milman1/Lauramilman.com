@@ -15,6 +15,7 @@ import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, p
 import { ACCEPTED_DIAMOND_FEED_DROPS } from '../config/pricing.js';
 import { reconcileArchiveRedirects } from './archiveRedirects.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
+import { catchUpLooseDiamondChannels } from './channelCatchUp.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describeSnapshot, feedSnapshotInfo, fetchBelgiumDiaFeed } from './feeds/belgiumdia.js';
@@ -982,9 +983,8 @@ async function main() {
     }
 
     if (createdRefs.length > 0) {
-      // Watches go to every channel in config/channels.ts; loose stones stay
-      // on Online Store and Shop (about 10,000 one-of-one SKUs would swamp
-      // Merchant Center and Meta). Ids resolved before the write phase.
+      // Watches go to every channel in config/channels.ts; loose stones to
+      // LOOSE_DIAMOND_CHANNELS. Ids resolved before the write phase.
       // Only ACTIVE products publish: a DRAFT is either quarantined media or
       // a piece the sync held back, and publishing one lists it.
       const active = createdRefs.filter((ref) => ref.status === 'ACTIVE');
@@ -1182,12 +1182,23 @@ async function main() {
     notes.push('supabase dual-write skipped (SUPABASE_URL / SERVICE_KEY unset) — Shopify is still the only stone store');
   }
 
-  // Google is deliberately a curated reconciliation, independent of Uploadify
-  // qty-zero rules and of create/update hash decisions. It never writes prices.
+  // Loose diamonds missing a configured channel (unchanged listings and the
+  // colored syncs' stones): publish up to CHANNEL_CATCH_UP_PER_RUN per run.
+  // ACTIVE only, after this run's archives, so sold stones are not listed.
+  if (flags.limit === null) {
+    const catchUp = await catchUpLooseDiamondChannels(shopify, { dryRun: flags.dryRun });
+    writeErrors.push(...catchUp.errors);
+    console.log(catchUp.note);
+    notes.push(catchUp.note);
+  }
+
+  // Google pilot fields. Since loose diamonds are on Google & YouTube for good
+  // (config/channels.ts), it never unpublishes. It never writes prices.
   notes.push(await reconcileGoogleLoose(shopify, publishable, catalog, {
     dryRun: flags.dryRun,
     supplierHealthy: fetchedKinds.has('lab') && flags.limit === null,
     outDir: OUT_DIR,
+    keepPublished: channelsFor('diamond').includes('Google & YouTube'),
   }));
 
   // 5. Report — run summary plus JSON artifact as the audit trail.

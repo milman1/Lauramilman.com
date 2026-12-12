@@ -33,8 +33,10 @@ describe('SALES_CHANNELS', () => {
 });
 
 describe('LOOSE_DIAMOND_CHANNELS', () => {
-  it('is Online Store and Shop only', () => {
-    expect([...LOOSE_DIAMOND_CHANNELS]).toEqual(['Online Store', 'Shop']);
+  it('adds Google & YouTube and Microsoft Channel (2026-12-12), never Meta or Pinterest', () => {
+    expect([...LOOSE_DIAMOND_CHANNELS]).toEqual(['Online Store', 'Shop', 'Google & YouTube', 'Microsoft Channel']);
+    expect(LOOSE_DIAMOND_CHANNELS).not.toContain('Facebook & Instagram');
+    expect(LOOSE_DIAMOND_CHANNELS).not.toContain('Pinterest');
   });
 
   it('is a subset of the full list', () => {
