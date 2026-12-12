@@ -709,7 +709,7 @@
     }
   }
 
-  async function requestStones(url, signal, timeout) {
+  async function requestStones(url, signal, timeout, collectionKey) {
     var controller = new AbortController();
     var cancel = function () { controller.abort(); };
     signal.addEventListener('abort', cancel, { once: true });
@@ -732,7 +732,7 @@
           throw error;
         }
         var data = await response.json();
-        if (!data || !Array.isArray(data.stones)) throw new Error('Invalid diamond results');
+        if (!data || !Array.isArray(data[collectionKey || 'stones'])) throw new Error('Invalid diamond results');
         return data;
       })()]);
     } finally {
@@ -759,8 +759,77 @@
     }
   }
 
+  // Inquiry rows are deliberately not links to Shopify catalog products
+  // and do not share any card, Add to Cart or ring-builder action.
+  var inquiryHost = !builderOn && !searchOnly && cfg.kind === 'lab' && root.querySelector &&
+    root.querySelector('[data-diamond-inquiry-list]');
+  var inquiryPage = 1;
+  var inquiryAbort = null;
+  var inquiryResults = inquiryHost && inquiryHost.querySelector('[data-diamond-inquiry-results]');
+
+  async function loadInquiryPage() {
+    if (!inquiryResults || !inquiryHost.open || !cfg.apiBase) return;
+    if (inquiryAbort) inquiryAbort.abort();
+    var controller = new AbortController();
+    inquiryAbort = controller;
+    var params = buildQuery();
+    params.set('inquiry_only', '1');
+    params.set('page', String(inquiryPage));
+    params.set('per_page', '12');
+    inquiryResults.innerHTML = '<p role="status">Checking for matching stones…</p>';
+    try {
+      var data = await requestStones(cfg.apiBase + '?' + params.toString(), controller.signal, 8000, 'inquiry_stones');
+      if (controller.signal.aborted || inquiryAbort !== controller) return;
+      var cards = data.inquiry_stones.map(function (stone) {
+        var ref = String(stone.stock_ref || '');
+        if (!/^LU-[A-Za-z0-9_-]+$/.test(ref)) return '';
+        var title = [stone.carat + ' ct', stone.shape, 'lab-grown diamond'].join(' ');
+        var grading = [stone.color, stone.clarity, stone.cut, stone.lab].filter(Boolean).join(' · ');
+        return '<li class="product-card"><div class="product-card__content">' +
+          '<h3 class="product-card__title">' + escapeHtml(title) + '</h3>' +
+          '<p>' + escapeHtml(grading) + '</p>' +
+          '<p>' + escapeHtml(money(stone.retail_usd)) + ' USD · subject to confirmation</p>' +
+          '<button type="button" class="lm-alt__source" data-reserve-stone' +
+          ' data-reserve-stock="' + escapeAttr(ref) + '"' +
+          ' data-reserve-title="' + escapeAttr(title + ' — confirm availability') + '"' +
+          ' data-reserve-url="' + escapeAttr(window.location.pathname) + '"' +
+          ' data-reserve-price="' + escapeAttr(money(stone.retail_usd) + ' USD') + '">Confirm availability</button>' +
+          '</div></li>';
+      }).filter(Boolean);
+      inquiryResults.innerHTML = cards.length
+        ? '<ul class="products-grid lm-dfilter__results">' + cards.join('') + '</ul>' +
+          (inquiryPage > 1 ? '<button type="button" data-inquiry-page="-1">Previous inquiry stones</button>' : '') +
+          (inquiryPage < data.total_pages ? '<button type="button" data-inquiry-page="1">More inquiry stones</button>' : '')
+        : '<p>No inquiry-only stones match these filters right now.</p>';
+    } catch (err) {
+      if (controller.signal.aborted || inquiryAbort !== controller) return;
+      inquiryResults.innerHTML = '<p>Inquiry-only results are temporarily unavailable. Ready-to-order diamonds can still be browsed above.</p>';
+    }
+  }
+
+  if (inquiryHost && inquiryResults) {
+    inquiryHost.addEventListener('toggle', function () {
+      if (!inquiryHost.open) {
+        if (inquiryAbort) inquiryAbort.abort();
+        return;
+      }
+      inquiryPage = 1;
+      loadInquiryPage();
+    });
+    inquiryResults.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-inquiry-page]');
+      if (!button) return;
+      inquiryPage = Math.max(1, inquiryPage + Number(button.getAttribute('data-inquiry-page')));
+      loadInquiryPage();
+    });
+  }
+
   async function load() {
     if (searchOnly || !cfg.apiBase) return;
+    if (inquiryHost && inquiryHost.open) {
+      inquiryPage = 1;
+      loadInquiryPage();
+    }
     var requestId = ++state.requestId;
     if (searchAbort) searchAbort.abort();
     var controller = new AbortController();
