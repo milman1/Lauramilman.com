@@ -100,7 +100,7 @@ async function readProducts(shopify: ShopifyClient, handles: Set<string>, public
 }
 
 export async function reconcileGoogleLoose(shopify: ShopifyClient, publishable: Publishable[], catalog: CatalogEntry[],
-  options: { dryRun: boolean; supplierHealthy: boolean; outDir: string }): Promise<string> {
+  options: { dryRun: boolean; supplierHealthy: boolean; outDir: string; keepPublished?: boolean }): Promise<string> {
   if (!options.supplierHealthy) return 'Google loose stones deferred: lab supplier fetch unavailable or disabled; no publication changes';
   if (!options.dryRun && !GOOGLE_LOOSE_PUBLICATION_ENABLED) return 'Google loose publication paused pending explicit channel-change approval; no writes';
   const shortlist = shortlistHandles(await readFile(new URL('../../docs/seo/2026-10-18-google-shopping-lab-shortlist.csv', import.meta.url), 'utf8'));
@@ -113,7 +113,10 @@ export async function reconcileGoogleLoose(shopify: ShopifyClient, publishable: 
   // so a shortlist removal cannot strand an old Google listing after an update.
   const scope = new Set([...selected, ...catalog.filter(p => p.tags.includes(GOOGLE_LOOSE_TAG)).map(p => p.handle)]);
   const products = await readProducts(shopify, scope, publicationId);
-  const plan = planGoogleLoose(products, publishable, selected);
+  // Once every loose diamond is on Google (LOOSE_DIAMOND_CHANNELS), the pilot
+  // only keeps its Google fields current and never takes a stone off Google.
+  const plan = planGoogleLoose(products, publishable, selected)
+    .map(line => options.keepPublished && line.action === 'unpublish' ? { ...line, action: 'skip' as const } : line);
   const missing = [...selected].filter(handle => !products.some(p => p.handle === handle));
   await mkdir(options.outDir, { recursive: true });
   await writeFile(`${options.outDir}/google-loose-plan.json`, JSON.stringify({ dryRun: options.dryRun, createdAt: new Date().toISOString(), selected: selected.size, missing, plan }, null, 2));
@@ -141,7 +144,8 @@ export async function reconcileGoogleLoose(shopify: ShopifyClient, publishable: 
   // Independent current read, including unchanged records. Never equate an API
   // write response with successful channel state or Google approval.
   const verified = await readProducts(shopify, scope, publicationId);
-  const remaining = planGoogleLoose(verified, publishable, selected).filter(line => line.action !== 'skip');
+  const remaining = planGoogleLoose(verified, publishable, selected)
+    .filter(line => line.action !== 'skip' && !(options.keepPublished && line.action === 'unpublish'));
   const vanished = plan.filter(line => line.reason === 'eligible' && !verified.some(p => p.id === line.id));
   await writeFile(`${options.outDir}/google-loose-verification.json`, JSON.stringify({ checkedAt: new Date().toISOString(), errors, remaining, vanished, products: verified.map(p => ({ id: p.id, handle: p.handle, published: p.publishedOnPublication })) }, null, 2));
   if (errors.length || remaining.length || vanished.length) throw new Error(`Google loose reconciliation failed: ${errors.length} errors, ${remaining.length} mismatches, ${vanished.length} vanished eligible products; see artifacts`);

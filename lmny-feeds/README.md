@@ -267,9 +267,14 @@ report is available upon request. The 22 other drafts remain review items.
    `config/channels.ts` (merchant decision 2026-09-10), not Online Store
    alone. Watches go to all six — Online Store, Shop, Google & YouTube,
    Facebook & Instagram, Pinterest, Microsoft Channel (added 2026-11-04) —
-   because they are high-ticket and searched by name. Loose stones stay on `LOOSE_DIAMOND_CHANNELS`
-   (Online Store, Shop): about 10,000 one-of-one SKUs without GTINs would
-   swamp Merchant Center and Meta's catalog limits. The kind is read from
+   because they are high-ticket and searched by name. Loose stones use
+   `LOOSE_DIAMOND_CHANNELS`: Online Store, Shop, Google & YouTube,
+   Microsoft Channel and TikTok (merchant decision 2026-12-12, so AI
+   shopping answers can show them); the sync never adds Meta or Pinterest. The sync only publishes what it
+   writes, so each run also publishes up to 5,000 ACTIVE loose diamonds that
+   are missing one of those channels (`src/channelCatchUp.ts`): unchanged
+   listings and the colored syncs' stones. It re-reads the counts afterwards
+   and reports what is still missing. The kind is read from
    the handle prefix (`channelsForHandle` in `src/diff.ts`), so a product
    whose handle did not come back from a bulk write takes the narrower stone
    list. **Only ACTIVE products publish:** a product written as DRAFT —
