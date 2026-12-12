@@ -10,6 +10,9 @@ const TARGETS: Record<Kind, string> = {
 export interface DiamondRedirectSpecs {
   shape: string | null;
   carat: string | null;
+  color?: string;
+  clarity?: string;
+  retail?: string;
 }
 
 /** The collection search accepts these filters and the original-handle marker. */
@@ -29,6 +32,10 @@ export function archiveRedirectTarget(kind: Kind, handle: string, specs?: Diamon
   }
   if (!params.size) return base;
   params.set('lmny_redirect', handle);
+  if (carat > 0 && carat <= 100 && (specs.color || specs.clarity || specs.retail)) params.set('original_carat', String(carat));
+  if (specs.color?.trim()) params.set('original_color', specs.color.trim());
+  if (specs.clarity?.trim()) params.set('original_clarity', specs.clarity.trim());
+  if (Number.isFinite(Number(specs.retail)) && Number(specs.retail) > 0) params.set('original_price', String(Number(specs.retail)));
   return `${base}?${params}`;
 }
 
