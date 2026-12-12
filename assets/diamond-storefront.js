@@ -195,7 +195,7 @@
     return prefix + '-' + ref;
   }
 
-  function cardHtml(stone, extraHtml) {
+  function cardHtml(stone, extraHtml, viewOnly) {
     var img = (stone.image_urls && stone.image_urls[0]) || '';
     var img2 = (stone.image_urls && stone.image_urls[1]) || '';
     var title =
@@ -255,7 +255,7 @@
       ) +
       '</span></div>' +
       (typeof extraHtml === 'string' ? extraHtml : '') +
-      (builder ? builderActions(stone, href.replace('/products/', '')) :
+      (viewOnly ? '' : builder ? builderActions(stone, href.replace('/products/', '')) :
       '<div class="lm-stone-card__actions">' +
       '<button type="button" class="lm-stone-card__atc" data-add-handle="' +
       escapeAttr(href.replace('/products/', '')) +
@@ -587,6 +587,61 @@
     searchCache.set(url, { at: Date.now(), data: data });
     if (searchCache.size > 16) searchCache.delete(searchCache.keys().next().value);
     return data;
+  }
+
+  // Run independently of the ordinary collection results. Changing its
+  // filters or page must neither change nor cancel the original-stone match.
+  async function showArchivedAlternatives() {
+    var host = root.querySelector && root.querySelector('[data-archived-alternatives]');
+    var lib = window.LMNYDiamondAlternatives;
+    if (!host || !lib || builderOn || searchOnly || !cfg.apiBase) return;
+    var criteria = lib.archivedCriteria(cfg.kind, new URLSearchParams(window.location.search));
+    var plan = lib.archivedPlan(criteria);
+    if (!plan) return;
+    var note = root.querySelector('[data-sold-note]');
+    if (note) note.hidden = true;
+    host.hidden = false;
+    var sourceUrl = '/products/' + criteria.original;
+    var source = '<div class="lm-alt__footer">' +
+      '<button type="button" class="lm-alt__source" data-reserve-stone' +
+      ' data-reserve-title="' + escapeAttr('Find a diamond like ' + criteria.original) + '"' +
+      ' data-reserve-url="' + escapeAttr(sourceUrl) + '">Ask us to source a similar diamond</button></div>';
+    var title = '<h2 class="lm-alt__title" id="lm-archived-title">That diamond is no longer available</h2>';
+    var open = '<section class="lm-alt" aria-labelledby="lm-archived-title">' + title;
+    host.innerHTML = open + '<p class="lm-alt__intro">Checking for comparable stones…</p>' + source + '</section>';
+    var controller = new AbortController();
+    var timer = setTimeout(function () { controller.abort(); }, 10000);
+    try {
+      var data = await requestStones(cfg.apiBase + '?' + new URLSearchParams(plan).toString(), controller.signal, 7000);
+      var shortlist = lib.archivedRank(criteria, data.stones, productHandle, 9);
+      // Confirm each candidate on Shopify before claiming it can be bought.
+      // A missing page or another redirect is not an available replacement.
+      var confirmed = await Promise.all(shortlist.map(async function (m) {
+        var handle = productHandle(m.stone);
+        try {
+          var response = await fetch('/products/' + handle + '.js', {
+            cache: 'no-store', redirect: 'error',
+            headers: { Accept: 'application/json' }, signal: controller.signal,
+          });
+          if (!response.ok) return null;
+          var product = await response.json();
+          return product.handle === handle && Array.isArray(product.variants) &&
+            product.variants.some(function (v) { return v.available === true; }) ? m : null;
+        } catch (err) { return null; }
+      }));
+      var matches = confirmed.filter(Boolean).slice(0, 3);
+      host.innerHTML = open +
+        (matches.length
+          ? '<p class="lm-alt__intro">' + (matches.length === 1 ? 'One close match is' : matches.length + ' close matches are') +
+            ' available in the same shape and diamond origin.' +
+            (criteria.color && criteria.clarity ? '' : ' These links match shape and approximate carat weight; compare the grades on each listing.') +
+            '</p><div class="products-grid lm-dfilter__results">' +
+            matches.map(function (m) { return cardHtml(m.stone, altCardExtra(m), true); }).join('') + '</div>'
+          : '<p class="lm-alt__intro">We couldn’t verify a close match right now. You can still browse below, or ask us to find one.</p>') +
+        source + '</section>';
+    } catch (err) {
+      host.innerHTML = open + '<p class="lm-alt__intro">We couldn’t check live matches right now. You can still browse below, or ask us to find one.</p>' + source + '</section>';
+    } finally { clearTimeout(timer); }
   }
 
   async function showAlternatives(data, requestId, signal) {
@@ -1040,6 +1095,8 @@
         });
     });
   }
+
+  showArchivedAlternatives();
 
   initBuilder().then(function (ring) {
     builder = ring;
