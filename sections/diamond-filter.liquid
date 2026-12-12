@@ -132,7 +132,7 @@
         nd-..., from the feed sync's redirects or templates/404.liquid).
       {%- endcomment -%}
       <p class="lm-dfilter__sold-note" data-sold-note hidden>
-        That diamond has sold. Here are similar stones available now, or
+        That diamond is no longer available. Browse other diamonds, or
         <a href="/pages/private-clients">ask us to find one like it</a>.
       </p>
       <script>
@@ -158,6 +158,10 @@
         .lm-dfilter__sold-note a { color: inherit; text-decoration: underline; }
       </style>
     </header>
+
+    {%- if search_only == false and section.settings.ring_builder_mode != true -%}
+      <div data-archived-alternatives aria-live="polite" hidden></div>
+    {%- endif -%}
 
     {%- if collection.handle == 'lab-grown-diamonds' and search_only == false and section.settings.ring_builder_mode != true -%}
       {%- render 'lab-landing-links', quick: true -%}
