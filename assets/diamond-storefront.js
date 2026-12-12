@@ -82,11 +82,11 @@
   var pagerEl = document.getElementById('lm-diamond-pager');
   var sortEl = document.getElementById('lm-diamond-sort');
 
-  function money(n) {
+  function money(n, currency) {
     try {
       return new Intl.NumberFormat('en-US', {
         style: 'currency',
-        currency: cfg.currency,
+        currency: currency || cfg.currency,
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }).format(Number(n) || 0);
@@ -195,7 +195,7 @@
     return prefix + '-' + ref;
   }
 
-  function cardHtml(stone, extraHtml, viewOnly) {
+  function cardHtml(stone, extraHtml, viewOnly, currency) {
     var img = (stone.image_urls && stone.image_urls[0]) || '';
     var img2 = (stone.image_urls && stone.image_urls[1]) || '';
     var title =
@@ -247,7 +247,7 @@
       escapeHtml(title) +
       '</a></h3>' +
       '<div class="product-card__price"><span>' +
-      money(stone.retail_usd) +
+      money(stone.retail_usd, currency) +
       '</span></div>' +
       '<div class="product-card__meta"><span class="product-card__type">' +
       escapeHtml(
@@ -634,7 +634,8 @@
       }));
       // Use Shopify's current presentment price. The old price in the link
       // is USD, so compare against it only in USD markets.
-      var displayCriteria = cfg.currency === 'USD' ? criteria : Object.assign({}, criteria, { price: 0 });
+      var currency = window.Shopify && window.Shopify.currency && window.Shopify.currency.active || cfg.currency;
+      var displayCriteria = currency === 'USD' ? criteria : Object.assign({}, criteria, { price: 0 });
       var matches = lib.archivedRank(displayCriteria, confirmed.filter(Boolean), productHandle, 3);
       host.innerHTML = open +
         (matches.length
@@ -642,7 +643,7 @@
             ' available in the same shape and diamond origin.' +
             (criteria.color && criteria.clarity ? '' : ' These links match shape and approximate carat weight; compare the grades on each listing.') +
             '</p><div class="products-grid lm-dfilter__results">' +
-            matches.map(function (m) { return cardHtml(m.stone, altCardExtra(m), true); }).join('') + '</div>'
+            matches.map(function (m) { return cardHtml(m.stone, altCardExtra(m), true, currency); }).join('') + '</div>'
           : '<p class="lm-alt__intro">We couldn’t verify a close match right now. You can still browse below, or ask us to find one.</p>') +
         source + '</section>';
     } catch (err) {
