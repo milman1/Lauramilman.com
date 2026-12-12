@@ -29,7 +29,7 @@ function openCollection(fetch: ReturnType<typeof vi.fn>, search = '') {
     addEventListener(_: string, callback: () => void) { changeSort = callback; },
   };
   const elements = new Map<string, unknown>([
-    ['lm-diamond-api', { dataset: { apiBase: api }, querySelector: (selector: string) => selector === '[data-sold-note]' ? note : replacements }],
+    ['lm-diamond-api', { dataset: { apiBase: api }, querySelector: (selector: string) => selector === '[data-sold-note]' ? note : selector === '[data-archived-alternatives]' ? replacements : null }],
     ['DiamondFilterForm', { addEventListener() {}, querySelector: () => null, querySelectorAll: () => [] }],
     ['lm-diamond-results', results],
     ['lm-diamond-count', count],

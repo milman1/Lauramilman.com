@@ -19,7 +19,7 @@ import { catchUpLooseDiamondChannels } from './channelCatchUp.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describeSnapshot, feedSnapshotInfo, fetchBelgiumDiaFeed } from './feeds/belgiumdia.js';
-import { fetchLgdLabRows, isLgdHandle, lgdLabEnabled, normalizeLgdLab } from './feeds/lgd.js';
+import { fetchLgdLabRows, isLgdHandle, lgdLabEnabled, normalizeLgdLab, normalizeLgdLabInquiries } from './feeds/lgd.js';
 import { fetchSrdRows, isSrdHandle, isSrdStockRef, srdEnabled, normalizeSrd } from './feeds/srd.js';
 import { dedupeByCert } from './certDedup.js';
 import { fetchAllowedWatchStocks, fetchTlvWatchStocks } from './feeds/watchPartners.js';
@@ -38,6 +38,7 @@ import {
   promoteUntrackedInventoryUpdates,
   skipPricingReviewArchives,
 } from './diff.js';
+import { lgdInquiryRows, replaceLgdInquiryRows } from './lgd-inquiries.js';
 import { priceLab, priceNatural, priceWatch } from './markup.js';
 import { enrichWatchGalleries, watchGalleryStats, type WatchGalleryStats } from './dnaGallery.js';
 import { normalizeStones, normalizeWatches } from './normalize.js';
@@ -82,7 +83,7 @@ import {
   uploadifyVendorSkuWrites,
   type UploadifyJewelryCandidate,
 } from './uploadifyMetafields.js';
-import type { CatalogEntry, Decision, FeedItem, Hold, Kind, Publishable } from './types.js';
+import type { CatalogEntry, Decision, FeedItem, Hold, Kind, Publishable, StoneItem } from './types.js';
 
 const BULK_THRESHOLD = 100;
 const OUT_DIR = 'out';
@@ -271,6 +272,7 @@ async function main() {
   //     this fetch succeeds, no lg-lu- product is archived.
   //     SRD naturals (src/feeds/srd.ts) are the same idea for nd-sx- handles.
   let lgdOk = false;
+  let lgdInquiryItems: StoneItem[] | null = null;
   if (lgdLabEnabled()) {
     if (!process.env.LGD_API_KEY) {
       notes.push('lgd-lab is in SYNC_FEEDS but LGD_API_KEY is not set: LGD stones skipped, existing ones protected');
@@ -279,6 +281,9 @@ async function main() {
         let rows = await fetchLgdLabRows();
         if (flags.limit) rows = rows.slice(0, flags.limit);
         const result = normalizeLgdLab(rows);
+        if (!flags.limit && rows.length && process.env.LGD_INQUIRIES_ENABLED === 'true') {
+          lgdInquiryItems = normalizeLgdLabInquiries(rows);
+        }
         items.push(...result.items);
         holds.push(...result.holds);
         lgdOk = true;
@@ -1044,7 +1049,10 @@ async function main() {
       }
       const errors = await shopify.archiveProduct(d.productId);
       writeErrors.push(...errors.map((e) => `${d.action} ${d.handle}: ${e}`));
-      if (errors.length === 0) archivedThisRun.add(d.handle);
+      if (errors.length === 0) {
+        archivedThisRun.add(d.handle);
+        searchStatusByHandle.set(d.handle, 'ARCHIVED');
+      }
     }
     // A separate, bounded pass retries missing redirects for old archives too.
     // Present/held products and failed feed segments never enter this pass.
@@ -1136,6 +1144,20 @@ async function main() {
         `Media: attached ${videosAttached} watch video(s), ${videoFailures} failed` +
           (videoBudget <= 0 ? ` — budget of ${VIDEO_ATTACH_BUDGET} spent, remainder drains next run` : ''),
       );
+    }
+  }
+
+  // Inquiry-only LGD rows never enter Shopify product, channel, or ring-builder inputs.
+  // Only replace the display snapshot after a full, healthy read.
+  const inquiryDb = supabaseConfigured();
+  if (!flags.dryRun && !flags.limit && lgdOk && fetchedKinds.has('lab') && inquiryDb && lgdInquiryItems !== null) {
+    try {
+      const rows = lgdInquiryRows(lgdInquiryItems, catalog, searchStatusByHandle,
+        healthyPublishable.flatMap(({ item }) => item.kind === 'lab' ? [item] : []));
+      await replaceLgdInquiryRows(rows, inquiryDb);
+      notes.push(`LGD inquiry-only snapshot: ${rows.length} stones`);
+    } catch (err) {
+      writeErrors.push(`LGD inquiry snapshot: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 

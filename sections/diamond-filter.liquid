@@ -210,6 +210,13 @@
       <noscript><p>Enable JavaScript to use diamond search, or browse the collections below.</p></noscript>
     </div>
     <div id="lm-diamond-pager"></div>
+    {%- if collection.handle == 'lab-grown-diamonds' and section.settings.ring_builder_mode != true and section.settings.show_inquiry_stones -%}
+      <details class="lm-alt" data-diamond-inquiry-list>
+        <summary>More lab-grown diamonds: confirm availability</summary>
+        <p>These stones require availability confirmation before purchase.</p>
+        <div data-diamond-inquiry-results aria-live="polite"></div>
+      </details>
+    {%- endif -%}
     {%- render 'diamond-search-links' -%}
     {%- render 'diamond-reserve-form' -%}
     {%- if collection.handle == 'lab-grown-diamonds' -%}
@@ -698,6 +705,7 @@
   "tag": "section",
   "class": "section-diamond-filter",
   "settings": [
+    { "type": "checkbox", "id": "show_inquiry_stones", "label": "Show inquiry-only lab diamonds", "default": false },
     {
       "type": "text",
       "id": "heading",

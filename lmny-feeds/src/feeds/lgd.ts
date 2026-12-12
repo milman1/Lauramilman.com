@@ -8,7 +8,8 @@
  * - Identity: stock ref `LU-<Stock_No>`, so the SKU says LGD and the handle is
  *   `lg-lu-<stock>`, never colliding with a Belgium Dia stock number. The
  *   admin-only $app.supplier says "LGD". Nothing public names the supplier.
- * - Only `Availability: Available` is listed; memo and hold rows are held.
+ * - Only `Availability: Available` is listed in Shopify. Memo/Hold may enter
+ *   the separate storefront inquiry snapshot; they are never Shopify inputs.
  * - Cost is Buy_Price_Total, and must agree with Buy_Price × Weight.
  * - The certificate number is blank in this feed; it is read from the IGI PDF
  *   file name (`LG<digits>.pdf`), same as the colored feed.
@@ -90,4 +91,16 @@ export function normalizeLgdLab(rows: Raw[]): NormalizeResult {
 
 export async function fetchLgdLabRows(key = process.env.LGD_API_KEY, fetcher: typeof fetch = fetch): Promise<Raw[]> {
   return fetchInventory(key, fetcher, 'certified');
+}
+
+const INQUIRY_AVAILABILITY = new Set(['memo', 'on memo', 'hold', 'on hold']);
+
+/** The same spec/cost gates, but kept outside the purchasable pipeline. */
+export function normalizeLgdLabInquiries(rows: Raw[]): StoneItem[] {
+  const purchasable = new Set(rows.filter(row => field(row, 'Availability').toLowerCase() === 'available')
+    .map(row => field(row, 'Stock_No').toUpperCase()));
+  const inquiryRows = rows.filter(row => INQUIRY_AVAILABILITY.has(field(row, 'Availability').toLowerCase()) &&
+    !purchasable.has(field(row, 'Stock_No').toUpperCase()));
+  return normalizeLgdLab(inquiryRows.map(row => ({ ...row, Availability: 'Available' }))).items
+    .filter((item): item is StoneItem => item.kind === 'lab');
 }

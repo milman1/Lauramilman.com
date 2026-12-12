@@ -20,13 +20,13 @@ const CORS = {
   "Access-Control-Allow-Methods": "GET, OPTIONS",
 };
 
-function json(body: unknown, status = 200) {
+function json(body: unknown, status = 200, fresh = false) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
       ...CORS,
       "Content-Type": "application/json",
-      "Cache-Control": status === 200
+      "Cache-Control": !fresh && status === 200
         ? "public, max-age=60, stale-while-revalidate=300"
         : "no-store",
     },
@@ -57,6 +57,8 @@ Deno.serve(async (req) => {
   );
 
   const stockRef = url.searchParams.get("stock_ref");
+  const inquiry = url.searchParams.get("inquiry_only") === "1";
+  if (inquiry && stockRef) return json({ error: "invalid_inquiry_lookup" }, 400, true);
   if (stockRef) {
     const { data, error } = await supabase
       .from("stones")
@@ -73,13 +75,23 @@ Deno.serve(async (req) => {
 
   const kind = url.searchParams.get("kind") || "lab";
   if (kind !== "lab" && kind !== "natural") return json({ error: "invalid_kind" }, 400);
+  if (inquiry && kind !== "lab") return json({ error: "invalid_inquiry_kind" }, 400, true);
 
   const page = Math.max(1, Math.floor(num(url.searchParams.get("page")) ?? 1));
   const perPage = Math.min(48, Math.max(12, Math.floor(num(url.searchParams.get("per_page")) ?? 24)));
   const from = (page - 1) * perPage;
   const to = from + perPage - 1;
 
-  let q = supabase
+  const inquiryKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if (inquiry && !inquiryKey) return json({ error: "inquiry_search_unavailable" }, 503, true);
+  // Separate relation and projection. Never add these rows to default or
+  // single-stone responses consumed by ring and checkout paths.
+  const inquiryClient = inquiry ? createClient(Deno.env.get("SUPABASE_URL")!, inquiryKey!) : null;
+  let q = inquiry && inquiryClient
+    ? inquiryClient.from("diamond_inquiries")
+      .select("stock_ref,shape,carat,color,clarity,cut,lab,retail_usd", { count: "exact" })
+      .gte("synced_at", new Date(Date.now() - 3 * 60 * 60 * 1000).toISOString())
+    : supabase
     .from("stones")
     .select(
       "stock_ref,kind,shape,carat,color,clarity,cut,lab,cert_number,cert_url,measurements,retail_usd,image_urls,video_urls",
@@ -130,8 +142,10 @@ Deno.serve(async (req) => {
       q = q.order("retail_usd", { ascending: true });
   }
 
+  if (inquiry) q = q.order("stock_ref");
   const { data, error, count } = await q.range(from, to);
-  if (error) return json({ error: error.message }, 500);
+  if (error) return json({ error: inquiry ? "inquiry_search_unavailable" : error.message }, 500, inquiry);
+  if (inquiry) return json({ inquiry_stones: data ?? [], total_pages: Math.max(1, Math.ceil((count ?? 0) / perPage)) }, 200, true);
 
   return json({
     kind,
