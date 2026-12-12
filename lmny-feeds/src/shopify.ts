@@ -1045,6 +1045,9 @@ export class ShopifyClient {
         status?: string;
         shape?: { value: string } | null;
         carat?: { value: string } | null;
+        color?: { value: string } | null;
+        clarity?: { value: string } | null;
+        variants?: { nodes: Array<{ price: string }> };
       } | null> }>(
         `query($ids: [ID!]!) {
           nodes(ids: $ids) {
@@ -1053,6 +1056,9 @@ export class ShopifyClient {
               status
               shape: metafield(namespace: "${CUSTOM_NAMESPACE}", key: "diamond_shape") { value }
               carat: metafield(namespace: "${CUSTOM_NAMESPACE}", key: "carat_weight") { value }
+              color: metafield(namespace: "${CUSTOM_NAMESPACE}", key: "color") { value }
+              clarity: metafield(namespace: "${CUSTOM_NAMESPACE}", key: "clarity") { value }
+              variants(first: 1) { nodes { price } }
             }
           }
         }`,
@@ -1060,7 +1066,14 @@ export class ShopifyClient {
       );
       for (const node of data.nodes) {
         if (node?.id && node.status === 'ARCHIVED') {
-          specs.set(node.id, { shape: node.shape?.value ?? null, carat: node.carat?.value ?? null });
+          const retail = node.variants?.nodes[0]?.price;
+          specs.set(node.id, {
+            shape: node.shape?.value ?? null,
+            carat: node.carat?.value ?? null,
+            ...(node.color?.value ? { color: node.color.value } : {}),
+            ...(node.clarity?.value ? { clarity: node.clarity.value } : {}),
+            ...(retail ? { retail } : {}),
+          });
         }
       }
     }
