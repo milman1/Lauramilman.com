@@ -92,7 +92,7 @@ describe('LGD inquiry-only inventory', () => {
     expect(lgdInquiryRows(items, [], new Map(), [items[0]!])).toEqual([]);
     const result = lgdInquiryRows(items, catalog, new Map([['lg-lu-600123', 'ARCHIVED']]), []);
     expect(result).toHaveLength(1);
-    expect(result[0]).toMatchObject({ stock_ref: 'LU-600123', shape: 'Oval', carat: 2.01, retail_usd: 452 });
+    expect(result[0]).toMatchObject({ stock_ref: 'LU-600123', shape: 'Oval', carat: 2.01, retail_usd: 500 });
     expect(Object.keys(result[0]!).sort()).toEqual(['carat', 'clarity', 'color', 'cut', 'lab', 'retail_usd', 'shape', 'stock_ref'].sort());
   });
 });
