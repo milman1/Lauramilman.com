@@ -328,7 +328,84 @@
     return out.slice(0, limit);
   }
 
+  /** An archived link is not a shopper filter. Prefer exact original specs;
+   * older #548 redirects provide a symmetric carat window, not a grade/price.
+   * A bare handle (old 404) can't establish comparability, so don't guess.
+   */
+  function archivedCriteria(kind, params) {
+    var original = params.get('lmny_redirect') || '';
+    if (!(kind === 'lab' ? /^lg-[a-z0-9-]{1,96}$/ : kind === 'natural' ? /^nd-[a-z0-9-]{1,96}$/ : /$a/).test(original)) return null;
+    var shape = (params.get('shape') || params.get('shapes') || '').trim();
+    var min = Number(params.get('min_carat'));
+    var max = Number(params.get('max_carat'));
+    var weight = Number(params.get('original_carat'));
+    if (!(weight > 0) && min > 0 && max >= min) weight = round2((min + max) / 2);
+    var color = (params.get('original_color') || '').trim();
+    var clarity = (params.get('original_clarity') || '').trim();
+    var price = Number(params.get('original_price'));
+    return {
+      original: original, kind: kind, shape: shape, weight: weight,
+      color: color, clarity: clarity, price: price, comparable: /^[a-z][a-z -]{0,35}$/i.test(shape) && weight > 0 && weight <= 100,
+    };
+  }
+
+  function archivedPlan(c) {
+    if (!c || !c.comparable) return null;
+    var params = {
+      kind: c.kind, shapes: c.shape, page: '1', per_page: '40', sort: 'price_asc',
+      min_carat: String(Math.floor(c.weight * 90) / 100),
+      max_carat: String(Math.ceil(c.weight * 110) / 100),
+    };
+    var colors = widen(COLOR, [c.color], GRADE_STEPS_DOWN, GRADE_STEPS_UP);
+    var clarities = widen(CLARITY, [c.clarity], GRADE_STEPS_DOWN, GRADE_STEPS_UP);
+    if (colors.length) params.colors = colors.join(',');
+    if (clarities.length) params.clarities = clarities.join(',');
+    if (c.price > 0) params.max_price = String(round2(c.price * (1 + PRICE_SLACK)));
+    return params;
+  }
+
+  function gradeDistance(scale, from, to) {
+    if (!from) return 0;
+    var a = index(scale, from), b = index(scale, to);
+    if (a < 0) return from === to ? 0 : Infinity;
+    if (b < 0 || b - a > GRADE_STEPS_DOWN || a - b > GRADE_STEPS_UP) return Infinity;
+    return Math.abs(b - a);
+  }
+
+  function archivedRank(c, stones, getHandle, limit) {
+    if (!c || !c.comparable) return [];
+    var seen = new Set();
+    return (stones || []).reduce(function (out, s) {
+      if (!s || !s.stock_ref || s.kind !== c.kind || String(s.shape).toLowerCase() !== c.shape.toLowerCase()) return out;
+      var handle = getHandle(s);
+      if (handle === c.original || seen.has(handle)) return out;
+      var weight = Number(s.carat), price = Number(s.retail_usd);
+      if (!(weight > 0) || !(price > 0) || !Number.isFinite(price)) return out;
+      var gap = Math.abs(weight - c.weight) / c.weight;
+      if (gap > CARAT_SLACK + 1e-9 || (c.price > 0 && price > c.price * (1 + PRICE_SLACK) + 1e-9)) return out;
+      var color = gradeDistance(COLOR, c.color, s.color);
+      var clarity = gradeDistance(CLARITY, c.clarity, s.clarity);
+      if (!Number.isFinite(color + clarity)) return out;
+      var differences = [];
+      var reasons = ['Same shape and diamond origin.'];
+      if (weight !== c.weight) differences.push(weight.toFixed(2) + ' ct vs. ' + c.weight.toFixed(2) + ' ct');
+      else reasons.push('Same carat weight.');
+      if (color) differences.push(s.color + ' color vs. ' + c.color);
+      if (clarity) differences.push(s.clarity + ' clarity vs. ' + c.clarity);
+      if (c.price > 0 && price !== c.price) differences.push(money(Math.abs(price - c.price)) + (price > c.price ? ' above' : ' below') + ' the previous price');
+      seen.add(handle);
+      out.push({ stone: s, score: gap * 10 + color + clarity, above: c.price > 0 && price > c.price,
+        reasons: reasons, differences: differences });
+      return out;
+    }, []).sort(function (a, b) {
+      return Number(a.above) - Number(b.above) || a.score - b.score || Number(a.stone.retail_usd) - Number(b.stone.retail_usd);
+    }).slice(0, limit || 3);
+  }
+
   return {
+    archivedCriteria: archivedCriteria,
+    archivedPlan: archivedPlan,
+    archivedRank: archivedRank,
     COLOR: COLOR,
     CLARITY: CLARITY,
     CUT: CUT,
