@@ -788,12 +788,12 @@
         return '<li class="product-card"><div class="product-card__content">' +
           '<h3 class="product-card__title">' + escapeHtml(title) + '</h3>' +
           '<p>' + escapeHtml(grading) + '</p>' +
-          '<p>' + escapeHtml(money(stone.retail_usd)) + ' USD · subject to confirmation</p>' +
+          '<p>' + escapeHtml(money(stone.retail_usd, 'USD')) + ' USD · subject to confirmation</p>' +
           '<button type="button" class="lm-alt__source" data-reserve-stone' +
           ' data-reserve-stock="' + escapeAttr(ref) + '"' +
           ' data-reserve-title="' + escapeAttr(title + ' — confirm availability') + '"' +
           ' data-reserve-url="' + escapeAttr(window.location.pathname) + '"' +
-          ' data-reserve-price="' + escapeAttr(money(stone.retail_usd) + ' USD') + '">Confirm availability</button>' +
+          ' data-reserve-price="' + escapeAttr(money(stone.retail_usd, 'USD') + ' USD') + '">Confirm availability</button>' +
           '</div></li>';
       }).filter(Boolean);
       inquiryResults.innerHTML = cards.length
