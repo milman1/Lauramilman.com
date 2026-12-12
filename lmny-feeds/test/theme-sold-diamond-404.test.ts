@@ -52,7 +52,7 @@ describe('sold diamond pages that no longer exist', () => {
 
   it('shows a sold note on the diamond search only for a redirected stone', () => {
     expect(filter).toMatch(/<p class="lm-dfilter__sold-note" data-sold-note hidden>/);
-    expect(filter).toContain('That diamond has sold.');
+    expect(filter).toContain('That diamond is no longer available.');
     expect(filter).toContain("get('lmny_redirect')");
     expect(filter).toContain('/^(lg|nd)-[a-z0-9-]{1,96}$/.test(h)');
   });
