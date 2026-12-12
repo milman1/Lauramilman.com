@@ -625,11 +625,17 @@
           });
           if (!response.ok) return null;
           var product = await response.json();
-          return product.handle === handle && Array.isArray(product.variants) &&
-            product.variants.some(function (v) { return v.available === true; }) ? m : null;
+          if (product.handle !== handle || !Array.isArray(product.variants)) return null;
+          var variant = product.variants.find(function (v) {
+            return v.available === true && Number.isFinite(v.price) && v.price > 0;
+          });
+          return variant ? Object.assign({}, m.stone, { retail_usd: variant.price / 100 }) : null;
         } catch (err) { return null; }
       }));
-      var matches = confirmed.filter(Boolean).slice(0, 3);
+      // Use Shopify's current presentment price. The old price in the link
+      // is USD, so compare against it only in USD markets.
+      var displayCriteria = cfg.currency === 'USD' ? criteria : Object.assign({}, criteria, { price: 0 });
+      var matches = lib.archivedRank(displayCriteria, confirmed.filter(Boolean), productHandle, 3);
       host.innerHTML = open +
         (matches.length
           ? '<p class="lm-alt__intro">' + (matches.length === 1 ? 'One close match is' : matches.length + ' close matches are') +
