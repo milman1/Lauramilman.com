@@ -551,6 +551,10 @@
     // Only an explicit setting choice can represent the shopper's actual ring.
     // Inspiration is independent of diamond price, carat and inventory ordering.
     const inspirationNames = { oval: 'Oval solitaire', round: 'Round pavé', emerald: 'Emerald three-stone', pear: 'Pear solitaire' };
+    function inspirationPhoto(shape) {
+      return !isColored(state.filters.origin) && !state.filters.design && !state.filters.metal && !state.filters.style &&
+        Object.hasOwn(inspirationNames, shape) && safeURL(cfg.inspiration?.[shape]);
+    }
     function studioMedia(row, design, mode) {
       const ring = mode === 'ring';
       const photo = ring ? design?.image : row?.image_urls?.find(safeURL);
@@ -577,8 +581,7 @@
       const shape = String(row?.shape || focusShape || state.setting?.shape || state.filters.shape.split(',')[0]).toLowerCase();
       const chosen = state.setting || (state.filters.design && supplierDesigns.find(d =>
         d.reference === state.filters.design && d.shape.toLowerCase() === shape && !d.genericPhoto));
-      const editorial = !isColored(state.filters.origin) && !state.filters.design && !state.filters.metal && !state.filters.style &&
-        Object.hasOwn(inspirationNames, shape) && safeURL(cfg.inspiration?.[shape]);
+      const editorial = inspirationPhoto(shape);
       const design = chosen || (editorial && { image: editorial, title: inspirationNames[shape], inspiration: true });
       const hasPhoto = row?.image_urls?.some(safeURL);
       const video = row?.video_urls?.some(safeURL);
@@ -606,7 +609,7 @@
       // The most recently checked shape may only appear on later pages.
       // Keep its example visible without pairing it with another shape's price.
       const waitingForPick = focusShape && preferred < 0 && state.filters.shape.includes(',') &&
-        supplierDesigns.some(d => !d.genericPhoto && d.shape === focusShape && safeURL(d.image));
+        inspirationPhoto(focusShape.toLowerCase());
       previewIndex = current >= 0 ? current : preferred >= 0 ? preferred : waitingForPick ? -1 : selected >= 0 ? selected : 0;
       visibleRows = Math.max(visibleRows, previewIndex + 1);
       return `<div class="studio-list">${rows.map((row, i) => {
@@ -674,7 +677,7 @@
 
     function catalogShell() {
       const k = state.kind;
-      const results = `<div class="toolbar"><span class="quiet" data-count aria-live="polite"></span>${k === 'diamond' ? `<label><select data-sort aria-label="${esc(t('sort'))}">${['price_asc', 'price_desc', 'carat_asc', 'carat_desc'].map(s => `<option value="${s}" ${state.filters.sort === s ? 'selected' : ''}>${esc(t(s))}</option>`).join('')}</select></label>` : ''}</div><div data-results></div><div class="studio-links"><div class="pager" data-pager></div>${k === 'diamond' ? button('Edit filters', 'studio-refine', 'link studio-refine') : ''}</div><p class="quiet rule studio-pricing">${esc(t(k === 'diamond' ? (isColored(state.filters.origin) ? 'colored_prices' : 'unit_usd') : 'setting_only'))}</p>`;
+      const results = `<div class="toolbar"><span class="quiet" data-count aria-live="polite"></span>${k === 'diamond' ? `<label><select data-sort aria-label="${esc(t('sort'))}">${['price_asc', 'price_desc', 'carat_asc', 'carat_desc'].map(s => `<option value="${s}" ${state.filters.sort === s ? 'selected' : ''}>${esc(t(s))}</option>`).join('')}</select></label>` : ''}</div><div data-results></div><div class="studio-links"><div class="pager" data-pager></div>${k === 'diamond' ? button('Edit filters', 'studio-refine', 'link studio-refine') : ''}</div><p class="quiet rule studio-pricing">${esc(t(k === 'diamond' ? (isColored(state.filters.origin) ? 'colored_prices' : cfg.currency === 'USD' ? 'diamond_only' : 'unit_usd') : 'setting_only'))}</p>`;
 
       main.innerHTML = k === 'diamond' ? studioCatalog(results) : `<div class="heading"><h2>${esc(t('choose_setting'))}</h2>${button('back', 'back-step', 'link')}</div>${filters()}${results}`;
 

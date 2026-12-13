@@ -368,6 +368,7 @@ body:has(#lmny-ring-builder) .breadcrumbs { display:none; }
   #lmny-ring-builder .studio-selected .band-card-title { font-size:15px; }
 }
 @media(max-width:365px){
+  #lmny-ring-builder .studio-search .lm-shape__name { font-size:9px; letter-spacing:-.2px; }
   #lmny-ring-builder .studio-search .lm-dfilter__grid { grid-template-columns:minmax(0,1fr); }
   #lmny-ring-builder .studio-pick { font-size:13px; gap:5px; }
   #lmny-ring-builder .studio-pick img { width:32px; height:32px; }
