@@ -2298,6 +2298,7 @@
     }
     const searchCache = new Map();
     const coloredCatalogs = new Map();
+    const pendingColoredCatalogs = new Map();
     let searchController = null;
     const searchMemoryKey = 'lmDiamondSearchV1';
     function recallSearch(key) {
@@ -2371,10 +2372,25 @@
       if (!colored) throw new Error(t('search_unavailable'));
       let catalog = coloredCatalogs.get(origin);
       if (!catalog || Date.now() - catalog.saved > 5 * 60 * 1000) {
-        const deadline = typeof AbortSignal.any === 'function' && typeof AbortSignal.timeout === 'function'
-          ? AbortSignal.any([signal, AbortSignal.timeout(20000)]) : signal;
-        catalog = { ...await colored.loadCatalog(path, { signal:deadline }), saved: Date.now() };
-        coloredCatalogs.set(origin, catalog);
+        // Each origin serves a full catalog. Hue and grade changes can reuse its in-flight pages.
+        let loading = pendingColoredCatalogs.get(origin);
+        if (!loading) {
+          const controller = new AbortController();
+          const timer = setTimeout(() => controller.abort(new DOMException('Catalog timed out', 'TimeoutError')), 20000);
+          loading = colored.loadCatalog(path, { signal: controller.signal })
+            .then(data => {
+              const fresh = { ...data, saved: Date.now() };
+              coloredCatalogs.set(origin, fresh);
+              return fresh;
+            })
+            .finally(() => { clearTimeout(timer); pendingColoredCatalogs.delete(origin); });
+          pendingColoredCatalogs.set(origin, loading);
+        }
+        catalog = await loading;
+        if (signal.aborted) throw new DOMException('Search superseded', 'AbortError');
+
+
+
       }
       const selected = state.setting?.shape || state.filters.shape;
       const matchingShapes = [...new Set(selected.split(',').flatMap(shape => {
