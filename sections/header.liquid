@@ -81,6 +81,12 @@ body { padding-top: calc(var(--header-height) + var(--lmhh-announce)) !important
 .lmhh__announce-short { display: none; }
 .lmhh__announce-set { display: flex; align-items: center; gap: inherit; }
 .lmhh__announce-set[hidden] { display: none; }
+@media (max-width: 1050px) {
+  [data-holiday-diamonds] .lmhh__announce-long { display: none; }
+}
+@media (max-width: 400px) {
+  .lmhh__announce [data-holiday-diamonds] { font-size: 9px; letter-spacing: .06em; }
+}
 
 /* ---------- bar ---------- */
 .lmhh__bar {
@@ -505,7 +511,10 @@ body { padding-top: calc(var(--header-height) + var(--lmhh-announce)) !important
 <header class="header" id="header">
   {%- if section.settings.announce_text != blank -%}
     <div class="lmhh__announce" role="region" aria-label="Announcement">
-      <span class="lmhh__announce-set">
+      <span class="lmhh__announce-set" data-holiday-diamonds hidden>
+        <span>10% off loose diamonds with <strong>HOLIDAY10</strong><span class="lmhh__announce-long"> · Through Dec 31 · Cannot be combined with other offers</span></span>
+      </span>
+      <span class="lmhh__announce-set" data-regular-announcement>
         <span>{{ section.settings.announce_text | escape }}</span>
         {%- if section.settings.announce_link_text != blank -%}
           <span class="lmhh__announce-dot" aria-hidden="true"></span>
@@ -516,6 +525,8 @@ body { padding-top: calc(var(--header-height) + var(--lmhh-announce)) !important
       </span>
     </div>
   {%- endif -%}
+
+  {% render 'holiday-diamond-window' %}
 
   <div class="nav-overlay" id="navOverlay"></div>
 

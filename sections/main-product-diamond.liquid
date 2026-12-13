@@ -157,6 +157,12 @@
 
         <p class="dpdp__price-note">{{ 'diamond_purchase.diamond_price' | t }}</p>
 
+        {%- if product.type == 'Lab-Grown Diamond' or product.type == 'Natural Diamond' -%}
+          <p class="dpdp__price-note" data-holiday-diamonds hidden>
+            Enjoy 10% off this loose diamond with <strong>HOLIDAY10</strong> at checkout through December 31. Cannot be combined with other offers.
+          </p>
+        {%- endif -%}
+
         <!-- Headline stats -->
         <div class="dpdp__stats">
           {%- if carat -%}<div class="dpdp__stat"><span class="dpdp__stat-value">{{ carat }}</span><span class="dpdp__stat-label">Carat</span></div>{%- endif -%}
