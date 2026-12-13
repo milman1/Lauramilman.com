@@ -213,3 +213,98 @@
 #lmny-ring-builder .hue-filter { display: grid; gap: 6px; max-width: 320px; margin: 0 0 14px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 #lmny-ring-builder .hue-filter[hidden] { display: none; }
 #lmny-ring-builder .hue-filter select { min-height: 44px; font-size: 16px; letter-spacing: normal; text-transform: none; }
+
+/* Ring studio: shared diamond controls, live preview and review. */
+#lmny-ring-builder .intro { max-width:1440px; margin:auto; padding-top:20px; }
+#lmny-ring-builder .intro h1 { display:inline-block; margin:0 24px 0 0; font-size:clamp(27px,3vw,38px); }
+#lmny-ring-builder .intro > p { display:none; }
+#lmny-ring-builder .intro nav { display:grid; grid-template-columns:repeat(3,1fr); gap:0; padding:0; margin:16px 0 22px; }
+#lmny-ring-builder .intro nav span { text-align:center; padding:10px 0; letter-spacing:.06em; }
+#lmny-ring-builder .intro nav .active { text-decoration:none; border-bottom:2px solid var(--gold); font-weight:bold; }
+#lmny-ring-builder .layout { max-width:1440px; margin:auto; }
+#lmny-ring-builder .studio-grid { display:grid; grid-template-columns:minmax(0,1.24fr) minmax(380px,1fr); gap:clamp(22px,4vw,64px); align-items:start; }
+#lmny-ring-builder .studio-search, #lmny-ring-builder [data-diamond-matches] { min-width:0; }
+#lmny-ring-builder .studio-search > .heading { align-items:center; gap:10px; }
+#lmny-ring-builder .studio-search h2 { margin:0; font-size:clamp(22px,2vw,29px); }
+#lmny-ring-builder .studio-search .diamond-search .lm-dfilter__origin { display:grid; grid-template-columns:repeat(4,1fr); width:100%; margin:0 0 16px; }
+#lmny-ring-builder .studio-search .lm-dfilter__origin .lm-dfilter__origin-btn { white-space:normal; padding:10px 3px; display:grid; place-items:center; text-align:center; font-size:11px; line-height:1.35; letter-spacing:.02em; color:var(--quiet); }
+#lmny-ring-builder .studio-search .lm-dfilter__origin-btn.is-active, #lmny-ring-builder .studio-search .lm-dfilter__actions .lm-dfilter__apply { background:var(--ink); color:var(--paper); }
+#lmny-ring-builder .studio-search .lm-dfilter__grid { gap:18px; grid-template-columns:repeat(2,minmax(0,1fr)); }
+#lmny-ring-builder .studio-search .lm-dfilter__shapes { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; overflow:visible; }
+#lmny-ring-builder .studio-search .lm-shape { padding:8px 1px; min-width:0; gap:4px; }
+#lmny-ring-builder .studio-search .lm-shape.is-active { background:#f3eadc; border-color:var(--gold); }
+#lmny-ring-builder .studio-search .lm-shape .shape-btn__icon { width:34px; height:34px; }
+#lmny-ring-builder .studio-search .lm-shape__name { font-size:11px; white-space:normal; overflow-wrap:anywhere; letter-spacing:0; }
+#lmny-ring-builder .studio-search .lm-shape__fit, #lmny-ring-builder .studio-refine { display:none; }
+#lmny-ring-builder .studio-search .lm-range__inputs { gap:6px; }
+#lmny-ring-builder .studio-search .lm-range__field input { min-width:0; padding:8px 4px; font-size:15px; }
+#lmny-ring-builder .studio-search .lm-dfilter__label { margin-bottom:9px; font-size:11px; }
+#lmny-ring-builder .studio-search .more-filters { grid-template-columns:1fr; gap:14px; }
+#lmny-ring-builder .studio-search .lm-scale__hint { font-size:11px; color:var(--quiet); margin:5px 0 0; }
+#lmny-ring-builder .studio-search .lm-scale__name { font-size:11px; color:var(--quiet); }
+#lmny-ring-builder .studio-search .lm-dfilter__actions { margin-top:16px; padding-top:14px; flex-direction:row; }
+#lmny-ring-builder .studio-search .lm-dfilter__apply { flex:1; min-height:46px; padding:10px; text-align:center; font-size:13px; }
+#lmny-ring-builder .studio-visual { background:#fff; height:clamp(215px,22vw,300px); display:grid; place-items:center; }
+#lmny-ring-builder .studio-visual :is(img,video) { display:block; width:100%; height:inherit; object-fit:contain; }
+#lmny-ring-builder .studio-media-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; font-size:11px; color:var(--quiet); padding:6px 0; gap:4px; }
+#lmny-ring-builder .studio-tab { padding:5px 8px; font-size:12px; min-height:34px; }
+#lmny-ring-builder .studio-tab[aria-pressed=true] { color:var(--ink); box-shadow:inset 0 -1px var(--gold); }
+#lmny-ring-builder .studio-grid .toolbar { margin:10px 0; flex-wrap:wrap; align-items:center; gap:6px; }
+#lmny-ring-builder .studio-grid .toolbar select { padding:6px; font-size:13px; min-height:38px; }
+#lmny-ring-builder .studio-list { max-height:327px; overflow:auto; scrollbar-width:thin; }
+#lmny-ring-builder .studio-row { flex-direction:row; align-items:center; border-bottom:1px solid var(--line); }
+#lmny-ring-builder .studio-row:has([aria-pressed=true]) { background:var(--sand); box-shadow:inset 2px 0 var(--gold); }
+#lmny-ring-builder .studio-pick { flex:1; min-width:0; display:flex; align-items:center; gap:10px; min-height:78px; padding:9px; font-size:13px; font-variant-numeric:tabular-nums; }
+#lmny-ring-builder .studio-pick img { width:48px; height:48px; object-fit:contain; }
+#lmny-ring-builder .studio-dot { width:13px; height:13px; border:1px solid var(--gold); border-radius:50%; flex:none; }
+#lmny-ring-builder .studio-pick[aria-pressed=true] .studio-dot { background:var(--ink); box-shadow:inset 0 0 0 2px var(--paper); }
+#lmny-ring-builder .studio-facts { flex:1; min-width:0; }
+#lmny-ring-builder .studio-facts small { display:block; font-size:11px; color:var(--quiet); }
+#lmny-ring-builder .studio-info { font:italic 16px Georgia,serif; text-align:center; width:36px; min-height:44px; text-decoration:underline; }
+#lmny-ring-builder .studio-grid .pager { margin:12px 0; }
+#lmny-ring-builder .studio-grid .rule { padding:0; margin:8px 0; border:0; font-size:11px; }
+#lmny-ring-builder .studio-buy-line { display:flex; align-items:center; gap:18px; margin:12px 0 6px; }
+#lmny-ring-builder .studio-buy-line strong { display:block; font:22px Georgia,serif; }
+#lmny-ring-builder .studio-buy-line .primary { flex:1; }
+#lmny-ring-builder.studio-review :is(.setting-styles,.setting-filters,.settings-intro,.setting-diamond,.toolbar,.pager,.setting-card:not(.studio-selected)) { display:none; }
+#lmny-ring-builder.studio-review .setting-gallery { grid-template-columns:minmax(0,1fr); }
+#lmny-ring-builder .studio-selected { padding:clamp(10px,2vw,24px); }
+#lmny-ring-builder .studio-selected figure { max-width:265px; margin:0 auto 16px; }
+#lmny-ring-builder .studio-selected .setting-card-body { padding:0; min-width:0; }
+#lmny-ring-builder .studio-selected .setting-card-action summary { background:transparent; border:0; text-decoration:underline; }
+#lmny-ring-builder .studio-selected [data-band-host] { margin:18px 0; }
+#lmny-ring-builder .studio-selected [data-design-total] { margin:12px 0; }
+#lmny-ring-builder .studio-selected [data-buy-design] > button.primary { padding:15px; }
+@media(max-width:960px){
+  #lmny-ring-builder .studio-grid { grid-template-columns:minmax(0,1fr); max-width:660px; margin:auto; }
+  #lmny-ring-builder.studio-results-open .studio-search, #lmny-ring-builder:not(.studio-results-open) .studio-grid [data-diamond-matches] { display:none; }
+  #lmny-ring-builder .studio-refine { display:block; }
+  #lmny-ring-builder .studio-visual { height:210px; }
+  #lmny-ring-builder .studio-search .lm-range__field input { font-size:16px; }
+}
+@media(max-width:540px){
+  #lmny-ring-builder .intro > .link { display:block; margin-top:4px; }
+  #lmny-ring-builder .intro nav { margin:8px 0 15px; }
+  #lmny-ring-builder .studio-search .lm-dfilter__grid { grid-template-columns:minmax(0,1fr); gap:14px; }
+  #lmny-ring-builder .studio-search .lm-shape__name { font-size:10px; text-transform:none; }
+  #lmny-ring-builder .studio-search .lm-dfilter__origin .lm-dfilter__origin-btn { font-size:10px; }
+  #lmny-ring-builder .studio-search .lm-shape .shape-btn__icon { width:29px; height:29px; }
+  #lmny-ring-builder .studio-search .lm-scale__name { font-size:10px; white-space:normal; }
+  #lmny-ring-builder .studio-search .heading .link { max-width:35%; text-align:right; }
+  #lmny-ring-builder .studio-pick { gap:6px; padding:8px 4px; font-size:12px; }
+  #lmny-ring-builder .studio-pick img { width:36px; height:36px; }
+  #lmny-ring-builder .studio-info { width:30px; }
+  #lmny-ring-builder .studio-list { max-height:265px; }
+  #lmny-ring-builder .studio-grid .toolbar label { display:flex; align-items:center; gap:5px; }
+}
+
+#lmny-ring-builder .studio-search .lm-dfilter__actions .lm-dfilter__apply { display:flex; justify-content:center; }
+#lmny-ring-builder .studio-search .lm-dfilter__form { padding:clamp(12px,1.6vw,24px); }
+#lmny-ring-builder .studio-search .lm-dfilter__origin .lm-dfilter__origin-btn.is-active { background:var(--ink); }
+#lmny-ring-builder .studio-search .lm-dfilter__origin { align-items:stretch; }
+#lmny-ring-builder .studio-search .more-shapes summary { color:var(--quiet); }
+@media(max-width:960px){
+  #lmny-ring-builder .studio-search .lm-dfilter__actions { position:sticky; bottom:0; z-index:3; background:var(--paper); padding:10px 0 max(10px,env(safe-area-inset-bottom)); }
+  #lmny-ring-builder .studio-search .lm-dfilter__reset { min-height:40px; display:grid; place-items:center; }
+  #lmny-ring-builder .intro nav span { font-size:11px; letter-spacing:.015em; }
+}
