@@ -104,6 +104,18 @@ export async function readSnapshot(client: GateClient, id: string): Promise<Snap
 export function reviewTemplate(snapshot: Snapshot, now = Date.now()): Review {
   return { version: 1, productId: snapshot.product.id, snapshotSha256: digest(snapshot), kind: '', source: '', sourceEvidence: '', reviewedBy: '', expiresAt: new Date(now + 24 * 3600000).toISOString(), checks: Object.fromEntries(REVIEW_CHECKS.map(k => [k, ''])) as Review['checks'], madeToOrder: {}, merchantAuthorization: '' };
 }
+// Shared by API draft, CSV preflight and activation. Never derive total
+// weight from a numeric metafield, per-stone figure or multi-option range.
+export function discoveryCategory(title: string): RegExp | undefined {
+  if (/\btennis\b/i.test(title) && /\bbracelets?\b/i.test(title)) return /\btennis\b.*\bbracelets?\b/i;
+  if (/\bstuds?\b/i.test(title)) return /\bstuds?\b/i;
+  if (/\b(hoops?|huggies?|huggie|huggy)\b/i.test(title)) return /\b(hoops?|huggies?|huggie|huggy)\b/i;
+  if (/\b(bracelets?|anklets?|rings?|earrings?)\b/i.test(title)) return;
+  if (/\bpendants?\b/i.test(title)) return /\bpendants?\b/i;
+  if (/\bnecklaces?\b/i.test(title)) return /\bnecklaces?\b/i;
+  if (/\bchains?\b/i.test(title)) return /\bchains?\b/i;
+}
+
 export function copyIssues(title: string, body: string, seo: GateProduct['seo']): string[] {
   const issues: string[] = [];
   if (!title.trim()) issues.push('Title missing');
@@ -111,6 +123,20 @@ export function copyIssues(title: string, body: string, seo: GateProduct['seo'])
   if (!seo.description?.trim() || [...seo.description].length > 160 || !seo.description.endsWith(POLICY) || seo.description.trim() === POLICY) issues.push('SEO description must identify the product, end with the policy closer, and fit 160 characters');
   if (!/^<p>[^<>]+<\/p>$/.test(body.trim())) issues.push('Body must be one text-only HTML paragraph');
   const copy = [title, body, seo.title, seo.description].join(' ');
+  if (/\b14[\s‑–-]*days?\s+(?:returns?|refunds?)\b|\breturns?\s+within\s+14\s+days?\b/i.test(copy)) issues.push('Remove outdated 14-day return copy');
+  const category = discoveryCategory(title);
+  if (category) {
+    for (const field of [seo.title, seo.description]) {
+      if (/\bdiamonds?\b/i.test(title) && !/\bdiamonds?\b/i.test(field ?? '')) issues.push('Keep diamond identity in both SEO fields');
+      if (!category.test(field ?? '')) issues.push('Identify the jewelry type in both SEO fields');
+      if (/\blab[ -]?(grown|created|diamonds?)\b/i.test(title) && !/\blab[ -]grown\b/i.test(field ?? '')) issues.push('Keep lab-grown origin in both SEO fields');
+    }
+    const weights = (s: string) => [...s.matchAll(/(?:^|\s)(\d*\.?\d+)\s*CTW\b/gi)].map(m => Number(m[1]));
+    const stated = weights(title);
+    if (stated.length === 1 && !/\d\s*(?:[-–—/]|to\b)|\b(from|options|starting|each|per stone)\b/i.test(title) &&
+        !weights(seo.title ?? '').includes(stated[0]!)) issues.push('Preserve the single verified CTW in the SEO title');
+    if (/description coming soon/i.test(body)) issues.push('Replace placeholder copy with verified product facts');
+  }
   if (/\b(stunning|must[ -]have|breathtaking|beautiful|exquisite|killer|exceptional|spectacular|elegant|luxury|ethical|sustainable)\b/i.test(copy)) issues.push('Prohibited marketing language');
   if (/skylab|sky[ -]lab|royal[ -]?chain|peaceful diamonds|back[ -]?vault|wholesale|invoice cost|cost per item/i.test(copy)) issues.push('Supplier or cost language in public copy');
   return issues;

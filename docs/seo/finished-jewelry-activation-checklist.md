@@ -154,16 +154,26 @@ the store name to the HTML title and avoid needless brand duplication.
 If a title exceeds its budget, shorten/remove the optional design at a word
 boundary, then remove secondary attributes, then shorten/remove the brand
 suffix. For lab-grown jewelry preserve diamond origin, diamond identity, and
-product type. Prefer retaining metal over optional design or weight. Never
+product type. For a weight-led product preserve verified total weight before optional details. Keep metal in the description when it does not fit. Never
 truncate a word or change a fact. If essential identity cannot fit, use Review.
 Do not rename established handles to chase keywords.
+
+## Search and answer engine checks for new uploads
+
+Apply before import and again on the saved draft. This includes tennis bracelets, diamond studs, gold hoops and huggies, and everyday necklaces, chains and pendants. The same review applies to manual uploads and updates from an external feed.
+
+1. Compare the effective title (custom SEO title or product name) with live products and the import batch. Distinguish pieces with verified weight, metal, dimensions, setting or design. Review unresolved matches together. Do not add artificial differences, stock IDs or keyword lists.
+2. For a single weight, retain its source basis. For example, “1.53 CTW Lab-Grown Round Diamond Tennis Bracelet”. A carat field alone does not establish total weight. Never double an earring weight. For variants, identify the design and describe options or their verified range, including “total per pair” only where explicit. Check that the linked variant matches the image, price and availability.
+3. Answer a purchase question in visible copy and metadata using only verified facts. Include bracelet length, stud weight basis, hoop diameter or closure, or necklace length and whether the chain is included where known. Preserve plated versus solid metal and the origin of each stone. Omit unknowns. No placeholders, invented reviews or unsupported delivery estimates.
+4. Run draft CSV validation and the saved-product gate. Both check product identity, lab-grown wording, explicit single CTW, placeholder copy and return language. CSV additionally checks repeated SEO titles across handles. Cross-catalog matching, evidence for figures and checking exceptions are reviewer responsibilities.
+5. Read back the rendered title, description, canonical, visible facts and Product offers. Check the primary market and variants. Where a channel uses product names instead of SEO titles, separately verify feed titles and item URLs. Do not change existing handles to distinguish products.
 
 ## SEO description and body
 
 SEO description: at most 160 characters. Start with one factual identity
 sentence, then useful known specs, then exactly:
 
-`Free insured shipping and 14-day returns.`
+`Free insured shipping and 30-day returns.`
 
 That closer is an authorized policy phrase, separate from row-only product
 facts, and is permitted only after checking the current policy applies to the

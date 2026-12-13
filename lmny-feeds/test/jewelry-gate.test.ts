@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { activateReviewed, digest, POLICY, REVIEW_CHECKS, reviewTemplate, validateActivation, validateDraftInput, type GateClient, type Review, type Snapshot } from '../src/jewelryGate.js';
+import { copyIssues, activateReviewed, digest, POLICY, REVIEW_CHECKS, reviewTemplate, validateActivation, validateDraftInput, type GateClient, type Review, type Snapshot } from '../src/jewelryGate.js';
 import { SETTING_CENTER_SHAPES } from '../src/settingCenterShape.js';
 import { validateJewelryCsv } from '../src/jewelryCsv.js';
 
@@ -165,4 +165,37 @@ describe('draft import preflight', () => {
     expect(validateJewelryCsv(rows.map(csvRow).join('\n')).some(e => e.field === 'Variant SKU')).toBe(true);
   });
   it('fails malformed quoting', () => expect(validateJewelryCsv('Handle,Status\n"open')).toContainEqual(expect.objectContaining({ field: 'file' })));
+});
+
+describe('finished jewelry discovery rules', () => {
+  const title = '1.53 CTW Lab-Grown Diamond Tennis Bracelet';
+  const check = (name: string, seo: string, body = name) =>
+    copyIssues(name, '<p>' + body + '</p>', { title: seo, description: name + '. ' + POLICY });
+  it('preserves product type, lab origin and explicit total weight', () => {
+    expect(check(title, title)).toEqual([]);
+    expect(check(title, '1.53 ct Lab-Grown Diamond Tennis Bracelet')).toContain('Preserve the single verified CTW in the SEO title');
+    expect(check(title, '1.53 CTW Diamond Tennis Bracelet')).toContain('Keep lab-grown origin in both SEO fields');
+    expect(check(title, '1.53 CTW Lab-Grown Diamond')).toContain('Identify the jewelry type in both SEO fields');
+  });
+  it('does not impose a total on a range or individual stone weights', () => {
+    expect(check('1–3 CTW Diamond Studs', 'Diamond Studs')).toEqual([]);
+    expect(check('0.5 ct Each Diamond Studs', 'Diamond Studs')).toEqual([]);
+  });
+  it('preserves the jewelry type and stone, with chain bracelets outside necklace scope', () => {
+    expect(check('Gold Chain Bracelet', 'Gold Bracelet')).toEqual([]);
+    expect(check('Gold Necklace', 'Gold Pendant')).toContain('Identify the jewelry type in both SEO fields');
+    expect(check('Lab-Grown Diamond Studs', 'Lab-Grown Studs')).toContain('Keep diamond identity in both SEO fields');
+    expect(check('Gold Ring', 'Gold Ring', '14-day returns')).toContain('Remove outdated 14-day return copy');
+  });
+  it('catches stale policy and placeholder copy', () => {
+    expect(check('Gold Hoops', 'Gold Hoops', 'Gold hoops with 14-day returns.')).toContain('Remove outdated 14-day return copy');
+    expect(check('Gold Pendant', 'Gold Pendant', 'Description coming soon.')).toContain('Replace placeholder copy with verified product facts');
+  });
+  it('flags repeated SEO titles across different handles', () => {
+    const rows = draftCsv();
+    const first = rows[1]!;
+    first[1] = first[3] = 'Gold Hoops';
+    rows.push(['second', ...first.slice(1)]);
+    expect(validateJewelryCsv(rows.map(csvRow).join('\n')).some(e => e.field === 'SEO Title' && e.message.includes('Same SEO title'))).toBe(true);
+  });
 });
