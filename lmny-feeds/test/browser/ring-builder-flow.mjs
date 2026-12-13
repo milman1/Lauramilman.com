@@ -114,10 +114,10 @@ for (const { width, entry } of [{ width: 390, entry: 'diamond' }, { width: 1024,
   await click(p, 'quick-0');
   const choice = p.locator('[data-design-checkout]').first();
   const card = choice.locator('xpath=ancestor::article');
-  const title = await card.locator('h3').textContent();
-  const total = await card.locator('p strong').textContent();
+  const title = await card.locator('.setting-card-body > h3').textContent();
+  const total = await card.locator('.setting-card-body > p strong').textContent();
   const reference = await choice.locator('form').getAttribute('data-buy-design');
-  const price = Math.round(Number((await card.locator('.price').textContent()).replace(/[^0-9.]/g, '')) * 100);
+  const price = Math.round(Number((await card.locator('.setting-card-body > .price').textContent()).replace(/[^0-9.]/g, '')) * 100);
   madeToOrderVariant = { id: 991001, price, sku: 'LMNY-BUILDER-' + reference.toUpperCase(), available: true };
   if (entry === 'diamond') await choice.locator('summary').click();
   else await p.locator('[data-design-checkout][open]').waitFor();
@@ -129,10 +129,24 @@ for (const { width, entry } of [{ width: 390, entry: 'diamond' }, { width: 1024,
   assert.equal(await p.locator('[data-flow-dock] [data-action="advance-design"]').textContent(), 'Choose your ring size');
   await size.selectOption('6.5');
   assert.equal(await p.locator('[data-flow-dock] [data-action="advance-design"]').textContent(), 'Continue to Shopify checkout');
+  if (entry === 'setting') {
+    await choice.locator('[data-band-product]').selectOption(band.handle);
+    await choice.locator('[data-band-option="0"]').selectOption('6.25');
+    await choice.locator('[data-band-option="1"]').selectOption('14K White Gold');
+    await click(p, 'edit-band-1');
+    await choice.locator('[data-band-product]').selectOption(mensBand.handle);
+    await choice.locator('[data-band-option="0"]').selectOption('10');
+    await choice.locator('[data-band-option="1"]').selectOption('18K');
+    assert.equal(await size.inputValue(), '6.5');
+    assert.equal(await p.locator('[data-band-summary]').count(), 2);
+    assert.notEqual(await p.locator('[data-flow-summary] .total').textContent(), total);
+  }
   await choice.getByRole('button', { name: 'Continue to Shopify checkout' }).click();
   await p.waitForURL('**/checkout');
   const payload = posts.at(-1).items;
-  assert.deepEqual(payload.map(item => item.properties['Ring size']), ['6.5', '6.5']);
+  assert.deepEqual(payload.slice(0, 2).map(item => item.properties['Ring size']), ['6.5', '6.5']);
+  assert.deepEqual(payload.slice(2).map(item => item.id), entry === 'setting' ? [80001, 81002] : []);
+  assert.ok(payload.every(item => item.properties._lm_design_order === payload[0].properties._lm_design_order));
   assert.equal(payload[0].id, madeToOrderVariant.id);
   assert.equal(payload[0].properties.Design, title);
   assert.equal(payload[0].properties._lm_design_order, payload[1].properties._lm_design_order);
