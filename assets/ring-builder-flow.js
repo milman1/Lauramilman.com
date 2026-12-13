@@ -296,17 +296,17 @@
       return `<lm-diamond-offer cents="${stone.price}" total="${total}" mode="${mode}" currency="${esc(cfg.currency || 'USD')}"></lm-diamond-offer>`;
     }
     function summary() {
-      aside.hidden = state.screen === 'start';
+      aside.hidden = state.screen === 'start' || (state.screen === 'catalog' && (state.kind === 'diamond' || (!state.diamond && !state.setting)));
       root.querySelector('.layout').classList.toggle('solo', aside.hidden);
       root.querySelector('[data-flow-dock]').hidden = aside.hidden;
       document.body.classList.toggle('has-pdp-sticky', !aside.hidden);
       if (aside.hidden) return;
       const designForm = main.querySelector('[data-design-checkout][open] [data-buy-design]');
       const design = designForm && supplierDesigns.find(item => item.reference === designForm.dataset.buyDesign);
-      const combined = design ? designRingPrice(design, state.diamond) : null;
+      const combined = design ? designTotal(design, state.diamond) : null;
       const total = design ? combined == null ? t('total_at_checkout') : money(combined, 'USD') : money(subtotal());
       const offerTotal = design ? combined : subtotal();
-      const totalLabel = t(!design && hasBands() ? 'order_subtotal' : both() || design ? 'subtotal' : 'selected_total');
+      const totalLabel = t(hasBands() ? 'order_subtotal' : both() || design ? 'subtotal' : 'selected_total');
       const size = designForm?.elements.namedItem('size');
       const designAction = design ? button(size?.value ? 'continue_shopify_checkout' : 'choose_ring_size', 'advance-design', 'primary', state.busy ? 'disabled' : '') : '';
       aside.innerHTML = `<h2>${esc(t('your_ring'))}</h2><div class="summary-items">${['setting', 'diamond'].map(k => {
@@ -316,7 +316,7 @@
         const detail = customSetting ? design.metal : k === 'setting' ? chosenDetails(p) : '';
         const formattedPrice = price == null ? esc(t(k === 'setting' && state.size && !optionsReady() ? 'metal_required' : 'size_unavailable')) : customSetting ? money(price, 'USD') + (cfg.currency === 'USD' ? '' : ' USD') : money(price);
         return `<div class="sum-item"><div class="sum-title"><span class="eyebrow">${esc(t(k))}</span>${p ? button('change', customSetting ? 'browse-settings' : 'change-' + k, 'link') : ''}</div>${p ? `<div class="sum-product">${image(p.image, '', 'thumb')}<div>${esc(p.title)}${detail ? ' · ' + esc(detail) : ''}<br>${formattedPrice}</div></div>` : `<p class="quiet">${esc(t('empty_selection'))}</p>`}</div>`;
-      }).join('')}${design ? '' : bandSummary()}</div><div class="summary-checkout"><div class="row"><span>${esc(totalLabel)}</span><span class="total">${esc(total)}</span></div>${diamondOffer(state.diamond, offerTotal)}<p class="quiet">${esc(t(both() || design ? 'included' : state.setting ? 'missing_diamond' : state.diamond ? 'missing_setting' : 'intro'))}</p><p class="quiet">${esc(t('tax_shipping'))}</p>${both() && !design ? `<p class="quiet pairing-note">${esc(t('pairing_note'))}</p>` : ''}${state.screen === 'review' ? button(state.busy ? 'adding' : chosenBands().length > 1 ? 'add_with_bands' : hasBands() ? 'add_with_band' : 'add', 'add', 'primary', !state.size || !optionsReady() || !pickedVariant() || state.busy || !both() || !bandsValid() ? 'disabled' : '') + (!state.size ? `<p class="${state.choicePrompt ? 'error' : 'quiet'}">${esc(t('size_required'))}</p>` : !optionsReady() ? `<p class="${state.choicePrompt ? 'error' : 'quiet'}">${esc(t('metal_required'))}</p>` : !pickedVariant() ? `<p class="error">${esc(t('size_unavailable'))}</p>` : !bandsValid() ? `<p class="quiet">${esc(t('band_options_required'))}</p>` : '') : designAction || (both() ? button('review_ring', 'review') : '')}<p class="quiet promise">${esc(t('promise'))}</p><a class="link" href="${esc(cfg.cartUrl)}">${esc(t('view_bag'))}</a></div>`;
+      }).join('')}${bandSummary()}</div><div class="summary-checkout"><div class="row"><span>${esc(totalLabel)}</span><span class="total">${esc(total)}</span></div>${diamondOffer(state.diamond, offerTotal)}<p class="quiet">${esc(t(both() || design ? 'included' : state.setting ? 'missing_diamond' : state.diamond ? 'missing_setting' : 'intro'))}</p><p class="quiet">${esc(t('tax_shipping'))}</p>${both() && !design ? `<p class="quiet pairing-note">${esc(t('pairing_note'))}</p>` : ''}${state.screen === 'review' ? button(state.busy ? 'adding' : chosenBands().length > 1 ? 'add_with_bands' : hasBands() ? 'add_with_band' : 'add', 'add', 'primary', !state.size || !optionsReady() || !pickedVariant() || state.busy || !both() || !bandsValid() ? 'disabled' : '') + (!state.size ? `<p class="${state.choicePrompt ? 'error' : 'quiet'}">${esc(t('size_required'))}</p>` : !optionsReady() ? `<p class="${state.choicePrompt ? 'error' : 'quiet'}">${esc(t('metal_required'))}</p>` : !pickedVariant() ? `<p class="error">${esc(t('size_unavailable'))}</p>` : !bandsValid() ? `<p class="quiet">${esc(t('band_options_required'))}</p>` : '') : designAction || (both() ? button('review_ring', 'review') : '')}<p class="quiet promise">${esc(t('promise'))}</p><a class="link" href="${esc(cfg.cartUrl)}">${esc(t('view_bag'))}</a></div>`;
       const dock = root.querySelector('[data-flow-dock]');
       const next = state.screen === 'review' ? reviewAction('dock-add') : both() ? button('review_ring', 'review') : button('choose_' + (state.setting ? 'diamond' : state.diamond ? 'setting' : state.kind), 'catalog', 'primary');
       const selections = ['setting', 'diamond'].map(k => `<span class="dock-selection" title="${esc((k === 'setting' ? design?.title : '') || state[k]?.title || t('empty_selection'))}">${esc(t(k))}: ${esc((k === 'setting' ? design?.title : '') || state[k]?.title || t('empty_selection'))}</span>`).join('');
@@ -326,6 +326,10 @@
       dock.innerHTML = `<div><span class="eyebrow">${esc(totalLabel)}</span>${selections}<span class="total">${esc(total)}</span>${diamondOffer(state.diamond, offerTotal, 'dock')}</div><div class="dock-action">${dockAction}</div>`;
       const purchase = main.querySelector('[data-review-purchase]');
       if (purchase) purchase.innerHTML = `<div class="row"><span>${esc(t(hasBands() ? 'order_subtotal' : 'subtotal'))}</span><strong class="total">${money(subtotal())}</strong></div>${diamondOffer(state.diamond, subtotal())}${reviewAction('review-add')}<p class="quiet">${esc(t('production_note'))} <a class="link" href="${esc(consultationLink())}">${esc(t('compare_with_laura'))}</a></p>`;
+
+      const designSubtotal = designForm?.querySelector('[data-design-total]');
+      if (designSubtotal) designSubtotal.innerHTML = `<div class="row"><span>${esc(totalLabel)}</span><strong class="total">${esc(total)}</strong></div>`;
+
       if (state.busy) lockControls();
     }
     function lockControls() {
@@ -432,6 +436,7 @@
           const input = range.querySelector('[data-range-' + side + ']');
           input.dataset.filter = side + '_' + key;
           input.max = ceil;
+          if (key === 'price') input.step = 'any';
           input.placeholder = String(side === 'min' ? floor : ceil);
           // The ceiling is a placeholder, not the value. Writing 250000 back into
           // the field after the shopper applied 15000 made the box disagree with the results.
@@ -451,9 +456,9 @@
       const grid = main.querySelector('#DiamondFilterForm .lm-dfilter__shapes');
       if (!grid) return;
       const custom = [];
-      grid.querySelectorAll('.lm-shape').forEach(label => {
+      grid.querySelectorAll('.lm-shape').forEach((label, index) => {
         const n = settingCount([label.querySelector('.lm-shape__name')?.textContent || '', label.querySelector('input').value].join(','));
-        if (!n) { custom.push(label); return; }
+        if (index >= 10) { custom.push(label); return; }
         const fit = document.createElement('span');
         fit.className = 'lm-shape__fit';
         fit.textContent = counted('shape_settings', n);
@@ -484,10 +489,10 @@
       const more = document.createElement('div');
       more.className = 'more-filters';
       more.dataset.moreFilters = '';
-      more.hidden = !state.moreFilters && !['clarity', ...(isColored(state.filters.origin) ? [] : ['color', 'cut'])].some(key => state.filters[key]);
+      more.hidden = false;
       groups[0].before(more);
       more.append(...groups);
-      more.insertAdjacentHTML('beforebegin', `<button type="button" class="more-toggle" data-action="more-filters" aria-expanded="${!more.hidden}"></button>`);
+
     }
     function readDiamondFilters() {
       const form = main.querySelector('#DiamondFilterForm');
@@ -517,6 +522,7 @@
       searchTimer = setTimeout(() => { if (!rangesValid() || state.busy) return; notice(''); state.page = 1; search(); persist(); }, delay);
     }
     function clearDiamondResults() {
+      focusShape = ''; resultsOpen = false; previewIndex = 0;
       diamondSearchStarted = false;
       state.generation++;
       searchController?.abort();
@@ -528,10 +534,131 @@
         for (const key of ['results', 'pager', 'count']) matches.querySelector('[data-' + key + ']').replaceChildren();
       }
     }
+
+    // The highlighted row is a preview only. Selection still resolves the Shopify product.
+    let focusShape = '', previewIndex = 0, previewMode = 'ring', resultsOpen = false;
+    function showMatches(open) {
+      resultsOpen = open;
+      root.classList.toggle('studio-results-open', open);
+      const target = main.querySelector(open ? '[data-diamond-matches]' : '.studio-search');
+      if (!target) return;
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      reveal(target);
+    }
+    function studioMedia(row, design, mode) {
+      const photo = mode === 'ring' ? design?.image : row?.image_urls?.find(safeURL);
+      const clip = mode === 'ring' ? design?.video : row?.video_urls?.find(safeURL);
+      const title = mode === 'ring' ? design?.title : row && stoneTitle(row);
+      const media = mode === 'video' && safeURL(clip)
+        ? `<video controls playsinline muted preload="metadata" src="${esc(safeURL(clip))}"></video>`
+        : image(photo, title, 'studio-image', true);
+      if (!media) return '';
+      return `<div class="studio-visual">${media}</div><div class="studio-media-bar"><span>${esc(mode === 'ring' ? (design.shape || row?.shape || '') + ' setting example · ' + (design.metal || design.title) : title)}</span><div>${design?.image ? button('Ring', 'studio-ring', 'studio-tab', `aria-pressed="${mode === 'ring'}"`) : ''}${row?.image_urls?.some(safeURL) ? button('Diamond', 'studio-diamond', 'studio-tab', `aria-pressed="${mode === 'diamond'}"`) : ''}${row?.video_urls?.some(safeURL) ? button('video', 'studio-video', 'studio-tab', `aria-pressed="${mode === 'video'}"`) : ''}</div></div>`;
+    }
+    function updateStudio() {
+      const host = main.querySelector('[data-studio-media]');
+      if (!host) return;
+      const row = state.rows[previewIndex];
+      const shape = row?.shape || focusShape || state.setting?.shape || state.filters.shape.split(',')[0];
+      const matching = supplierDesigns.filter(d => !d.genericPhoto && safeURL(d.image) &&
+        d.shape.toLowerCase() === String(shape || '').toLowerCase() &&
+        (!state.filters.design || state.filters.design === d.reference) &&
+        (!state.filters.metal || metalOf(d.metal) === state.filters.metal) &&
+        (!state.filters.style || state.filters.style === d.style));
+      const design = state.setting || matching.sort((a, b) => Math.abs(a.center - row?.carat) - Math.abs(b.center - row?.carat))[0];
+      const hasPhoto = row?.image_urls?.some(safeURL);
+      const video = row?.video_urls?.some(safeURL);
+      let mode = previewMode;
+      if (mode === 'video' && !video) mode = 'diamond';
+      if (mode === 'ring' && !design?.image) mode = 'diamond';
+      if (mode === 'diamond' && !hasPhoto) mode = video ? 'video' : 'ring';
+      host.innerHTML = studioMedia(row, design, mode);
+      host.hidden = !host.innerHTML;
+      main.querySelectorAll('[data-preview-index]').forEach(el => el.setAttribute('aria-pressed', String(Number(el.dataset.previewIndex) === previewIndex)));
+      const target = main.querySelector('[data-studio-buy]');
+      if (target) {
+        const handle = row && stoneHandle(row);
+        const url = handlePattern.test(handle || '') ? route('products/' + handle) : '';
+        target.innerHTML = row ? `<div class="studio-buy-line"><div><span class="quiet">Diamond only</span><strong>${rowPrice(row)}</strong></div>${button((state.setting || state.filters.design && design?.price) ? 'review_ring' : 'choose_setting', 'quick-' + previewIndex)}</div>${url ? `<a class="link" href="${esc(url)}">Buy the diamond alone</a>` : ''}` : '';
+      }
+    }
+    const rowPrice = row => esc(money(Math.round((row.currency ? row.price : row.retail_usd) * 100), row.currency || 'USD'));
+    function previewRows(rows) {
+      const preferred = rows.findIndex(row => String(row.shape).toLowerCase() === focusShape.toLowerCase());
+      const selected = rows.findIndex(row => stoneHandle(row) === state.diamond?.handle);
+      const last = main.querySelector('[data-studio-buy] a')?.pathname.split('/').pop();
+      const current = last ? rows.findIndex(row => stoneHandle(row) === last) : -1;
+      previewIndex = current >= 0 ? current : preferred >= 0 ? preferred : selected >= 0 ? selected : 0;
+      return `<div class="studio-list">${rows.map((row, i) => {
+        const info = [t(row.kind === 'natural' ? 'natural' : 'lab'), row.color, row.clarity, row.cut, row.lab].filter(Boolean).join(' · ');
+        return `<article class="product studio-row"><button type="button" class="studio-pick" data-preview-index="${i}" data-action="studio-pick" aria-pressed="false"><span class="studio-dot"></span>${image(row.image_urls?.[0])}<span class="studio-facts"><strong>${esc(stoneTitle(row))}</strong><small>${esc(info)}</small>${faceUpText(row.measurements) ? `<small>${esc(faceUpText(row.measurements))}</small>` : ''}</span><strong>${rowPrice(row)}</strong></button><button type="button" class="studio-info" data-action="details-${i}" aria-label="${esc(t('view_details') + ' · ' + stoneTitle(row))}">i</button></article>`;
+      }).join('')}</div>`;
+    }
+    function studioCatalog(results) {
+      const switchPath = state.setting ? button('back', 'back-step', 'link') : state.diamond ? button('choose_setting', 'change-setting', 'link') : button('start_setting', 'start-setting', 'link');
+      return `<div class="studio-grid"><section class="studio-search"><div class="heading"><h2>${esc(t('choose_diamond'))}</h2>${switchPath}</div>${state.setting ? `<p class="quiet">${esc(state.setting.title)}</p>` : ''}${filters()}</section><section data-diamond-matches hidden><div data-studio-media hidden></div><button type="button" class="link studio-refine" data-action="studio-refine">Edit filters</button>${results}<div data-studio-buy></div></section></div>`;
+    }
+    function activeDesign() {
+      const form = main.querySelector('[data-design-checkout][open] [data-buy-design]');
+      return form && supplierDesigns.find(item => item.reference === form.dataset.buyDesign);
+    }
+    function designReview() {
+      const open = main.querySelector('[data-design-checkout][open]');
+      const design = activeDesign();
+      const review = !!design;
+      root.classList.toggle('studio-review', review);
+      main.querySelectorAll('.setting-card').forEach(card => card.classList.toggle('studio-selected', !!open && card.contains(open)));
+      main.querySelectorAll('[data-band-host]').forEach(host => {
+        if (!open?.contains(host)) { host.replaceChildren(); return; }
+        if (!host.childElementCount) host.innerHTML = bandPicker();
+      });
+      main.querySelectorAll('[data-design-checkout]:not([open]) > summary').forEach(el => { el.textContent = 'Choose this setting'; });
+      setStages();
+    }
+    function setStages() {
+      const review = state.screen === 'review' || root.classList.contains('studio-review');
+      if (root.classList.contains('studio-settings')) {
+        const heading = main.querySelector('.heading h2');
+        if (heading) heading.textContent = review ? 'Review your ring' : t('choose_setting');
+        const summary = main.querySelector('[data-design-checkout][open] > summary');
+        if (summary) summary.textContent = 'Change setting';
+      }
+      const first = state.entry === 'setting' || state.filters.design ? 'setting' : 'diamond';
+      const stage = review ? 3 : state.screen === 'start' || state.kind === first ? 1 : 2;
+      const labels = first === 'setting' ? ['Setting', 'Diamond', 'Review'] : ['Diamond', 'Setting', 'Review'];
+      root.querySelectorAll('[data-stage]').forEach(el => {
+        const n = Number(el.dataset.stage);
+        el.textContent = n + ' · ' + labels[n - 1];
+        el.classList.toggle('active', n === stage);
+        if (n === stage) el.setAttribute('aria-current','step'); else el.removeAttribute('aria-current');
+      });
+    }
+
+    function designTotal(design, diamond) {
+      const price = designRingPrice(design, diamond);
+      return price == null ? null : price + chosenBands().reduce((sum, b) => sum + (b.variant?.price || 0), 0);
+    }
+    function invalidateMatches() {
+      state.generation++;
+      searchController?.abort();
+      state.rows = [];
+      const results = main.querySelector('[data-results]');
+      if (results) results.textContent = t('searching');
+      const apply = main.querySelector('.lm-dfilter__apply');
+      if (apply) apply.textContent = 'View diamonds';
+      const count = main.querySelector('[data-count]');
+      if (count) count.textContent = '';
+      main.querySelector('[data-pager]')?.replaceChildren();
+      updateStudio();
+    }
+
     function catalogShell() {
       const k = state.kind;
       const results = `<div class="toolbar"><span class="quiet" data-count aria-live="polite"></span>${k === 'diamond' ? `<label>${esc(t('sort'))}<select data-sort>${['price_asc', 'price_desc', 'carat_asc', 'carat_desc'].map(s => `<option value="${s}" ${state.filters.sort === s ? 'selected' : ''}>${esc(t(s))}</option>`).join('')}</select></label>` : ''}</div><div data-results></div><div class="pager" data-pager></div><p class="quiet rule">${esc(t(k === 'diamond' ? (isColored(state.filters.origin) ? 'colored_prices' : 'unit_usd') : 'setting_only'))}</p>`;
-      main.innerHTML = `<div class="heading"><h2>${esc(t('choose_' + k))}.</h2>${button('back', 'back-step', 'link')}</div>${filters()}${k === 'diamond' ? `<div data-diamond-matches hidden>${results}</div>` : results}`;
+
+      main.innerHTML = k === 'diamond' ? studioCatalog(results) : `<div class="heading"><h2>${esc(t('choose_setting'))}</h2>${button('back', 'back-step', 'link')}</div>${filters()}${results}`;
+
       if (k === 'diamond') { decorateShapes(); decorateFilters(); paintDiamondFilters(); diamondSearchStarted = true; }
     }
     function empty(settings = false) {
@@ -2059,7 +2186,7 @@
       }
       const selected = designDraft?.reference === design.reference && designDraft.diamond === diamond.handle;
       const size = selected ? designDraft.size : '';
-      return `<details name="lmny-design-choice" data-design-checkout ${selected ? 'open' : ''}><summary>Choose this setting</summary><form data-buy-design="${esc(design.reference)}"><label>${esc(t('choose_ring_size'))}<select name="size" required><option value="">${esc(t('choose_size'))}</option>${madeToOrderSizes.map(option => `<option value="${option}" ${size === option ? 'selected' : ''}>${option}</option>`).join('')}</select></label><button type="submit" class="primary">${esc(t('continue_shopify_checkout'))}</button><button type="button" class="link" data-action="save-design">Save this build</button><p class="quiet" data-design-save-status role="status"></p><label hidden data-design-save-fallback>Copy this link to reopen your build<input type="url" readonly></label></form></details>`;
+      return `<details name="lmny-design-choice" data-design-checkout ${selected ? 'open' : ''}><summary>Choose this setting</summary><form data-buy-design="${esc(design.reference)}"><label>${esc(t('choose_ring_size'))}<select name="size" required><option value="">${esc(t('choose_size'))}</option>${madeToOrderSizes.map(option => `<option value="${option}" ${size === option ? 'selected' : ''}>${option}</option>`).join('')}</select></label><div data-band-host></div><div data-design-total aria-live="polite"></div><button type="submit" class="primary">${esc(t('continue_shopify_checkout'))}</button><button type="button" class="link" data-action="save-design">Save this build</button><p class="quiet" data-design-save-status role="status"></p><label hidden data-design-save-fallback>Copy this link to reopen your build<input type="url" readonly></label></form></details>`;
     }
     function rememberDesign(form) {
       designDraft = {
@@ -2079,7 +2206,11 @@
         shape: state.diamond.shape,
         design: designDraft.reference
       });
-      url.hash = 'ring-size=' + designDraft.size;
+
+      const selection = new URLSearchParams({ 'ring-size': designDraft.size });
+      for (const b of chosenBands()) selection.set('band' + b.slot, JSON.stringify([b.product.handle, b.options]));
+      url.hash = selection.toString();
+
       const feedback = form.querySelector('[data-design-save-status]');
       const fallback = form.querySelector('[data-design-save-fallback]');
       try {
@@ -2197,7 +2328,12 @@
       const count = main.querySelector('[data-count]');
       const pager = main.querySelector('[data-pager]');
       if (count) count.textContent = counted('results', response.total || 0);
-      result.innerHTML = state.rows.length ? `<div class="products">${state.rows.map((s, i) => `<article class="product"><div class="card-media" ${safeURL(s.video_urls?.[0]) ? `data-video="${esc(safeURL(s.video_urls[0]))}"` : ''}>${image(s.image_urls?.[0], stoneTitle(s))}</div><h3>${esc(stoneTitle(s))}</h3><div class="quiet">${esc([t(s.kind === 'natural' ? 'natural' : 'lab'), s.color, s.clarity, s.cut ? t('cut_value', { cut: s.cut }) : '', s.lab].filter(Boolean).join(' · '))}</div>${faceUpText(s.measurements) ? `<div class="quiet">${esc(faceUpText(s.measurements))}</div>` : ''}<div class="price">${money(Math.round((s.currency ? s.price : s.retail_usd) * 100), s.currency || 'USD')}</div>${cardActions(i)}</article>`).join('')}</div>` : empty();
+
+      const apply = main.querySelector('.lm-dfilter__apply');
+      if (apply) apply.textContent = 'View ' + counted('results', response.total ?? state.rows.length);
+      result.innerHTML = state.rows.length ? previewRows(state.rows) : empty();
+      updateStudio();
+
       returnToCard();
       if (pager) pager.innerHTML = state.totalPages > 1 ? `${button('previous', 'previous', 'secondary', state.page <= 1 ? 'disabled' : '')}<span class="quiet">${esc(t('page', { page: state.page, pages: state.totalPages }))}</span>${button('next', 'next', 'secondary', state.page >= state.totalPages ? 'disabled' : '')}` : '';
     }
@@ -2277,6 +2413,7 @@
       const cached = recallSearch(key);
       if (cached) paintDiamonds(cached, result);
       else {
+        state.rows = []; updateStudio();
         result.innerHTML = `<p>${esc(t('searching'))}</p>`;
         const count = main.querySelector('[data-count]');
         if (count) count.textContent = t('loading');
@@ -2296,7 +2433,7 @@
         } else searchFailed(result, error?.name === 'TimeoutError');
       }
     }
-    function cardActions(i) { return `<div class="card-actions">${button('view_details', 'details-' + i, 'secondary')}${button('select_short', 'quick-' + i)}</div>`; }
+
     function stoneTitle(s) { return [s.carat ? s.carat + ' ct' : '', s.shape || ''].filter(Boolean).join(' '); }
     function stoneHandle(s) { return s.handle || (s.kind === 'natural' ? 'nd-' : 'lg-') + String(s.stock_ref).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
     async function openDetails(index, quick = false) {
@@ -2370,7 +2507,7 @@
       return `<div class="band-categories">${['diamond', 'mens'].map(category => button('band_' + category, 'band-category-' + category, 'secondary', `aria-pressed="${state.bandCategory === category}"`)).join('')}</div>`;
     }
     function bandCards() {
-      const ring = metalOf(pickedVariant()?.options.join(' ') || state.setting?.title);
+      const ring = metalOf(activeDesign()?.metal || pickedVariant()?.options.join(' ') || state.setting?.title);
       const ranked = categoryBands().filter(b => !state.showAllBands || ((!state.bandMetal || bandMetals(b).includes(state.bandMetal)) && (!state.bandStyle || bandStylePatterns[state.bandStyle]?.test(b.title.toLowerCase())))).sort((a, b) => Number(metalOf(b.title) === ring && !!ring) - Number(metalOf(a.title) === ring && !!ring));
       const featured = ranked.filter(b => b.image).slice(0, state.showAllBands ? ranked.length : 3);
       if (!state.showAllBands && state.band && !featured.some(b => b.handle === state.band.handle)) {
@@ -2391,7 +2528,7 @@
       main.querySelector('[data-band-option]')?.focus({ preventScroll: true });
     }
     function bandOptions() {
-      const ring = metalOf(pickedVariant()?.options.join(' ') || state.setting?.title);
+      const ring = metalOf(activeDesign()?.metal || pickedVariant()?.options.join(' ') || state.setting?.title);
       const option = b => `<option value="${esc(b.handle)}" ${state.band?.handle === b.handle ? 'selected' : ''}>${esc(b.title)}${b.price ? ' · ' + esc(b.price_varies ? t('price_from', { price: money(b.price) }) : money(b.price)) : ''}</option>`;
       const diamondBands = cfg.bands.filter(b => b.category !== 'mens');
       const mensBands = cfg.bands.filter(b => b.category === 'mens');
@@ -2409,9 +2546,9 @@
       state.bandCategory = cfg.bands.find(b => b.handle === handle)?.category || 'diamond';
       state.bandOptions = options;
       if (options.length) return;
-      const ringMetal = pickedVariant()?.options.find(value => metalOf(value));
+      const ringMetal = activeDesign()?.metal || pickedVariant()?.options.find(value => metalOf(value));
       p.options.forEach((o, i) => {
-        const wanted = /size/i.test(o.name) ? (state.bandCategory === 'mens' || state.bandSlot > 0 ? '' : state.size) : /metal/i.test(o.name) ? ringMetal : '';
+        const wanted = /size/i.test(o.name) ? (state.bandCategory === 'mens' || state.bandSlot > 0 ? '' : (main.querySelector('[data-design-checkout][open] select[name="size"]')?.value || state.size)) : /metal/i.test(o.name) ? ringMetal : '';
         if (o.values.length === 1) state.bandOptions[i] = o.values[0];
         if (wanted && o.values.includes(wanted)) state.bandOptions[i] = wanted;
       });
@@ -2531,12 +2668,17 @@
     function render() {
       root.removeAttribute('aria-busy');
       root.querySelector('footer button').disabled = false;
+
+      root.classList.toggle('studio-searching', state.screen === 'catalog' && state.kind === 'diamond');
+      root.classList.toggle('studio-settings', state.screen === 'catalog' && state.kind === 'setting');
+      root.classList.toggle('studio-results-open', resultsOpen);
+
       if (state.screen === 'start') start();
       if (state.screen === 'catalog') { catalogShell(); if (state.kind === 'setting') settingResults(); else search(); }
       if (state.screen === 'detail') detail();
       if (state.screen === 'review') review();
-      const stage = state.screen === 'review' ? 3 : state.setting || state.diamond ? 2 : 1;
-      root.querySelectorAll('[data-stage]').forEach(el => { const on = +el.dataset.stage === stage; el.classList.toggle('active', on); if (on) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); });
+      designReview();
+
       summary();
       persist();
       const mail = root.querySelector('[data-ring-email]');
@@ -2597,6 +2739,20 @@
       const selected = state.diamond;
       if (state.busy || !selected || !design || selected.shape !== design.shape ||
           !madeToOrderSizes.includes(size)) return;
+
+      const bands = chosenBands();
+      const incomplete = bands.find(b => !b.variant);
+      if (incomplete) {
+        state.bandSlot = incomplete.slot;
+        state.bandsCollapsed = false;
+        state.bandCategory = cfg.bands.find(b => b.handle === incomplete.product.handle)?.category || 'diamond';
+        render();
+        notice(t('band_options_required'), true);
+        const option = main.querySelector('[data-band-option]');
+        reveal(option); option?.focus({ preventScroll: true });
+        return;
+      }
+
       state.busy = true;
       notice(t('adding'));
       lockControls();
@@ -2606,13 +2762,27 @@
       const checkout = () => window.lmRingCheckout();
       const ownLines = c => (c.items || []).filter(item => item.properties?._lm_design_order === group);
       const itemId = item => Number(item.variant_id || item.id);
-      const complete = lines => expectedIds && lines.length === 2 &&
-        expectedIds.every(id => lines.some(line => itemId(line) === id && line.quantity === 1));
+      const complete = lines => expectedIds && lines.length === 2 + bands.length &&
+        expectedIds.every(id => lines.some(line => itemId(line) === id && line.quantity === 1 && !line.properties?._lm_band_handle)) &&
+        bands.every(b => lines.some(line => itemId(line) === Number(b.variant.id) && line.quantity === 1 &&
+          line.properties?._lm_band_handle === b.product.handle && line.properties?._lm_band_slot === String(b.slot)));
       try {
         const [stone, setting] = await Promise.all([
           diamond(selected.handle, selected.spec),
           request(route('products/' + madeToOrderSettingHandle + '.js'), { headers: { Accept: 'application/json' } })
         ]);
+
+        await Promise.all(bands.map(async b => {
+          const fresh = await product(b.product.handle);
+          const variant = fresh.variants.find(v => v.available && v.id === b.variant.id &&
+            v.options.length === b.options.length && v.options.every((option, i) => option === b.options[i]));
+          if (!fresh.band || !knownBands.has(fresh.handle) || !variant) throw new Error(t('unavailable'));
+          if (variant.price !== b.variant.price) {
+            state.bandSelections[b.slot].product = fresh;
+            throw new Error(t('price_changed'));
+          }
+        }));
+
         const variant = setting.variants?.find(item => item.sku === 'LMNY-BUILDER-' + design.reference.toUpperCase());
         if (setting.handle !== madeToOrderSettingHandle || !variant?.available) throw new Error(t('unavailable'));
         if (stone.shape !== design.shape || stone.variant !== selected.variant) throw new Error(t('unavailable'));
@@ -2624,7 +2794,7 @@
           const existingGroup = previousStone.properties?._lm_design_order;
           const existing = (current.items || []).filter(item => existingGroup && item.properties?._lm_design_order === existingGroup);
           if (complete(existing) && previousStone.properties?.['Ring size'] === size) { await checkout(); return; }
-          throw new Error('This diamond is already in your bag. Remove it there to choose a different setting or size.');
+          throw new Error('This diamond is already in your bag. Remove it there to choose a different setting, size or band.');
         }
         const properties = { _lm_design_order: group, _lm_setting_handle: madeToOrderSettingHandle,
           _lm_diamond_handle: stone.handle, 'Ring size': size };
@@ -2632,6 +2802,15 @@
           { id: expectedIds[0], quantity: 1, properties: { ...properties, Design: design.title, Metal: design.metal, Diamond: stone.title } },
           { id: expectedIds[1], quantity: 1, properties: { ...properties, 'Set in': design.title + ' · ' + design.metal } }
         ];
+
+        for (const b of bands) {
+          items.push({ id: b.variant.id, quantity: 1, properties: {
+            _lm_design_order: group, _lm_band_handle: b.product.handle, _lm_band_slot: String(b.slot),
+            _lm_setting_handle: madeToOrderSettingHandle, _lm_diamond_handle: stone.handle,
+            'Paired with': design.title
+          } });
+        }
+
         addAttempted = true;
         await request(route('cart/add.js'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ items }) });
         if (!complete(ownLines(await cart()))) throw new Error(t('cart_failed'));
@@ -2724,6 +2903,16 @@
           setSetting(state.detail);
         }
         else { if (state.setting && state.detail.shape !== state.setting.shape) throw new Error(t('wrong_shape')); state.diamond = state.detail; state.filters.shape = state.diamond.shape; }
+
+        if (state.kind === 'diamond' && !state.setting && state.filters.design) {
+          const design = supplierDesigns.find(d => d.reference === state.filters.design && d.shape === state.diamond.shape);
+          if (design && Number.isFinite(design.price)) {
+            designDraft = { reference: design.reference, diamond: state.diamond.handle, size: '' };
+          } else if (!design) {
+            Object.assign(state.filters, { design: '', style: '', metal: '' });
+          }
+        }
+
         state.group = '';
         track(state.kind + '_selected');
         if (both()) go('review'); else { state.kind = state.kind === 'setting' ? 'diamond' : 'setting'; state.page = 1; state.returnIndex = null; navPush = true; go('catalog'); }
@@ -2741,15 +2930,36 @@
     root.addEventListener('toggle', event => {
       const details = event.target;
       if (!details.matches('[data-design-checkout]') || state.busy) return;
+
+      if (!details.isConnected) return;
+      const reviewing = root.classList.contains('studio-review');
+      if (!details.open && !activeDesign()) {
+        designDraft = null;
+        if (state.filters.design) {
+          Object.assign(state.filters, { design: '', style: '', metal: '' });
+          state.page = 1; render(); reveal(main); return;
+        }
+        persist();
+      }
+      designReview();
+
       summary();
       const form = details.querySelector('[data-buy-design]');
       if (details.open && form && state.diamond) rememberDesign(form);
       const size = details.querySelector('select');
-      if (details.open && size && !size.value) {
+      if (details.open && size && !size.value && (!reviewing || !main.querySelector('[data-band-option]') && !state.bandsCollapsed && !state.showAllBands && state.bandSlot === 0)) {
         reveal(size);
         size.focus({ preventScroll: true });
       }
     }, true);
+
+    root.addEventListener('error', event => {
+      const img = event.target;
+      if (!img.matches?.('.studio-grid img')) return;
+      img.hidden = true;
+      if (img.closest('.studio-visual')) img.parentElement.hidden = true;
+    }, true);
+
     root.addEventListener('click', async event => {
       const designChoice = event.target.closest('[data-design-checkout] > summary');
       if (designChoice && !designChoice.parentElement.open && !state.busy) {
@@ -2767,6 +2977,19 @@
       const el = event.target.closest('[data-action]');
       if (!el || el.disabled || state.busy) return;
       const action = el.dataset.action;
+
+      if (action === 'studio-pick') {
+        previewIndex = Number(el.dataset.previewIndex);
+        focusShape = state.rows[previewIndex]?.shape || '';
+        updateStudio(); return;
+      }
+      if (action === 'studio-refine') { showMatches(false); return; }
+      if (['studio-ring', 'studio-diamond', 'studio-video'].includes(action)) {
+        previewMode = action.slice(7); updateStudio();
+        main.querySelector('[data-action="' + action + '"]')?.focus({ preventScroll: true });
+        return;
+      }
+
       if (action === 'advance-design') {
         const form = main.querySelector('[data-design-checkout][open] [data-buy-design]');
         const size = form?.elements.namedItem('size');
@@ -2775,6 +2998,14 @@
         return;
       }
       if (action === 'browse-settings') {
+
+        const open = main.querySelector('[data-design-checkout][open]');
+        if (open) {
+          open.open = false; designDraft = null;
+          if (state.filters.design) { Object.assign(state.filters, { design: '', style: '', metal: '' }); state.page = 1; render(); }
+          else { designReview(); summary(); persist(); }
+        }
+
         const gallery = main.querySelector('.setting-gallery');
         reveal(gallery);
         gallery?.querySelector('summary')?.focus({ preventScroll: true });
@@ -2800,7 +3031,7 @@
           const option = main.querySelector('[data-band-option]'); reveal(option); option?.focus({ preventScroll: true }); return;
         }
         state.bandsCollapsed = true; render();
-        const size = main.querySelector('[data-field="size"]'); reveal(size?.closest('label')); size?.focus({ preventScroll: true }); return;
+        const size = main.querySelector('[data-field="size"], [data-design-checkout][open] select[name="size"]'); reveal(size?.closest('label')); size?.focus({ preventScroll: true }); return;
       }
       if (action === 'toggle-all-bands') { state.showAllBands = !state.showAllBands; render(); return; }
       if (action.startsWith('edit-band-')) { state.bandsCollapsed = false; state.bandSlot = Number(action.slice(10)) === 1 ? 1 : 0; state.bandCategory = state.band ? cfg.bands.find(b => b.handle === state.band.handle)?.category || 'diamond' : state.bandSlot && cfg.bands.some(b => b.category === 'mens') ? 'mens' : 'diamond'; state.bandMetal = ''; state.bandStyle = ''; if (state.screen !== 'review' && both()) go('review'); else render(); reveal(main.querySelector('.band-upsell')); return; }
@@ -2808,9 +3039,13 @@
       if (action === 'choose-band') { await chooseBand(el.dataset.bandHandle); return; }
       if (action === 'remove-band') { state.band = null; state.bandOptions = []; state.group = ''; render(); }
       else if (action.startsWith('start-') || action.startsWith('change-')) {
-        const starting = state.screen === 'start' && action.startsWith('start-');
+        const starting = action.startsWith('start-');
         state.kind = action.split('-')[1]; state.page = 1; state.returnIndex = null;
-        if (starting) state.entry = state.kind;
+        if (starting) {
+          state.entry = state.kind;
+          Object.assign(state.filters, { design: '', style: '', metal: '' });
+          navPush = true;
+        }
         if (state.kind === 'setting') state.filters.shape = state.diamond ? state.diamond.shape : '';
         if (state.kind === 'diamond') {
           clearDiamondResults();
@@ -2831,6 +3066,7 @@
       else if (action === 'review') go('review');
       else if (action === 'keep-personalizing') { const size = main.querySelector('[data-field="size"]'); reveal(size?.closest('label')); size?.focus({ preventScroll: true }); }
       else if (action === 'back-step') {
+        if (activeDesign()) { main.querySelector('[data-design-checkout][open]').open = false; reveal(main); return; }
         if (state.screen === 'detail') {
           state.returnIndex = state.detailIndex;
           go('catalog');
@@ -2898,6 +3134,7 @@
       else if (action === 'restart') {
         main.dataset.initialStart = 'false';
         clearDiamondResults();
+        designDraft = null;
         state.setting = null; state.diamond = null; state.bandSelections = [{ product: null, options: [] }, { product: null, options: [] }]; state.bandSlot = 0; state.bandsCollapsed = false; state.bandCategory = 'diamond'; state.showAllBands = false; state.bandMetal = ''; state.bandStyle = ''; state.entry = ''; state.size = ''; state.choicePrompt = false; state.options = []; state.engraving = ''; state.font = 'block'; state.date = ''; state.group = ''; state.editGroup = ''; designDraft = null; state.filters.style = ''; state.filters.design = ''; state.page = 1; go('start');
       }
     });
@@ -2929,6 +3166,7 @@
       state.page = 1;
       diamondSearchStarted = true;
       search();
+      showMatches(true);
       persist();
     });
     root.addEventListener('change', async event => {
@@ -2948,7 +3186,19 @@
         return;
       }
       if (el.hasAttribute('data-band-option')) { state.bandOptions[Number(el.dataset.bandOption)] = el.value; state.group = ''; render(); return; }
-      if (el.closest('#DiamondFilterForm')) { readDiamondFilters(); paintDiamondFilters(); persist(); queueSearch(el.type === 'number' ? 700 : 250); return; }
+
+      if (el.closest('#DiamondFilterForm')) {
+        readDiamondFilters(); paintDiamondFilters();
+        if (el.closest('.lm-shape')) {
+          focusShape = el.checked ? el.value.split(',')[0] : state.filters.shape.split(',')[0];
+          if (!state.setting && (state.filters.design || state.filters.style || state.filters.metal)) {
+            Object.assign(state.filters, { design: '', style: '', metal: '' }); state.entry = 'diamond'; setStages();
+          }
+        }
+        invalidateMatches();
+        persist(); queueSearch(el.type === 'number' ? 700 : 250); return;
+      }
+
       if (el.dataset.filter) {
         state.filters[el.dataset.filter] = el.value;
         if (state.kind === 'setting') {
@@ -2975,7 +3225,7 @@
     root.addEventListener('input', event => {
       if (state.busy) return;
       const el = event.target;
-      if (el.closest('#DiamondFilterForm')) { readDiamondFilters(); paintDiamondFilters(); if (el.type === 'number') queueSearch(700); return; }
+      if (el.closest('#DiamondFilterForm')) { readDiamondFilters(); paintDiamondFilters(); if (el.type === 'number') { invalidateMatches(); queueSearch(700); } return; }
       if (el.dataset.filter) state.filters[el.dataset.filter] = el.value;
       if (el.dataset.field === 'engraving') { state.engraving = el.value.slice(0, 20); state.group = ''; const inscription = main.querySelector('[data-inscription]'); inscription.textContent = state.engraving; inscription.hidden = !state.engraving; persist(); }
     });
@@ -2996,7 +3246,7 @@
       if (/^lmny-[a-z0-9-]+$/i.test(edit || '')) state.editGroup = edit;
       const sameSelection = (!params.has('setting') || params.get('setting') === stored.setting) && (!params.has('diamond') || params.get('diamond') === stored.diamond);
       const freshPath = (params.get('start') === 'setting' || params.get('start') === 'diamond') && !params.get('setting') && !params.get('diamond');
-      const begin = params.get('start');
+      const begin = params.get('start') || (!settingHandle && !diamondHandle ? 'diamond' : '');
       if (begin === 'setting' || begin === 'diamond') state.entry = begin;
       else if (!freshPath && (stored.entry === 'setting' || stored.entry === 'diamond')) state.entry = stored.entry;
       if (sameSelection && !freshPath) {
@@ -3014,7 +3264,7 @@
         main.dataset.initialStart = 'true';
         root.dataset.diamondImage = main.querySelector('[data-action="start-diamond"] img')?.src || '';
         if (begin === 'diamond' || begin === 'setting') {
-          state.kind = begin; state.entry = begin; state.page = 1;
+          state.kind = begin; state.page = 1;
           if (begin === 'setting' && !requestedShape) state.filters.shape = '';
           go('catalog');
         }
@@ -3052,7 +3302,10 @@
         state.filters.origin = /^nd-/.test(diamondHandle || '') ? 'natural' : 'lab';
         state.filters.shape = state.setting.shape;
       }
-      const draft = hasDesignLink ? { reference: params.get('design'), diamond: diamondHandle, size: location.hash.slice(11) } : stored.designDraft;
+
+      const selection = new URLSearchParams(location.hash.slice(1));
+      const draft = hasDesignLink ? { reference: params.get('design'), diamond: diamondHandle, size: selection.get('ring-size') } : stored.designDraft;
+
       const draftDesign = draft && supplierDesigns.find(design => design.reference === draft.reference && design.shape === state.diamond?.shape && Number.isFinite(design.price));
       if (draftDesign && !freshPath && !state.setting && (params.get('step') || 'setting') === 'setting' &&
           draft.diamond === state.diamond.handle && (!params.has('design') || params.get('design') === draft.reference)) {
@@ -3061,8 +3314,23 @@
       }
       if (hasDesignLink && !designDraft) failed = true;
       if (shared && both() && state.setting.shape !== state.diamond.shape) { state.diamond = null; failed = true; }
-      const savedBands = Array.isArray(stored.bands) ? stored.bands.slice(0, 2) : stored.band ? [{ handle: stored.band, options: stored.bandOptions }] : [];
-      const restoreBands = editBands.length ? editBands.map((line, index) => ({ handle: line.handle, slot: Number(line.properties?._lm_band_slot ?? index) === 1 ? 1 : 0, line })) : !state.editGroup && sameSelection ? savedBands.map((b, slot) => ({ ...b, slot })) : [];
+      let savedBands = Array.isArray(stored.bands) ? stored.bands.slice(0, 2) : stored.band ? [{ handle: stored.band, options: stored.bandOptions }] : [];
+
+      if (hasDesignLink) {
+        savedBands = [0, 1].map(slot => {
+          const raw = selection.get('band' + slot);
+          if (!raw || !designDraft) return {};
+          try {
+            const [handle, options] = JSON.parse(raw);
+            if (knownBands.has(handle) && Array.isArray(options) && options.length <= 3 &&
+              options.every(value => value === null || typeof value === 'string')) return { handle, options };
+          } catch (_) {}
+          failed = true;
+          return {};
+        });
+      }
+
+      const restoreBands = editBands.length ? editBands.map((line, index) => ({ handle: line.handle, slot: Number(line.properties?._lm_band_slot ?? index) === 1 ? 1 : 0, line })) : !state.editGroup && (hasDesignLink || sameSelection) && !freshPath ? savedBands.map((b, slot) => ({ ...b, slot })) : [];
       for (const saved of restoreBands.filter(b => b.handle)) {
         state.bandSlot = saved.slot;
         try {
