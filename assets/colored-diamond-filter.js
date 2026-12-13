@@ -116,6 +116,9 @@
         var body = document.createElement('div'); body.className = 'product-card__content';
         var title = document.createElement('h2'); title.className = 'product-card__title'; var titleLink = document.createElement('a'); titleLink.href = s.url; titleLink.textContent = s.title; title.append(titleLink);
         var price = document.createElement('p'); price.className = 'product-card__price'; price.textContent = money.format(s.price);
+        var offer = document.createElement('lm-diamond-offer');
+        offer.setAttribute('cents', Math.round(Number(s.price) * 100));
+        offer.setAttribute('currency', root.dataset.currency || 'USD');
         var actions = document.createElement('div'); actions.className = 'lm-stone-card__actions';
         var reserve = document.createElement('button'); reserve.type = 'button'; reserve.className = 'lm-stone-card__reserve'; reserve.textContent = 'Ask about this stone';
         reserve.setAttribute('data-reserve-stone', '');
@@ -124,7 +127,7 @@
         reserve.setAttribute('data-reserve-stock', s.certificate || '');
         reserve.setAttribute('data-reserve-price', money.format(s.price));
         actions.append(reserve);
-        body.append(title,price,actions); link.append(img); card.append(link,body); results.append(card);
+        body.append(title,price,offer,actions); link.append(img); card.append(link,body); results.append(card);
       });
       pager.replaceChildren();
       if (pages > 1) {

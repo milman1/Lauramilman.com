@@ -14,15 +14,19 @@
 <style>
 :root {
   --lmhh-announce: {% if section.settings.announce_text != blank %}40px{% else %}0px{% endif %};
-  --header-height: 112px;
+  --lmhh-bar: 112px;
+  --header-height: var(--lmhh-bar);
 }
 @media (max-width: 1199px) {
   :root {
     --lmhh-announce: {% if section.settings.announce_text != blank %}36px{% else %}0px{% endif %};
-    --header-height: 60px;
+    --lmhh-bar: 60px;
   }
 }
-body { padding-top: calc(var(--header-height) + var(--lmhh-announce)) !important; }
+:root[data-holiday-active] { --header-height: calc(var(--lmhh-bar) + var(--lmhh-announce)); }
+:root[data-holiday-active] .header--scrolled { top: 0; }
+.lmhh__announce strong { color: var(--lmhh-gold-light); }
+body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
 
 .header {
   --lmhh-cream: #FAF6F0;

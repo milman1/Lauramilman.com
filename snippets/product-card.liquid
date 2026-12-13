@@ -102,6 +102,9 @@
       {%- endif -%}
     </div>
 
+    {%- if product.type == 'Lab-Grown Diamond' or product.type == 'Natural Diamond' -%}
+      <lm-diamond-offer cents="{{ product.price }}"></lm-diamond-offer>
+    {%- endif -%}
     <div class="product-card__meta">
       {%- if product.vendor != blank -%}
         <span class="product-card__vendor">{{ display_vendor }}</span>

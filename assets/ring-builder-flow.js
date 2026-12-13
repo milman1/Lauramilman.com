@@ -290,6 +290,11 @@
       const hint = !state.size ? 'size_required' : !optionsReady() ? 'metal_required' : !pickedVariant() ? 'size_unavailable' : !bandsValid() ? 'band_options_required' : '';
       return button(label, action, 'primary', state.busy || !both() ? 'disabled' : '') + (hint ? `<p class="${state.choicePrompt ? 'error' : 'quiet'} next-step">${esc(t(hint))}</p>` : '');
     }
+    function diamondOffer(stone, total, mode = 'summary') {
+      if (!['Lab-Grown Diamond', 'Natural Diamond'].includes(stone?.type) ||
+          !Number.isSafeInteger(stone.price) || !Number.isSafeInteger(total) || total < stone.price) return '';
+      return `<lm-diamond-offer cents="${stone.price}" total="${total}" mode="${mode}" currency="${esc(cfg.currency || 'USD')}"></lm-diamond-offer>`;
+    }
     function summary() {
       aside.hidden = state.screen === 'start';
       root.querySelector('.layout').classList.toggle('solo', aside.hidden);
@@ -300,6 +305,7 @@
       const design = designForm && supplierDesigns.find(item => item.reference === designForm.dataset.buyDesign);
       const combined = design ? designRingPrice(design, state.diamond) : null;
       const total = design ? combined == null ? t('total_at_checkout') : money(combined, 'USD') : money(subtotal());
+      const offerTotal = design ? combined : subtotal();
       const totalLabel = t(!design && hasBands() ? 'order_subtotal' : both() || design ? 'subtotal' : 'selected_total');
       const size = designForm?.elements.namedItem('size');
       const designAction = design ? button(size?.value ? 'continue_shopify_checkout' : 'choose_ring_size', 'advance-design', 'primary', state.busy ? 'disabled' : '') : '';
@@ -310,16 +316,16 @@
         const detail = customSetting ? design.metal : k === 'setting' ? chosenDetails(p) : '';
         const formattedPrice = price == null ? esc(t(k === 'setting' && state.size && !optionsReady() ? 'metal_required' : 'size_unavailable')) : customSetting ? money(price, 'USD') + (cfg.currency === 'USD' ? '' : ' USD') : money(price);
         return `<div class="sum-item"><div class="sum-title"><span class="eyebrow">${esc(t(k))}</span>${p ? button('change', customSetting ? 'browse-settings' : 'change-' + k, 'link') : ''}</div>${p ? `<div class="sum-product">${image(p.image, '', 'thumb')}<div>${esc(p.title)}${detail ? ' · ' + esc(detail) : ''}<br>${formattedPrice}</div></div>` : `<p class="quiet">${esc(t('empty_selection'))}</p>`}</div>`;
-      }).join('')}${design ? '' : bandSummary()}</div><div class="summary-checkout"><div class="row"><span>${esc(totalLabel)}</span><span class="total">${esc(total)}</span></div><p class="quiet">${esc(t(both() || design ? 'included' : state.setting ? 'missing_diamond' : state.diamond ? 'missing_setting' : 'intro'))}</p><p class="quiet">${esc(t('tax_shipping'))}</p>${both() && !design ? `<p class="quiet pairing-note">${esc(t('pairing_note'))}</p>` : ''}${state.screen === 'review' ? button(state.busy ? 'adding' : chosenBands().length > 1 ? 'add_with_bands' : hasBands() ? 'add_with_band' : 'add', 'add', 'primary', !state.size || !optionsReady() || !pickedVariant() || state.busy || !both() || !bandsValid() ? 'disabled' : '') + (!state.size ? `<p class="${state.choicePrompt ? 'error' : 'quiet'}">${esc(t('size_required'))}</p>` : !optionsReady() ? `<p class="${state.choicePrompt ? 'error' : 'quiet'}">${esc(t('metal_required'))}</p>` : !pickedVariant() ? `<p class="error">${esc(t('size_unavailable'))}</p>` : !bandsValid() ? `<p class="quiet">${esc(t('band_options_required'))}</p>` : '') : designAction || (both() ? button('review_ring', 'review') : '')}<p class="quiet promise">${esc(t('promise'))}</p><a class="link" href="${esc(cfg.cartUrl)}">${esc(t('view_bag'))}</a></div>`;
+      }).join('')}${design ? '' : bandSummary()}</div><div class="summary-checkout"><div class="row"><span>${esc(totalLabel)}</span><span class="total">${esc(total)}</span></div>${diamondOffer(state.diamond, offerTotal)}<p class="quiet">${esc(t(both() || design ? 'included' : state.setting ? 'missing_diamond' : state.diamond ? 'missing_setting' : 'intro'))}</p><p class="quiet">${esc(t('tax_shipping'))}</p>${both() && !design ? `<p class="quiet pairing-note">${esc(t('pairing_note'))}</p>` : ''}${state.screen === 'review' ? button(state.busy ? 'adding' : chosenBands().length > 1 ? 'add_with_bands' : hasBands() ? 'add_with_band' : 'add', 'add', 'primary', !state.size || !optionsReady() || !pickedVariant() || state.busy || !both() || !bandsValid() ? 'disabled' : '') + (!state.size ? `<p class="${state.choicePrompt ? 'error' : 'quiet'}">${esc(t('size_required'))}</p>` : !optionsReady() ? `<p class="${state.choicePrompt ? 'error' : 'quiet'}">${esc(t('metal_required'))}</p>` : !pickedVariant() ? `<p class="error">${esc(t('size_unavailable'))}</p>` : !bandsValid() ? `<p class="quiet">${esc(t('band_options_required'))}</p>` : '') : designAction || (both() ? button('review_ring', 'review') : '')}<p class="quiet promise">${esc(t('promise'))}</p><a class="link" href="${esc(cfg.cartUrl)}">${esc(t('view_bag'))}</a></div>`;
       const dock = root.querySelector('[data-flow-dock]');
       const next = state.screen === 'review' ? reviewAction('dock-add') : both() ? button('review_ring', 'review') : button('choose_' + (state.setting ? 'diamond' : state.diamond ? 'setting' : state.kind), 'catalog', 'primary');
       const selections = ['setting', 'diamond'].map(k => `<span class="dock-selection" title="${esc((k === 'setting' ? design?.title : '') || state[k]?.title || t('empty_selection'))}">${esc(t(k))}: ${esc((k === 'setting' ? design?.title : '') || state[k]?.title || t('empty_selection'))}</span>`).join('');
       const quote = state.screen === 'catalog' && state.kind === 'setting' && state.diamond && settingQuote;
       const designCheckout = state.screen === 'catalog' && state.kind === 'setting' && main.querySelector('[data-design-checkout]');
       const dockAction = designAction || (designCheckout ? button('Browse settings', 'browse-settings', 'primary') : quote ? `<a class="primary" href="${esc(quote)}">Request a setting quote</a>` : next);
-      dock.innerHTML = `<div><span class="eyebrow">${esc(totalLabel)}</span>${selections}<span class="total">${esc(total)}</span></div><div class="dock-action">${dockAction}</div>`;
+      dock.innerHTML = `<div><span class="eyebrow">${esc(totalLabel)}</span>${selections}<span class="total">${esc(total)}</span>${diamondOffer(state.diamond, offerTotal, 'dock')}</div><div class="dock-action">${dockAction}</div>`;
       const purchase = main.querySelector('[data-review-purchase]');
-      if (purchase) purchase.innerHTML = `<div class="row"><span>${esc(t(hasBands() ? 'order_subtotal' : 'subtotal'))}</span><strong class="total">${money(subtotal())}</strong></div>${reviewAction('review-add')}<p class="quiet">${esc(t('production_note'))} <a class="link" href="${esc(consultationLink())}">${esc(t('compare_with_laura'))}</a></p>`;
+      if (purchase) purchase.innerHTML = `<div class="row"><span>${esc(t(hasBands() ? 'order_subtotal' : 'subtotal'))}</span><strong class="total">${money(subtotal())}</strong></div>${diamondOffer(state.diamond, subtotal())}${reviewAction('review-add')}<p class="quiet">${esc(t('production_note'))} <a class="link" href="${esc(consultationLink())}">${esc(t('compare_with_laura'))}</a></p>`;
       if (state.busy) lockControls();
     }
     function lockControls() {
@@ -2040,7 +2046,7 @@
       if (!Number.isFinite(design.price)) return '<div class="price">Setting priced by quote</div>';
       const combined = designRingPrice(design, diamond);
       const total = combined != null
-        ? `<p class="quiet"><strong>${esc(money(combined, 'USD'))}</strong> with your diamond</p>`
+        ? `<p class="quiet"><strong>${esc(money(combined, 'USD'))}</strong> with your diamond</p>${diamondOffer(diamond, combined)}`
         : '';
       const currencyNote = cfg.currency === 'USD' ? '' : ' USD';
       return `<div class="price">${esc(money(design.price, 'USD'))}${currencyNote} setting</div>${total || (diamond && currencyNote ? '<p class="quiet">See the total in your currency at Shopify checkout.</p>' : '')}`;

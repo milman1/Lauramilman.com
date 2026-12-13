@@ -158,9 +158,14 @@
         <p class="dpdp__price-note">{{ 'diamond_purchase.diamond_price' | t }}</p>
 
         {%- if product.type == 'Lab-Grown Diamond' or product.type == 'Natural Diamond' -%}
-          <p class="dpdp__price-note" data-holiday-diamonds hidden>
-            Enjoy 10% off this loose diamond with <strong>HOLIDAY10</strong> at checkout through December 31. Cannot be combined with other offers.
-          </p>
+          <div class="lm-holiday-panel" data-holiday-diamonds hidden>
+            <lm-diamond-offer cents="{{ v.price }}" mode="pdp"></lm-diamond-offer>
+            <p>10% off this loose diamond with <strong>HOLIDAY10</strong> at checkout through Dec 31 ET. Cannot be combined with other offers.</p>
+            <div class="lm-holiday-actions">
+              <a href="/discount/HOLIDAY10?redirect={{ product.url | url_encode }}">Apply offer</a>
+              <button type="button" data-copy-holiday aria-live="polite">Copy code</button>
+            </div>
+          </div>
         {%- endif -%}
 
         <!-- Headline stats -->

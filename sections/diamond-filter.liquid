@@ -196,7 +196,11 @@
             <li>
               <a href="{{ stone.url }}">{{ stone.title | escape }}</a>
               {%- if stone_cut != blank %}<span>{{ stone_cut | escape }} cut</span>{% endif -%}
-              <span>{{ stone.price | money }}</span>
+              <span>{{ stone.price | money }}
+              {%- if stone.type == 'Lab-Grown Diamond' or stone.type == 'Natural Diamond' -%}
+                <lm-diamond-offer cents="{{ stone.price }}"></lm-diamond-offer>
+              {%- endif -%}
+              </span>
             </li>
           {%- endfor -%}
         </ul>
