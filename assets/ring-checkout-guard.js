@@ -26,11 +26,13 @@
       const setting = props.find(p => p._lm_setting_handle)?._lm_setting_handle || handles.find(h => h === 'made-to-order-ring-setting');
       const diamond = props.find(p => p._lm_diamond_handle)?._lm_diamond_handle || handles.find(isDiamond);
       const core = handle => Boolean(handle && handles.filter(h => h === handle).length === 1);
+      const extras = group.lines.filter(item => itemHandle(item) !== setting && itemHandle(item) !== diamond);
+      const slots = extras.map(item => item.properties?._lm_band_slot);
+      const invalidBands = extras.some(item => !itemHandle(item) || item.properties?._lm_band_handle !== itemHandle(item)) ||
+        (!group.id && (slots.some(slot => !['0', '1'].includes(slot)) || new Set(slots).size !== slots.length));
       return { ...group, setting, diamond, missingDiamond: !core(diamond),
-        incomplete: !core(setting) || group.lines.length > (group.id ? 4 : 2) ||
-          group.lines.some(item => Number(item.quantity) !== 1 ||
-            (itemHandle(item) !== setting && itemHandle(item) !== diamond &&
-             !(group.id && item.properties?._lm_band_handle === itemHandle(item)))) };
+        incomplete: !core(setting) || group.lines.length > 4 || invalidBands ||
+          group.lines.some(item => Number(item.quantity) !== 1) };
     });
   }
 
