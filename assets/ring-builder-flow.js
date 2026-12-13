@@ -536,7 +536,7 @@
     }
 
     // The highlighted row is a preview only. Selection still resolves the Shopify product.
-    let focusShape = '', previewIndex = 0, previewMode = 'ring', resultsOpen = false;
+    let focusShape = '', previewIndex = 0, previewMode = 'ring', resultsOpen = false, visibleRows = 4;
     function showMatches(open) {
       resultsOpen = open;
       root.classList.toggle('studio-results-open', open);
@@ -544,29 +544,45 @@
       if (!target) return;
       target.tabIndex = -1;
       target.focus({ preventScroll: true });
-      reveal(target);
+      if (matchMedia('(max-width: 960px)').matches) scrollStepTop();
+      else reveal(target);
+    }
+
+    // Only an explicit setting choice can represent the shopper's actual ring.
+    // Inspiration is independent of diamond price, carat and inventory ordering.
+    const inspirationNames = { oval: 'Oval solitaire', round: 'Round pavé', emerald: 'Emerald three-stone', pear: 'Pear solitaire' };
+    function inspirationPhoto(shape) {
+      return !isColored(state.filters.origin) && !state.filters.design && !state.filters.metal && !state.filters.style &&
+        Object.hasOwn(inspirationNames, shape) && safeURL(cfg.inspiration?.[shape]);
     }
     function studioMedia(row, design, mode) {
-      const photo = mode === 'ring' ? design?.image : row?.image_urls?.find(safeURL);
+      const ring = mode === 'ring';
+      const photo = ring ? design?.image : row?.image_urls?.find(safeURL);
       const clip = row?.video_urls?.find(safeURL);
-      const title = mode === 'ring' ? design?.title : row && stoneTitle(row);
+      const title = ring ? design?.title : row && stoneTitle(row);
+      const label = ring ? (design?.inspiration ? 'Setting inspiration' : 'Your setting') : 'Diamond only';
       const media = mode === 'video' && safeURL(clip)
         ? `<video controls playsinline muted preload="metadata" src="${esc(safeURL(clip))}"></video>`
-        : image(photo, title, 'studio-image', true);
+        : image(photo, label + ' · ' + title, 'studio-image', true);
       if (!media) return '';
-      return `<div class="studio-visual">${media}</div><div class="studio-media-bar"><span>${esc(mode === 'ring' ? (design.shape || row?.shape || '') + ' setting example · ' + (design.metal || design.title) : title)}</span><div>${design?.image ? button('Ring', 'studio-ring', 'studio-tab', `aria-pressed="${mode === 'ring'}"`) : ''}${row?.image_urls?.some(safeURL) ? button('Diamond', 'studio-diamond', 'studio-tab', `aria-pressed="${mode === 'diamond'}"`) : ''}${row?.video_urls?.some(safeURL) ? button('video', 'studio-video', 'studio-tab', `aria-pressed="${mode === 'video'}"`) : ''}</div></div>`;
+      const tab = (name, key) => button(name, 'studio-' + key, 'studio-tab', `aria-pressed="${mode === key}"`);
+      const tabs = [
+        design?.image ? tab('Ring', 'ring') : '',
+        row?.image_urls?.some(safeURL) ? tab('Diamond', 'diamond') : '',
+        clip ? tab('Video', 'video') : ''
+      ].filter(Boolean);
+      const zoom = mode === 'video' ? '' : `<button type="button" class="studio-zoom" aria-label="Enlarge photo" data-action="studio-zoom"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg></button>`;
+      return `<div class="studio-preview ${ring && design?.inspiration ? 'editorial' : ''}"><div class="studio-visual">${media}${zoom}</div><div class="studio-media-bar"><div><small>${label}</small><strong>${esc(title)}</strong></div>${tabs.length > 1 ? `<div class="studio-toggle">${tabs.join('')}</div>` : ''}</div></div>`;
     }
     function updateStudio() {
       const host = main.querySelector('[data-studio-media]');
       if (!host) return;
       const row = state.rows[previewIndex];
-      const shape = row?.shape || focusShape || state.setting?.shape || state.filters.shape.split(',')[0];
-      const matching = supplierDesigns.filter(d => !d.genericPhoto && safeURL(d.image) &&
-        d.shape.toLowerCase() === String(shape || '').toLowerCase() &&
-        (!state.filters.design || state.filters.design === d.reference) &&
-        (!state.filters.metal || metalOf(d.metal) === state.filters.metal) &&
-        (!state.filters.style || state.filters.style === d.style));
-      const design = state.setting || matching.sort((a, b) => Math.abs(a.center - row?.carat) - Math.abs(b.center - row?.carat))[0];
+      const shape = String(row?.shape || focusShape || state.setting?.shape || state.filters.shape.split(',')[0]).toLowerCase();
+      const chosen = state.setting || (state.filters.design && supplierDesigns.find(d =>
+        d.reference === state.filters.design && d.shape.toLowerCase() === shape && !d.genericPhoto));
+      const editorial = inspirationPhoto(shape);
+      const design = chosen || (editorial && { image: editorial, title: inspirationNames[shape], inspiration: true });
       const hasPhoto = row?.image_urls?.some(safeURL);
       const video = row?.video_urls?.some(safeURL);
       let mode = previewMode;
@@ -580,7 +596,7 @@
       if (target) {
         const handle = row && stoneHandle(row);
         const url = handlePattern.test(handle || '') ? route('products/' + handle) : '';
-        target.innerHTML = row ? `<div class="studio-buy-line"><div><span class="quiet">Diamond only</span><strong>${rowPrice(row)}</strong></div>${button((state.setting || state.filters.design && design?.price) ? 'review_ring' : 'choose_setting', 'quick-' + previewIndex)}</div>${url ? `<a class="link" href="${esc(url)}">Buy the diamond alone</a>` : ''}`
+        target.innerHTML = row ? `<div class="studio-buy-line"><div><span class="quiet">Diamond only</span><strong>${rowPrice(row)}</strong></div>${button((state.setting || state.filters.design && design?.price) ? 'review_ring' : 'Choose a setting', 'quick-' + previewIndex)}</div>${url ? `<a class="link" href="${esc(url)}">Buy the diamond alone</a>` : ''}`
           : state.rows.length ? '<p class="quiet">Select a diamond above to preview it and continue.</p>' : '';
       }
     }
@@ -593,16 +609,17 @@
       // The most recently checked shape may only appear on later pages.
       // Keep its example visible without pairing it with another shape's price.
       const waitingForPick = focusShape && preferred < 0 && state.filters.shape.includes(',') &&
-        supplierDesigns.some(d => !d.genericPhoto && d.shape === focusShape && safeURL(d.image));
+        inspirationPhoto(focusShape.toLowerCase());
       previewIndex = current >= 0 ? current : preferred >= 0 ? preferred : waitingForPick ? -1 : selected >= 0 ? selected : 0;
+      visibleRows = Math.max(visibleRows, previewIndex + 1);
       return `<div class="studio-list">${rows.map((row, i) => {
         const info = [t(row.kind === 'natural' ? 'natural' : 'lab'), row.color, row.clarity, row.cut, row.lab].filter(Boolean).join(' · ');
-        return `<article class="product studio-row"><button type="button" class="studio-pick" data-preview-index="${i}" data-action="studio-pick" aria-pressed="false"><span class="studio-dot"></span>${image(row.image_urls?.[0])}<span class="studio-facts"><strong>${esc(stoneTitle(row))}</strong><small>${esc(info)}</small>${faceUpText(row.measurements) ? `<small>${esc(faceUpText(row.measurements))}</small>` : ''}</span><strong>${rowPrice(row)}</strong></button><button type="button" class="studio-info" data-action="details-${i}" aria-label="${esc(t('view_details') + ' · ' + stoneTitle(row))}">i</button></article>`;
+        return `<article class="product studio-row" ${i >= visibleRows ? 'hidden' : ''}><button type="button" class="studio-pick" data-preview-index="${i}" data-action="studio-pick" aria-pressed="false"><span class="studio-dot"></span>${image(row.image_urls?.[0])}<span class="studio-facts"><strong>${esc(stoneTitle(row))}</strong><small>${esc(info)}</small>${faceUpText(row.measurements) ? `<small class="studio-dimensions">${esc(faceUpText(row.measurements))}</small>` : ''}</span><strong>${rowPrice(row)}</strong></button><button type="button" class="studio-info" data-action="details-${i}" aria-label="${esc(t('view_details') + ' · ' + stoneTitle(row))}"><span aria-hidden="true">i</span></button></article>`;
       }).join('')}</div>`;
     }
     function studioCatalog(results) {
       const switchPath = state.setting ? button('back', 'back-step', 'link') : state.diamond ? button('choose_setting', 'change-setting', 'link') : button('start_setting', 'start-setting', 'link');
-      return `<div class="studio-grid"><section class="studio-search"><div class="heading"><h2>${esc(t('choose_diamond'))}</h2>${switchPath}</div>${state.setting ? `<p class="quiet">${esc(state.setting.title)}</p>` : ''}${filters()}</section><section data-diamond-matches hidden><div data-studio-media hidden></div><button type="button" class="link studio-refine" data-action="studio-refine">Edit filters</button>${results}<div data-studio-buy></div></section></div>`;
+      return `<div class="studio-grid"><section class="studio-search"><div class="heading"><h2>${esc(t('choose_diamond'))}</h2>${switchPath}</div>${state.setting ? `<p class="quiet">${esc(state.setting.title)}</p>` : ''}${filters()}</section><section data-diamond-matches hidden><div data-studio-media hidden></div>${results}<div data-studio-buy></div></section></div>`;
     }
     function activeDesign() {
       const form = main.querySelector('[data-design-checkout][open] [data-buy-design]');
@@ -634,7 +651,7 @@
       const labels = first === 'setting' ? ['Setting', 'Diamond', 'Review'] : ['Diamond', 'Setting', 'Review'];
       root.querySelectorAll('[data-stage]').forEach(el => {
         const n = Number(el.dataset.stage);
-        el.textContent = n + ' · ' + labels[n - 1];
+        el.innerHTML = `<span class="studio-step" aria-hidden="true">${n < stage ? '✓' : n}</span>${labels[n - 1]}`;
         el.classList.toggle('active', n === stage);
         if (n === stage) el.setAttribute('aria-current','step'); else el.removeAttribute('aria-current');
       });
@@ -660,7 +677,7 @@
 
     function catalogShell() {
       const k = state.kind;
-      const results = `<div class="toolbar"><span class="quiet" data-count aria-live="polite"></span>${k === 'diamond' ? `<label>${esc(t('sort'))}<select data-sort>${['price_asc', 'price_desc', 'carat_asc', 'carat_desc'].map(s => `<option value="${s}" ${state.filters.sort === s ? 'selected' : ''}>${esc(t(s))}</option>`).join('')}</select></label>` : ''}</div><div data-results></div><div class="pager" data-pager></div><p class="quiet rule">${esc(t(k === 'diamond' ? (isColored(state.filters.origin) ? 'colored_prices' : 'unit_usd') : 'setting_only'))}</p>`;
+      const results = `<div class="toolbar"><span class="quiet" data-count aria-live="polite"></span>${k === 'diamond' ? `<label><select data-sort aria-label="${esc(t('sort'))}">${['price_asc', 'price_desc', 'carat_asc', 'carat_desc'].map(s => `<option value="${s}" ${state.filters.sort === s ? 'selected' : ''}>${esc(t(s))}</option>`).join('')}</select></label>` : ''}</div><div data-results></div><div class="studio-links"><div class="pager" data-pager></div>${k === 'diamond' ? button('Edit filters', 'studio-refine', 'link studio-refine') : ''}</div><p class="quiet rule studio-pricing">${esc(t(k === 'diamond' ? (isColored(state.filters.origin) ? 'colored_prices' : cfg.currency === 'USD' ? 'diamond_only' : 'unit_usd') : 'setting_only'))}</p>`;
 
       main.innerHTML = k === 'diamond' ? studioCatalog(results) : `<div class="heading"><h2>${esc(t('choose_setting'))}</h2>${button('back', 'back-step', 'link')}</div>${filters()}${results}`;
 
@@ -2338,11 +2355,20 @@
 
       const apply = main.querySelector('.lm-dfilter__apply');
       if (apply) apply.textContent = 'View ' + counted('results', response.total ?? state.rows.length);
+      visibleRows = Math.max(4, (state.returnIndex ?? 0) + 1);
       result.innerHTML = state.rows.length ? previewRows(state.rows) : empty();
       updateStudio();
 
       returnToCard();
-      if (pager) pager.innerHTML = state.totalPages > 1 ? `${button('previous', 'previous', 'secondary', state.page <= 1 ? 'disabled' : '')}<span class="quiet">${esc(t('page', { page: state.page, pages: state.totalPages }))}</span>${button('next', 'next', 'secondary', state.page >= state.totalPages ? 'disabled' : '')}` : '';
+
+      if (pager) {
+        const more = state.rows.length > visibleRows ? button('View more diamonds', 'studio-more', 'link') : '';
+        const previous = state.page > 1 ? button('previous', 'previous', 'link') : '';
+        const next = state.page < state.totalPages ? button('next', 'next', 'link') : '';
+        const pages = previous || next ? `<span class="studio-pages" ${more ? 'hidden' : ''}>${previous}<span>${state.page} / ${state.totalPages}</span>${next}</span>` : '';
+        pager.innerHTML = more + pages;
+      }
+
     }
     function searchFailed(result, timedOut) {
       const count = main.querySelector('[data-count]');
@@ -2979,7 +3005,11 @@
       const img = event.target;
       if (!img.matches?.('.studio-grid img')) return;
       img.hidden = true;
-      if (img.closest('.studio-visual')) img.parentElement.hidden = true;
+      if (img.closest('.studio-visual')) {
+        if (img.closest('.editorial') && state.rows[previewIndex]?.image_urls?.some(safeURL)) {
+          previewMode = 'diamond'; updateStudio();
+        } else img.parentElement.hidden = true;
+      }
     }, true);
 
     root.addEventListener('click', async event => {
@@ -3000,6 +3030,32 @@
       if (!el || el.disabled || state.busy) return;
       const action = el.dataset.action;
 
+      
+      if (action === 'studio-zoom') {
+        const img = el.parentElement.querySelector('img');
+        if (!img || !img.complete || !img.naturalWidth) return;
+        const dialog = document.createElement('dialog');
+        dialog.className = 'studio-lightbox';
+        dialog.setAttribute('aria-label', img.alt);
+        dialog.innerHTML = `<button type="button" aria-label="Close photo">×</button>${image(img.src, img.alt, '', true)}<p>${esc(img.alt)}</p>`;
+        root.append(dialog);
+        dialog.addEventListener('click', e => { if (e.target === dialog || e.target.closest('button')) dialog.close(); });
+        dialog.addEventListener('close', () => { dialog.remove(); el.focus({ preventScroll: true }); }, { once: true });
+        dialog.showModal();
+        return;
+      }
+      if (action === 'studio-more') {
+        const cards = [...main.querySelectorAll('.studio-row[hidden]')];
+        cards.slice(0, 4).forEach(card => { card.hidden = false; });
+        visibleRows += 4;
+        if (cards.length <= 4) {
+          el.hidden = true;
+          const pages = main.querySelector('.studio-pages');
+          if (pages) pages.hidden = false;
+        }
+        cards[0]?.querySelector('.studio-pick')?.focus({ preventScroll: true });
+        return;
+      }
       if (action === 'studio-pick') {
         previewIndex = Number(el.dataset.previewIndex);
         focusShape = state.rows[previewIndex]?.shape || '';
