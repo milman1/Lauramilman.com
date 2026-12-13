@@ -65,6 +65,22 @@ describe('ring checkout preflight', () => {
     })).rejects.toThrow('service unavailable');
   });
 
+
+  it('allows two independently sized design bands and rejects unavailable, duplicate or unrelated items', async () => {
+    const group = { _lm_design_order: 'design-2', _lm_setting_handle: 'made-to-order-ring-setting', _lm_diamond_handle: stone.handle };
+    const design = { ...setting, handle: group._lm_setting_handle, properties: group };
+    const diamond = { ...stone, properties: { ...group, 'Set in': 'Oval solitaire' } };
+    const first = { ...band, properties: { ...group, _lm_band_handle: band.handle, _lm_band_slot: '0' } };
+    const partner = { ...band, variant_id: 5, handle: 'satin-band', properties: { ...group, _lm_band_handle: 'satin-band', _lm_band_slot: '1' } };
+    const products = [available(design), available(diamond), available(first), available(partner)];
+    const lines = [design, diamond, first];
+    expect(await inspect(read(lines, ...products))).toEqual([]);
+    expect(await inspect(read([...lines, partner], ...products))).toEqual([]);
+    expect(await inspect(read([...lines, partner], ...products.slice(0, 3)))).toHaveLength(1);
+    expect(await inspect(read([...lines, first], ...products))).toHaveLength(1);
+    expect(await inspect(read([...lines, { ...ordinary, properties: group }], ...products, available(ordinary)))).toHaveLength(1);
+  });
+
   it('checks made-to-order groups as a pair too', async () => {
     const design = { ...setting, handle: 'made-to-order-ring-setting', properties: { _lm_design_order: 'design-1' } };
     const designStone = { ...stone, properties: { _lm_design_order: 'design-1', 'Set in': 'Oval solitaire' } };
