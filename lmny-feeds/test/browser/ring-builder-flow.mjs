@@ -6,6 +6,7 @@ const settings=fixtures.settings,baseStones=fixtures.stones,raw=fixtures.diamond
 {const round=fixtures.settings.find(p=>p.shape==='Round');const white=structuredClone(round);white.handle='round-white-setting';white.title='Round setting in White Gold';white.options[1].values=['14K White Gold'];white.variants=white.variants.filter(v=>v.options[1]==='14K Yellow Gold').map(v=>({...v,id:v.id+500000,price:v.price+5000,options:[v.options[0],'14K White Gold']}));white.videos=['https://media.example/setting.mp4'];settings.push(white);}
 baseStones.forEach(s=>{s.measurements='8.25 X 5.60 X 3.54';});
 const cfg={settings,copy:JSON.parse(fs.readFileSync(repo+'/locales/en.default.json','utf8').replace(/^\s*\/\*[\s\S]*?\*\//, '')).ring_flow,apiBase:'https://fixtures.supabase.co/functions/v1/diamonds',apiKey:'',root:'/',cartUrl:'/cart',contact:'/pages/contact',appointment:'/pages/private-clients',meeting:'https://calendly.com/hello-lauramilman/30min',virtualMeeting:'https://calendly.com/hello-lauramilman/virtual-meeting',sizeGuide:'/pages/ring-size-guide',currency:'USD'};
+cfg.inspiration=Object.fromEntries(['oval','round','emerald','pear'].map(name=>[name,'/assets/lmny-inspiration-'+name+'.webp']));
 const pixel='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=';
 const fixtureImages={setting:[{image:pixel}],diamond:[{image:pixel},{image:pixel},{image:pixel}]};
 cfg.copy.tax_shipping = 'Tax &amp; shipping calculated at checkout.';
@@ -315,6 +316,15 @@ console.log('PASS optional band variants, subtotal, responsive layout, checkout,
  await findDiamonds(p);
  assert.equal(await p.locator('.studio-refine').isVisible(), true);
  assert.equal(await p.locator('.studio-image').isVisible(), true);
+ assert.match(await p.locator('.studio-image').getAttribute('src'), /lmny-inspiration-oval\.webp/);
+ assert.equal(await p.locator('.studio-media-bar small').textContent(), 'Setting inspiration');
+ assert.equal(await p.locator('.studio-media-bar strong').textContent(), 'Oval solitaire');
+ assert.equal(await p.locator('[data-studio-buy] .quiet').textContent(), 'Diamond only');
+ assert.ok(await p.locator('.studio-row').evaluateAll(cards => cards.every(card => card.scrollWidth <= card.clientWidth + 1)));
+ await click(p,'studio-diamond');
+ assert.match(await p.locator('.studio-image').getAttribute('src'), /diamond\.jpg/);
+ await click(p,'studio-ring');
+ assert.match(await p.locator('.studio-image').getAttribute('src'), /lmny-inspiration-oval\.webp/);
  await click(p,'studio-refine');await p.locator('#DiamondFilterForm').waitFor();await findDiamonds(p);
  await p.locator('[data-action="details-2"]').scrollIntoViewIfNeeded();await p.evaluate(()=>scrollBy(0,600));
  await click(p,'details-2');await p.locator('.detail').waitFor();
