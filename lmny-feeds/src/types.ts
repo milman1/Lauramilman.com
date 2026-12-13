@@ -39,6 +39,8 @@ export interface StoneItem {
   rapPriceUsd?: number;
   imageUrls: string[];
   videoUrls: string[];
+  /** Private fulfillment reference when the original public SKU is retained. */
+  sourceStockRef?: string;
   /** Admin-only $app.supplier value. Unset means Belgium Dia. */
   supplier?: string;
   /**
@@ -109,6 +111,12 @@ export interface CatalogEntry {
   contentHash: string | null;
   certNumber?: string | null;
   gradingLab?: string | null;
+  shape?: string | null;
+  carat?: string | null;
+  color?: string | null;
+  clarity?: string | null;
+  variantId?: string;
+  sourceStockRef?: string | null;
   onlineStoreUrl?: string | null;
   tags: string[];
   /** READY media of any type. Zero means the product shows no picture at all. */

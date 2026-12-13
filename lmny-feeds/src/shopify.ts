@@ -170,6 +170,11 @@ export function parseFeedCatalogRows(lines: unknown[]): CatalogEntry[] {
         contentHash: (r.metafield as { value: string } | null)?.value ?? null,
         certNumber: (r.certNumber as { value: string } | null)?.value ?? null,
         gradingLab: (r.gradingLab as { value: string } | null)?.value ?? null,
+        shape: (r.shape as { value: string } | null)?.value ?? null,
+        carat: (r.carat as { value: string } | null)?.value ?? null,
+        color: (r.color as { value: string } | null)?.value ?? null,
+        clarity: (r.clarity as { value: string } | null)?.value ?? null,
+        sourceStockRef: (r.sourceStockRef as { value: string } | null)?.value ?? null,
         onlineStoreUrl: typeof r.onlineStoreUrl === 'string' ? r.onlineStoreUrl : null,
         uploadifyMetafields,
         uploadifyActive,
@@ -201,6 +206,10 @@ export function parseFeedCatalogRows(lines: unknown[]): CatalogEntry[] {
       continue;
     }
     if (r.inventoryItem !== undefined || typeof r.inventoryQuantity === 'number' || typeof r.sku === 'string') {
+      if (typeof r.id === 'string' && r.id.startsWith('gid://shopify/ProductVariant/')) {
+        if (parent.variantId === undefined) parent.variantId = r.id;
+        else if (parent.variantId !== r.id) parent.variantId = '';
+      }
       const item = r.inventoryItem as { id?: string; tracked?: boolean } | null;
       if (typeof item?.tracked === 'boolean') parent.inventoryTracked = item.tracked;
       if (typeof item?.id === 'string') parent.inventoryItemId = item.id;
@@ -433,6 +442,7 @@ export class ShopifyClient {
       // Admin-only (app-owned, storefront NONE); pinned so it sits on the product
       // page, and editable there so the merchant can label pieces no sync knows.
       { namespace: APP_NAMESPACE, key: SUPPLIER_KEY, name: 'Supplier', type: 'single_line_text_field', admin: 'MERCHANT_READ_WRITE', pin: true },
+      { namespace: APP_NAMESPACE, key: 'source_stock_ref', name: 'Supplier stock reference', type: 'single_line_text_field', admin: 'MERCHANT_READ_WRITE', pin: true },
       { namespace: CUSTOM_NAMESPACE, key: 'diamond_shape', name: 'Diamond shape', type: 'single_line_text_field', storefront: 'PUBLIC_READ' },
       { namespace: CUSTOM_NAMESPACE, key: 'carat_weight', name: 'Carat weight', type: 'number_decimal', storefront: 'PUBLIC_READ' },
       { namespace: CUSTOM_NAMESPACE, key: 'color', name: 'Color', type: 'single_line_text_field', storefront: 'PUBLIC_READ' },
@@ -682,13 +692,18 @@ export class ShopifyClient {
             metafield(namespace: "${METAFIELD_NAMESPACE}", key: "content_hash") { value }
             certNumber: metafield(namespace: "${METAFIELD_NAMESPACE}", key: "cert_number") { value }
             gradingLab: metafield(namespace: "${METAFIELD_NAMESPACE}", key: "lab") { value }
+            shape: metafield(namespace: "${CUSTOM_NAMESPACE}", key: "diamond_shape") { value }
+            carat: metafield(namespace: "${CUSTOM_NAMESPACE}", key: "carat_weight") { value }
+            color: metafield(namespace: "${CUSTOM_NAMESPACE}", key: "color") { value }
+            clarity: metafield(namespace: "${CUSTOM_NAMESPACE}", key: "clarity") { value }
+            sourceStockRef: metafield(namespace: "${APP_NAMESPACE}", key: "source_stock_ref") { value }
             onlineStoreUrl
             supplier: metafield(namespace: "${APP_NAMESPACE}", key: "${SUPPLIER_KEY}") { value }
             uploadifyActive: metafield(namespace: "uploadify_product", key: "${UPLOADIFY_ACTIVE_KEY}") { id namespace key value }
             uploadifyVendorSku: metafield(namespace: "uploadify_product", key: "${UPLOADIFY_VENDOR_SKU_KEY}") { value }
             metafields { edges { node { id namespace key } } }
             media { edges { node { status mediaContentType } } }
-            variants { edges { node { sku inventoryQuantity inventoryItem { id tracked } } } }
+            variants { edges { node { id sku inventoryQuantity inventoryItem { id tracked } } } }
           }
         }
       }
@@ -1021,7 +1036,7 @@ export class ShopifyClient {
    * Idempotent: an existing redirect for the path comes back as TAKEN and is
    * treated as success.
    */
-  async redirectProductUrl(handle: string, target: string): Promise<string[]> {
+  async redirectProductUrl(handle: string, target: string, allowExisting = true): Promise<string[]> {
     const data = await this.gql<{
       urlRedirectCreate: { userErrors: Array<{ code: string | null; message: string }> };
     }>(
@@ -1033,7 +1048,7 @@ export class ShopifyClient {
       }`,
       { redirect: { path: `/products/${handle}`, target } },
     );
-    return data.urlRedirectCreate.userErrors.filter((e) => e.code !== 'TAKEN').map((e) => e.message);
+    return data.urlRedirectCreate.userErrors.filter((e) => allowExisting ? e.code !== 'TAKEN' : true).map((e) => e.message);
   }
 
   /** Read saved specs only for diamond products needing a new redirect. */
@@ -1107,28 +1122,58 @@ export class ShopifyClient {
 
   /** Read every redirect, including later pages, to retry only missing paths. */
   async redirectPaths(): Promise<Set<string>> {
-    const paths = new Set<string>();
+    return new Set((await this.redirectRecords()).keys());
+  }
+
+  async redirectRecords(): Promise<Map<string, { id: string; target: string }>> {
+    const records = new Map<string, { id: string; target: string }>();
     let cursor: string | null = null;
     do {
       const data: { urlRedirects: {
-        nodes: Array<{ path: string }>;
+        nodes: Array<{ id: string; path: string; target: string }>;
         pageInfo: { hasNextPage: boolean; endCursor: string | null };
       } } = await this.gql(
         `query($after: String) {
           urlRedirects(first: 250, after: $after) {
-            nodes { path }
+            nodes { id path target }
             pageInfo { hasNextPage endCursor }
           }
         }`,
         { after: cursor },
       );
-      for (const row of data.urlRedirects.nodes) paths.add(row.path);
+      for (const row of data.urlRedirects.nodes) records.set(row.path, { id: row.id, target: row.target });
       const page = data.urlRedirects.pageInfo;
       if (!page.hasNextPage) break;
       if (!page.endCursor || page.endCursor === cursor) throw new Error('Redirect pagination did not advance');
       cursor = page.endCursor;
     } while (true);
-    return paths;
+    return records;
+  }
+
+  async updateProductRedirect(id: string, path: string, target: string): Promise<string[]> {
+    const data = await this.gql<{ urlRedirectUpdate: { userErrors: Array<{ message: string }> } }>(
+      `mutation($id: ID!, $redirect: UrlRedirectInput!) {
+        urlRedirectUpdate(id: $id, redirect: $redirect) { userErrors { message } }
+      }`, { id, redirect: { path, target } },
+    );
+    return data.urlRedirectUpdate.userErrors.map(error => error.message);
+  }
+
+  async onlineDiamondHandles(ids: string[]): Promise<Set<string>> {
+    const handles = new Set<string>();
+    for (let offset = 0; offset < ids.length; offset += 100) {
+      const data = await this.gql<{ nodes: Array<{
+        handle?: string; status?: string; onlineStoreUrl?: string | null;
+      } | null> }>(
+        `query($ids: [ID!]!) { nodes(ids: $ids) {
+          ... on Product { handle status onlineStoreUrl }
+        } }`, { ids: ids.slice(offset, offset + 100) },
+      );
+      for (const row of data.nodes) {
+        if (row?.handle && row.status === 'ACTIVE' && row.onlineStoreUrl) handles.add(row.handle);
+      }
+    }
+    return handles;
   }
 
   /**
