@@ -604,9 +604,9 @@
     var sourceUrl = '/products/' + criteria.original;
     var source = '<div class="lm-alt__footer">' +
       '<button type="button" class="lm-alt__source" data-reserve-stone' +
-      ' data-reserve-title="' + escapeAttr('Find a diamond like ' + criteria.original) + '"' +
-      ' data-reserve-url="' + escapeAttr(sourceUrl) + '">Ask us to source a similar diamond</button></div>';
-    var title = '<h2 class="lm-alt__title" id="lm-archived-title">That diamond is no longer available</h2>';
+      ' data-reserve-title="' + escapeAttr('Check availability or find a diamond like ' + criteria.original) + '"' +
+      ' data-reserve-url="' + escapeAttr(sourceUrl) + '">Check availability or request a similar diamond</button></div>';
+    var title = '<h2 class="lm-alt__title" id="lm-archived-title">That diamond is currently unavailable</h2>';
     var open = '<section class="lm-alt" aria-labelledby="lm-archived-title">' + title;
     host.innerHTML = open + '<p class="lm-alt__intro">Checking for comparable stones…</p>' + source + '</section>';
     var controller = new AbortController();

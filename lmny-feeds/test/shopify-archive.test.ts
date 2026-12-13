@@ -50,3 +50,29 @@ it('reads archived diamond specs in bounded batches and skips active products', 
   expect(specs.get('gid://shopify/Product/100')).toEqual({ shape: 'Oval', carat: '2.35' });
   expect(specs.has('gid://shopify/Product/99')).toBe(false);
 });
+
+it('uses the Shopify urlRedirect argument for managed redirects', async () => {
+  let body: any;
+  vi.stubGlobal('fetch', vi.fn(async (_url, init) => {
+    body = JSON.parse(init.body);
+    return Response.json({ data: { urlRedirectUpdate: { userErrors: [] } } });
+  }));
+  const client = new ShopifyClient('example.myshopify.com', 'test-token');
+  const path = '/products/lg-old', target = '/products/lg-active?lmny_exact_redirect=lg-old';
+  await client.updateProductRedirect('1', path, target);
+  expect(body.query).toContain('urlRedirectUpdate(id: $id, urlRedirect: $redirect)');
+  expect(body.variables).toEqual({ id: '1', redirect: { path, target } });
+});
+
+it('takes missing stones off sale without deleting the original identity', async () => {
+  let product: any;
+  vi.stubGlobal('fetch', vi.fn(async (_url, init) => {
+    product = JSON.parse(init.body).variables.product;
+    return Response.json({ data: { productUpdate: { userErrors: [] } } });
+  }));
+  const client = new ShopifyClient('example.myshopify.com', 'test-token');
+  await client.archiveProduct('1', 'temporarily_unavailable');
+  expect(product).toMatchObject({ id: '1', status: 'ARCHIVED', metafields: [
+    { namespace: '$app', key: 'stone_availability', value: 'temporarily_unavailable' },
+  ] });
+});

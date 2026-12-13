@@ -1095,15 +1095,22 @@ export class ShopifyClient {
     return specs;
   }
 
-  async archiveProduct(id: string): Promise<string[]> {
+  async archiveProduct(id: string, availability?: 'temporarily_unavailable'): Promise<string[]> {
     const data = await this.gql<{
       productUpdate: { userErrors: Array<{ message: string }> };
     }>(
       `mutation($product: ProductUpdateInput!) {
         productUpdate(product: $product) { userErrors { message } }
       }`,
-      { product: { id, status: 'ARCHIVED' } },
+      { product: { id, status: 'ARCHIVED', ...(availability ? { metafields: [
+        { namespace: APP_NAMESPACE, key: 'stone_availability', type: 'single_line_text_field', value: availability },
+      ] } : {}) } },
     );
+    if (availability && data.productUpdate.userErrors.length) {
+      // Never leave a missing stone for sale because its private marker failed.
+      console.warn('Retrying stone archive without availability metadata', id);
+      return this.archiveProduct(id);
+    }
     return data.productUpdate.userErrors.map((e) => e.message);
   }
 
@@ -1153,7 +1160,7 @@ export class ShopifyClient {
   async updateProductRedirect(id: string, path: string, target: string): Promise<string[]> {
     const data = await this.gql<{ urlRedirectUpdate: { userErrors: Array<{ message: string }> } }>(
       `mutation($id: ID!, $redirect: UrlRedirectInput!) {
-        urlRedirectUpdate(id: $id, redirect: $redirect) { userErrors { message } }
+        urlRedirectUpdate(id: $id, urlRedirect: $redirect) { userErrors { message } }
       }`, { id, redirect: { path, target } },
     );
     return data.urlRedirectUpdate.userErrors.map(error => error.message);

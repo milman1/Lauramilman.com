@@ -117,7 +117,7 @@ interface ExactRedirectClient extends RedirectClient {
 /** The marker identifies redirects owned by the feed and permits a later fallback. */
 const EXACT_MARKER = 'lmny_exact_redirect';
 
-export async function reconcileExactLabRedirects(
+export async function reconcileStoneRedirects(
   client: ExactRedirectClient,
   catalog: CatalogEntry[],
   aliases: ReadonlyMap<string, CatalogEntry>,
@@ -130,20 +130,28 @@ export async function reconcileExactLabRedirects(
   // Cap candidate reads as well as writes. Already-correct redirects are
   // skipped before the cap so subsequent runs work through the backlog.
   const candidates: Array<{ source: CatalogEntry; destination?: CatalogEntry; existing?: RedirectRecord }> = [];
+  const upgrades: typeof candidates = [];
   const catalogByHandle = new Map(catalog.map(entry => [entry.handle, entry]));
   for (const entry of catalog) {
-    if (entry.status !== 'ARCHIVED' || kindForHandle(entry.handle) !== 'lab') continue;
+    const kind = kindForHandle(entry.handle);
+    if (entry.status !== 'ARCHIVED' || !kind || kind === 'watch' || entry.handle.startsWith('lg-color-')) continue;
     const existing = redirects.get(`/products/${entry.handle}`);
     const target = existing?.target ?? '';
-    const managedExact = target.startsWith('/products/lg-') &&
+    const managedExact = target.startsWith(kind === 'lab' ? '/products/lg-' : '/products/nd-') &&
       new URLSearchParams(target.split('?')[1]).get(EXACT_MARKER) === entry.handle;
-    const managedCollection = target.startsWith(`${TARGETS.lab}?`) &&
+    const managedCollection = target.startsWith(`${TARGETS[kind]}?`) &&
       new URLSearchParams(target.split('?')[1]).get('lmny_redirect') === entry.handle;
     if (existing && !managedExact && !managedCollection) continue;
     const destination = aliases.get(entry.handle);
+    if (destination && kindForHandle(destination.handle) !== kind) continue;
     if (destination) {
       const desired = `/products/${destination.handle}?${EXACT_MARKER}=${entry.handle}`;
       if (desired !== target) candidates.push({ source: entry, destination, existing });
+    } else if (managedCollection && entry.shape && Number(entry.carat) > 0 && entry.color && entry.clarity) {
+      // Only migrate the known feed format. Preserve custom destinations and filters.
+      const params = new URLSearchParams(target.split('?')[1]);
+      const allowed = new Set(['lmny_redirect', 'shape', 'min_carat', 'max_carat']);
+      if ([...params.keys()].every(key => allowed.has(key))) upgrades.push({ source: entry, existing });
     } else if (managedExact) {
       const currentTarget = target.split('?')[0]!.slice('/products/'.length);
       // A supplier outage can withhold the offer from this run's eligible
@@ -154,7 +162,7 @@ export async function reconcileExactLabRedirects(
     }
   }
 
-  const batch = candidates.slice(0, budget);
+  const batch = candidates.concat(upgrades).slice(0, budget);
   if (!batch.length) return { plan: [], updated: 0, errors };
   const sourceSpecs = await client.archivedDiamondRedirectSpecs(batch.map(row => row.source.id));
   const destinations = batch.flatMap(row => row.destination ? [row.destination.id] : []);
@@ -164,7 +172,8 @@ export async function reconcileExactLabRedirects(
     if (!specs || (destination && !online.has(destination.handle))) continue;
     const target = destination
       ? `/products/${destination.handle}?${EXACT_MARKER}=${source.handle}`
-      : archiveRedirectTarget('lab', source.handle, specs);
+      : archiveRedirectTarget(kindForHandle(source.handle)!, source.handle, specs);
+    if (target === existing?.target) continue;
     changes.push({ handle: source.handle, target, existing });
   }
 

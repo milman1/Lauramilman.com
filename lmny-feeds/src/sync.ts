@@ -13,16 +13,15 @@
 import { supplierBackfillWrites } from './supplierBackfill.js';
 import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, protectIncompleteDiamondFeeds } from './feedSafety.js';
 import { ACCEPTED_DIAMOND_FEED_DROPS } from '../config/pricing.js';
-import { reconcileArchiveRedirects, reconcileExactLabRedirects } from './archiveRedirects.js';
+import { reconcileArchiveRedirects, reconcileStoneRedirects } from './archiveRedirects.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
 import { catchUpLooseDiamondChannels } from './channelCatchUp.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describeSnapshot, feedSnapshotInfo, fetchBelgiumDiaFeed } from './feeds/belgiumdia.js';
 import { fetchLgdLabRows, lgdLabEnabled, normalizeLgdLab } from './feeds/lgd.js';
-import { fetchSrdRows, isSrdHandle, isSrdStockRef, srdEnabled, normalizeSrd } from './feeds/srd.js';
-import { dedupeByCert } from './certDedup.js';
-import { exactLabAliases, labSourceHandle, labSourceHealthy, labStockSourceHealthy, planLabListings } from './labListingContinuity.js';
+import { fetchSrdRows, srdEnabled, normalizeSrd } from './feeds/srd.js';
+import { exactStoneAliases, sourceHandle, sourceHealthy, planStoneListings } from './labListingContinuity.js';
 import { fetchAllowedWatchStocks, fetchTlvWatchStocks } from './feeds/watchPartners.js';
 import { FEED_FETCH_ORDER, parseEnabledFeeds } from './feeds-config.js';
 import { channelsFor } from '../config/channels.js';
@@ -415,7 +414,7 @@ async function main() {
   // from productSet so a namespace rejection cannot fail the product write.
   // Only watches that passed the gates and watchListsOnUploadify are flagged.
   // A failed TLV stock list must not delete flags the run could not see.
-  const catalogByHandleForUploadify = new Map(catalog.map((c) => [c.handle, c]));
+  const catalogByHandle = new Map(catalog.map((c) => [c.handle, c]));
   if (!tlvWatchListOk && fetchedKinds.has('watch')) {
     const msg =
       'TLV watch list was not read — TLV stocks without a partner name are not imported this run, and existing watch uploadify_active flags stay';
@@ -428,7 +427,7 @@ async function main() {
     .filter((p) => p.item.kind === 'watch')
     .map((p) => {
       const handle = handleFor(p.item);
-      const existing = catalogByHandleForUploadify.get(handle);
+      const existing = catalogByHandle.get(handle);
       return {
         handle,
         ownerId: existing?.id ?? uploadifyOwnerFromSweep.get(handle) ?? null,
@@ -507,19 +506,16 @@ async function main() {
     }
   }
 
-  const belgiumLabOk = fetchedKinds.has('lab') && !flags.limit;
-  const labPlan = planLabListings(publishable, catalog, belgiumLabOk, lgdOk);
-  const other = dedupeByCert(
-    labPlan.kept.filter(row => row.item.kind !== 'lab'),
-    new Set(catalog.filter(entry => entry.status === 'ACTIVE').map(entry => entry.handle)),
-  );
-  publishable.splice(0, publishable.length, ...labPlan.kept.filter(row => row.item.kind === 'lab'), ...other.kept);
-  holds.push(...labPlan.holds, ...other.holds);
-  if (labPlan.holds.length || labPlan.switches || other.holds.length) {
-    const message = `Grading report continuity: ${labPlan.switches} lab supplier changes on existing listings; ${labPlan.holds.length + other.holds.length} offers held.`;
-    console.log(message);
-    notes.push(message);
-  }
+  const health = {
+    lab: fetchedKinds.has('lab') && !flags.limit, natural: fetchedKinds.has('natural') && !flags.limit,
+    lgd: lgdOk, srd: srdOk,
+  };
+  const plan = planStoneListings(publishable, catalog, health);
+  publishable.splice(0, publishable.length, ...plan.kept);
+  holds.push(...plan.holds);
+  const message = `Grading report continuity: ${plan.switches} supplier changes planned; ${plan.holds.length} offers held.`;
+  notes.push(message);
+  console.log(message);
 
   const desired = publishable.map((p) => ({
     handle: handleFor(p.item),
@@ -535,20 +531,14 @@ async function main() {
     ...holds.filter((h) => h.stockRef !== '(unknown)').map((h) => handleForRef(h.kind, h.stockRef)),
   ]);
   const decisions: Decision[] = diffCatalog(desired, catalog, fetchedKinds, presentHandles);
-  const labCatalogByHandle = new Map(catalog.filter(entry => kindForHandle(entry.handle) === 'lab').map(entry => [entry.handle, entry]));
   for (const d of decisions) {
-    const existing = labCatalogByHandle.get(d.handle);
-    if (!existing || d.action !== 'archive') continue;
-    if (!labSourceHealthy(existing, belgiumLabOk, lgdOk)) {
+    const existing = catalogByHandle.get(d.handle);
+    if (!existing || d.action !== 'archive' || kindForHandle(d.handle) === 'watch') continue;
+    if (!sourceHealthy(existing, health)) {
       Object.assign(d, { action: 'skip', reason: 'feed_unavailable' });
-    } else if (presentHandles.has(labSourceHandle(existing))) {
+    } else if (presentHandles.has(sourceHandle(existing))) {
       presentHandles.add(d.handle);
       d.reason = 'held_in_feed';
-    }
-  }
-  if (!srdOk) {
-    for (const d of decisions) {
-      if (d.action === 'archive' && isSrdHandle(d.handle)) Object.assign(d, { action: 'skip', reason: 'feed_unavailable' });
     }
   }
   // Per-row review holds must NOT archive or overwrite an existing watch.
@@ -651,18 +641,16 @@ async function main() {
     );
   }
 
-  const labDestinations = new Set(healthyPublishable
-    .filter(({ item }) => item.kind === 'lab')
+  const stoneDestinations = new Set(healthyPublishable
+    .filter(({ item }) => item.kind !== 'watch' && item.imageUrls.length > 0)
     .map(({ item }) => handleFor(item)));
   if (flags.dryRun) {
     try {
-      const aliases = exactLabAliases(catalog, labDestinations);
-      if (aliases.size) {
-        const result = await reconcileExactLabRedirects(shopify, catalog, aliases, await shopify.redirectRecords(), true);
-        const msg = `Dry run: ${result.plan.length} verified exact-report redirects in the first batch.`;
-        notes.push(msg, ...result.plan.map(row => `${row.handle} → ${row.target}`));
-        console.log(msg);
-      }
+      const aliases = exactStoneAliases(catalog, stoneDestinations);
+      const result = await reconcileStoneRedirects(shopify, catalog, aliases, await shopify.redirectRecords(), true);
+      const msg = `Dry run: ${result.plan.length} verified stone redirects in the first batch.`;
+      notes.push(msg, ...result.plan.map(row => `${row.handle} → ${row.target}`));
+      console.log(msg);
     } catch (err) {
       notes.push(`Exact-report redirect preview unavailable: ${String(err)}`);
     }
@@ -803,7 +791,7 @@ async function main() {
     // productSet keys on id. An update sent without one is treated as a create
     // and rejected as a duplicate handle, so every write carries the catalogue
     // id when the handle is already known.
-    const catalogByHandle = new Map(catalog.map((c) => [c.handle, c]));
+
     const qtyOnlyReasons = new Set(['uploadify_qty_restore', 'uploadify_qty_zero']);
     const qtyOnly = decisions.filter(
       (d) =>
@@ -921,12 +909,12 @@ async function main() {
 
     const writtenHandles = new Set(createdRefs.map(ref => ref.handle));
     for (const { item } of publishable) {
-      if (item.kind !== 'lab' || !item.sourceStockRef) continue;
+      if (item.kind === 'watch' || !item.sourceStockRef) continue;
       const handle = handleFor(item);
       const existing = catalogByHandle.get(handle);
       if (!existing || existing.status !== 'ACTIVE' || !statusByHandle.has(handle) || writtenHandles.has(handle)) continue;
-      if (labSourceHandle(existing) === handleForRef('lab', item.sourceStockRef)) continue;
-      const failures = await shopify.archiveProduct(existing.id);
+      if (sourceHandle(existing) === handleForRef(item.kind, item.sourceStockRef)) continue;
+      const failures = await shopify.archiveProduct(existing.id, 'temporarily_unavailable');
       if (!failures.length) searchStatusByHandle.set(handle, 'ARCHIVED');
       writeErrors.push(`Supplier handoff failed for ${handle}; ${failures.length ? failures.join('; ') : 'listing archived pending retry'}`);
     }
@@ -1071,7 +1059,7 @@ async function main() {
     }
 
     const toRemove = decisions.filter((d) => d.action === 'archive');
-    const archivedThisRun = new Set<string>();
+
     for (const d of toRemove) {
       if (!d.productId) continue;
       if (locationId) {
@@ -1082,10 +1070,11 @@ async function main() {
           );
         }
       }
-      const errors = await shopify.archiveProduct(d.productId);
+      const stone = kindForHandle(d.handle);
+      const errors = await shopify.archiveProduct(d.productId,
+        stone === 'natural' || stone === 'lab' ? 'temporarily_unavailable' : undefined);
       writeErrors.push(...errors.map((e) => `${d.action} ${d.handle}: ${e}`));
       if (errors.length === 0) {
-        archivedThisRun.add(d.handle);
         searchStatusByHandle.set(d.handle, 'ARCHIVED');
       }
     }
@@ -1095,20 +1084,20 @@ async function main() {
     let redirectRecords: Awaited<ReturnType<typeof shopify.redirectRecords>> | undefined;
     try {
       redirectRecords = await shopify.redirectRecords();
-      const aliases = exactLabAliases(redirectCatalog, labDestinations);
-      const exact = await reconcileExactLabRedirects(shopify, redirectCatalog, aliases, redirectRecords, false);
-      notes.push(`Exact-report lab redirects: ${exact.updated} repaired.`);
+      const aliases = exactStoneAliases(redirectCatalog, stoneDestinations);
+      const exact = await reconcileStoneRedirects(shopify, redirectCatalog, aliases, redirectRecords, false);
+      notes.push(`Exact and enriched stone redirects: ${exact.updated} repaired.`);
       redirectErrors.push(...exact.errors);
     } catch (err) {
       redirectErrors.push(`exact-report redirects: ${String(err)}`);
     }
     // A separate, bounded pass retries missing redirects for old archives too.
-    // Present/held products and failed feed segments never enter this pass.
+    // Include temporarily unavailable stones so their pages have useful alternatives.
     const redirects = await reconcileArchiveRedirects(
       shopify,
-      catalog.map(p => ({ id: p.id, handle: p.handle, status: archivedThisRun.has(p.handle) ? 'ARCHIVED' : p.status })),
+      redirectCatalog,
       fetchedKinds,
-      presentHandles,
+      new Set([...presentHandles].filter(handle => kindForHandle(handle) === 'watch' || handle.startsWith('lg-color-'))),
       isUnavailableProductHandle,
       500,
       redirectRecords ? new Set(redirectRecords.keys()) : undefined,
@@ -1221,8 +1210,7 @@ async function main() {
           // Keep search availability aligned with Shopify's feed protection.
           keepStockRef: (ref, kind) =>
             !fetchedKinds.has(kind) ||
-            (!srdOk && isSrdStockRef(ref)) ||
-            (kind === 'lab' && !labStockSourceHealthy(ref, labCatalogByHandle, belgiumLabOk, lgdOk)),
+            !sourceHealthy(catalogByHandle.get(handleForRef(kind, ref)) ?? { handle: handleForRef(kind, ref) }, health),
         });
         if (gone > 0) {
           notes.push(`supabase stones marked unavailable: ${gone}`);
