@@ -4,7 +4,7 @@
  * Draft-only import by default. The legacy marketplace audit is opt-in and
  * is not an import approval. Full saved-product review uses jewelry:gate.
  */
-import { copyIssues } from './jewelryGate.js';
+import { copyIssues, discoveryCategory } from './jewelryGate.js';
 import { settingShapeIssues } from './settingCenterShape.js';
 import { taxonomyForProductType, isRecognizedJewelryCategory } from './taxonomy.js';
 
@@ -252,6 +252,7 @@ function validateDraftRows(rows: string[][], col: { handle: number; status: numb
     else groups.set(handle, [...(groups.get(handle) ?? []), { row, n: i + 2 }]);
   });
   const get = (row: string[], name: string) => cell(row, headerIndex(headers, name));
+  const seoOwners = new Map<string, string>();
   for (const [handle, entries] of groups) {
     const first = entries[0]!;
     const images = new Set<string>();
@@ -265,6 +266,12 @@ function validateDraftRows(rows: string[][], col: { handle: number; status: numb
       if (published && published.toLowerCase() !== 'false') add(handle, n, 'Published', 'Every populated Published value must be false');
       if (get(row, 'Tags').split(',').some(t => t.trim().toLowerCase() === 'ebay')) add(handle, n, 'Tags', 'No ebay tag on drafts');
       if (get(row, 'Title')) {
+        const key = get(row, 'SEO Title').trim().toLowerCase().replace(/\s+/g, ' ');
+        if (key && discoveryCategory(get(row, 'Title'))) {
+          const owner = seoOwners.get(key);
+          if (owner && owner !== handle) add(handle, n, 'SEO Title', 'Same SEO title as ' + owner + '. Review verified product differences.');
+          else seoOwners.set(key, handle);
+        }
         for (const message of copyIssues(get(row, 'Title'), get(row, 'Body (HTML)'), { title: get(row, 'SEO Title'), description: get(row, 'SEO Description') })) add(handle, n, 'Copy', message);
         if (!cell(row, col.type)) add(handle, n, 'Type', 'Specific product type required');
         if (!isRecognizedJewelryCategory(cell(row, col.category))) add(handle, n, 'Product Category', 'Jewelry category required');

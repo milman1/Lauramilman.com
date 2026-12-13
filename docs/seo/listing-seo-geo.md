@@ -109,12 +109,10 @@ reference bracelet is the lab-grown jewelry pattern:
 | Field | Pattern | Reference (SKU BC2423) |
 |---|---|---|
 | Product title | `{Lab Grown} {shape} Diamond {design} {type} – {carat} CT \| {metal}` | `Lab Grown Round Diamond Station Bracelet – 0.65 CT \| 14K Yellow Gold` |
-| SEO title | `{carat} CT {shape} Lab Grown Diamond {design} {type} \| {metal}` | `0.65 CT Round Lab Grown Diamond Station Bracelet \| 14K Yellow Gold` |
-| SEO description | `Shop this {identity}. {color}, {clarity}. {policy closer}.` | Shop this 0.65 CT round lab-grown diamond station bracelet in 14K yellow gold. E-F color, VS clarity. Free insured shipping and 14-day returns. |
+| SEO title | `{carat} CT {shape} Lab Grown Diamond {design} {type} \| {metal}` | `0.65 CT Round Lab-Grown Diamond Station Bracelet` |
+| SEO description | `Shop this {identity}. {color}, {clarity}. {policy closer}.` | Shop this 0.65 CT round lab-grown diamond station bracelet in 14K yellow gold. E-F color, VS clarity. Free insured shipping and 30-day returns. |
 
-If the SEO title would exceed 60 characters, truncate at a word boundary
-and keep the suffix. The live reference title is slightly over 60;
-new writes stay at or under the budget.
+For finished jewelry use the [activation checklist](finished-jewelry-activation-checklist.md) for SEO and answer engine checks. Keep the jewelry type, verified origin and distinguishing weight ahead of optional words or branding. Fit new SEO titles within 60 characters.
 
 Other sources keep their existing formulas:
 
@@ -157,11 +155,8 @@ the source is messy — leave `custom.setting_style` empty.
 
 Use a closer that is true on the storefront:
 
-- Jewelry: end with “Free insured shipping and 14-day returns.” or, when
-  the source schema requires it, “Authenticated by Laura Milman New York.”
-- Watches: exchanges-only language from the theme, not 14-day returns.
-- The jewelry return window is 14 days. Watches stay exchanges only within
-  7 days. Never write a 30-day return promise.
+- Eligible new jewelry uses “Free insured shipping and 30-day returns.” after confirming eligibility. Never apply it to exceptions, customized final-sale items, estate jewelry, watches or loose stones by default.
+- For other lines check the live policy and product-specific exclusions. Use the separate estate and watch standards. Hold unresolved policy conflicts for review.
 
 ---
 
