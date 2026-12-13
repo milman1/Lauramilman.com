@@ -112,13 +112,13 @@ it('shows up to three independently verified matches on the old-link entry, even
   const { replacements, note, results } = openCollection(fetch, '?lmny_redirect=lg-old&shape=Round&min_carat=1.72&max_carat=2.32');
   await new Promise(resolve => setTimeout(resolve, 0));
   expect(note.hidden).toBe(true);
-  expect(replacements.innerHTML).toContain('That diamond is no longer available');
+  expect(replacements.innerHTML).toContain('That diamond is currently unavailable');
   expect(replacements.innerHTML).toContain('3 close matches');
   expect(replacements.innerHTML).toContain('/products/lg-third');
   expect(replacements.innerHTML).toContain('$839.00');
   expect(replacements.innerHTML).not.toContain('data-handle="lg-old"');
   expect(replacements.innerHTML).not.toContain('/products/lg-fourth');
   expect(replacements.innerHTML).not.toContain('/products/lg-gone');
-  expect(replacements.innerHTML).toContain('Ask us to source a similar diamond');
+  expect(replacements.innerHTML).toContain('Check availability or request a similar diamond');
   expect(results.innerHTML).toContain('/products/lg-sample');
 });

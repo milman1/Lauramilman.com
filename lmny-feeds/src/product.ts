@@ -321,6 +321,8 @@ export function metafieldsFor(item: FeedItem, priced: Priced, hash: string, sync
     // Do not change the pricing/content hash just to backfill channel fields:
     // the independent Google reconciliation handles unchanged products.
     if (item.kind === 'lab' && GOOGLE_LOOSE_PILOT_HANDLES.includes(handleFor(item))) fields.push(...GOOGLE_LOOSE_FIELDS);
+    fields.push({ namespace: APP_NAMESPACE, key: 'stone_availability',
+      type: 'single_line_text_field', value: item.imageUrls.length ? 'confirmed' : 'temporarily_unavailable' });
     if (item.sourceStockRef) fields.push({
       namespace: APP_NAMESPACE, key: 'source_stock_ref', type: 'single_line_text_field', value: item.sourceStockRef,
     });
@@ -501,7 +503,7 @@ export function contentHashFor(item: FeedItem, priced: Priced): string {
     depthPct: item.kind !== 'watch' ? (item.depthPct ?? null) : null,
     isNaked: item.kind === 'watch' ? item.isNaked : null,
   };
-  if (item.kind === 'lab' && item.sourceStockRef) {
+  if (item.kind !== 'watch' && item.sourceStockRef) {
     payload.sourceStockRef = item.sourceStockRef;
     payload.supplier = item.supplier ?? BELGIUM_DIA_SUPPLIER;
   }
@@ -605,7 +607,7 @@ export function buildProductSetInput(
   const hasImages = item.imageUrls.length > 0;
   const tags = hasImages ? tagsFor(item) : [...tagsFor(item), MEDIA_MISSING_TAG].sort();
   const variant = variantPayload(item, priced, hasImages, locationId);
-  if (existing?.variantId && item.kind === 'lab' && item.sourceStockRef) variant.id = existing.variantId;
+  if (existing?.variantId && item.kind !== 'watch' && item.sourceStockRef) variant.id = existing.variantId;
   const input: Record<string, unknown> = {
     handle: handleFor(item),
     title: titleFor(item),

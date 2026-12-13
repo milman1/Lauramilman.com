@@ -1,3 +1,4 @@
+import { sourceHandle } from './labListingContinuity.js';
 import { isLgdHandle, LGD_SUPPLIER } from './feeds/lgd.js';
 import { isSrdHandle, SRD_SUPPLIER } from './feeds/srd.js';
 import { APP_NAMESPACE, BELGIUM_DIA_SUPPLIER, FEED_TAG, SUPPLIER_KEY } from './product.js';
@@ -25,14 +26,14 @@ export function supplierBackfillWrites(
   limit = SUPPLIER_BACKFILL_PER_RUN,
 ): { writes: Array<{ ownerId: string; namespace: string; key: string; type: string; value: string }>; remaining: number } {
   const missing = catalog.filter(
-    (p) => p.tags.includes(FEED_TAG) && p.supplier !== supplierForHandle(p.handle) && !skipHandles.has(p.handle),
+    (p) => p.tags.includes(FEED_TAG) && p.supplier !== supplierForHandle(sourceHandle(p)) && !skipHandles.has(p.handle),
   );
   const writes = missing.slice(0, limit).map((p) => ({
     ownerId: p.id,
     namespace: APP_NAMESPACE,
     key: SUPPLIER_KEY,
     type: 'single_line_text_field',
-    value: supplierForHandle(p.handle),
+    value: supplierForHandle(sourceHandle(p)),
   }));
   return { writes, remaining: missing.length - writes.length };
 }

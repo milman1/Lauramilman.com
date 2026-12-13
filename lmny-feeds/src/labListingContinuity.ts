@@ -1,52 +1,71 @@
 import { certKey, DUPLICATE_HOLD } from './certDedup.js';
+import { isSrdHandle } from './feeds/srd.js';
 import { isLgdHandle } from './feeds/lgd.js';
 import { handleFor, handleForRef, MEDIA_MISSING_TAG } from './product.js';
 import type { CatalogEntry, Hold, Publishable, StoneItem } from './types.js';
 
 type Specs = { shape?: string | null; carat?: string | number | null; color?: string | null; clarity?: string | null };
-type LabOffer = Publishable & { item: StoneItem };
+type StoneOffer = Publishable & { item: StoneItem };
 
-export function labReportKey(entry: CatalogEntry): string | null {
-  return entry.handle.startsWith('lg-') && !entry.handle.startsWith('lg-color-') && entry.gradingLab
-    ? certKey({ lab: entry.gradingLab.trim().toUpperCase(), certNumber: entry.certNumber ?? undefined })
-    : null;
+type Origin = StoneItem['kind'];
+export type FeedHealth = { lab: boolean; natural: boolean; lgd: boolean; srd: boolean };
+
+function origin(handle: string): Origin | null {
+  if (handle.startsWith('nd-')) return 'natural';
+  return handle.startsWith('lg-') && !handle.startsWith('lg-color-') ? 'lab' : null;
 }
 
-export function labSpecsMatch(a: Specs, b: Specs): boolean {
+function reportKey(kind: Origin | null, lab?: string | null, cert?: string | null): string | null {
+  const key = kind && lab?.trim() && certKey({ lab: lab.trim().toUpperCase(), certNumber: cert ?? undefined });
+  return key ? kind + ':' + key : null;
+}
+
+function listingKey(entry: CatalogEntry): string | null {
+  return reportKey(origin(entry.handle), entry.gradingLab, entry.certNumber);
+}
+
+export function stoneSpecsMatch(a: Specs, b: Specs): boolean {
   const grade = (value?: string | null) => (value ?? '').trim().toUpperCase();
   return Number(a.carat) > 0 && Number(a.carat) === Number(b.carat) &&
     (['shape', 'color', 'clarity'] as const).every(key => grade(a[key]) !== '' && grade(a[key]) === grade(b[key]));
 }
 
-export function labSourceHandle(entry: CatalogEntry): string {
-  return entry.sourceStockRef ? handleForRef('lab', entry.sourceStockRef) : entry.handle;
+export function sourceHandle(entry: Pick<CatalogEntry, 'handle' | 'sourceStockRef'>): string {
+  const kind = origin(entry.handle);
+  return kind && entry.sourceStockRef ? handleForRef(kind, entry.sourceStockRef) : entry.handle;
 }
 
-export function labSourceHealthy(entry: CatalogEntry, belgiumOk: boolean, lgdOk: boolean): boolean {
-  return isLgdHandle(labSourceHandle(entry)) ? lgdOk : belgiumOk;
+export function sourceHealthy(entry: Pick<CatalogEntry, 'handle' | 'sourceStockRef'>, health: FeedHealth): boolean {
+  const handle = sourceHandle(entry);
+  if (isLgdHandle(handle)) return health.lgd;
+  if (isSrdHandle(handle)) return health.srd;
+  const kind = origin(handle);
+  return kind ? health[kind] : true;
 }
 
-export function labStockSourceHealthy(
-  ref: string, catalog: ReadonlyMap<string, CatalogEntry>, belgiumOk: boolean, lgdOk: boolean,
-): boolean {
-  const handle = handleForRef('lab', ref);
-  const entry = catalog.get(handle);
-  return entry ? labSourceHealthy(entry, belgiumOk, lgdOk) : (isLgdHandle(handle) ? lgdOk : belgiumOk);
-}
-
-/** Retain the eligible source and public SKU of the existing listing. */
-export function planLabListings(
-  publishable: Publishable[], catalog: CatalogEntry[], belgiumOk: boolean, lgdOk: boolean,
+/** Keep the current eligible source. A new source must independently match
+ * the grading report and all four public grades. Prices were computed with
+ * the real source before the public SKU is substituted. */
+export function planStoneListings(
+  publishable: Publishable[], catalog: CatalogEntry[], health: FeedHealth,
 ): { kept: Publishable[]; holds: Hold[]; switches: number } {
   const kept: Publishable[] = [];
   const holds: Hold[] = [];
-  const offers = new Map<string, LabOffer[]>();
+  const offers = new Map<string, StoneOffer[]>();
   const listings = new Map<string, CatalogEntry[]>();
   let switches = 0;
 
+  const known = new Map(catalog.map(entry => [entry.handle, listingKey(entry)]));
   for (const row of publishable) {
-    const key = row.item.kind === 'lab' && certKey({ ...row.item, lab: row.item.lab.trim().toUpperCase() });
-    if (!key || row.item.kind !== 'lab') {
+    if (row.item.kind !== 'watch') {
+      const priorKey = known.get(handleFor(row.item));
+      if (priorKey && priorKey !== reportKey(row.item.kind, row.item.lab, row.item.certNumber)) {
+        holds.push({ kind: row.item.kind, stockRef: row.item.stockRef, reason: 'report_changed_at_existing_url' });
+        continue;
+      }
+    }
+    const key = row.item.kind !== 'watch' && reportKey(row.item.kind, row.item.lab, row.item.certNumber);
+    if (!key || row.item.kind === 'watch') {
       kept.push(row);
       continue;
     }
@@ -55,7 +74,7 @@ export function planLabListings(
     offers.set(key, group);
   }
   for (const entry of catalog) {
-    const key = labReportKey(entry);
+    const key = listingKey(entry);
     if (!key) continue;
     const group = listings.get(key) ?? [];
     group.push(entry);
@@ -72,15 +91,19 @@ export function planLabListings(
       a.id.localeCompare(b.id, 'en', { numeric: true }))[0];
     const ranked = [...group].sort((a, b) =>
       a.priced.retailUsd - b.priced.retailUsd || a.item.costUsd - b.item.costUsd);
-    const current = canonical && group.find(row => handleFor(row.item) === labSourceHandle(canonical));
+    const current = canonical && group.find(row => handleFor(row.item) === sourceHandle(canonical));
     let winner = current ?? ranked[0]!;
     let selected: Publishable | undefined = winner;
 
+    if (canonical?.sourceStockRef && current && (!canonical.variantSku || !canonical.variantId ||
+        handleForRef(current.item.kind, canonical.variantSku) !== canonical.handle)) {
+      selected = undefined;
+    }
     if (canonical && !current) {
-      const canSwitch = labSourceHealthy(canonical, belgiumOk, lgdOk) &&
+      const canSwitch = sourceHealthy(canonical, health) &&
         canonical.variantId && canonical.variantSku && !canonical.tags.includes(MEDIA_MISSING_TAG) &&
-        handleForRef('lab', canonical.variantSku) === canonical.handle;
-      const backup = canSwitch && ranked.find(row => row.item.imageUrls.length > 0 && labSpecsMatch(canonical, row.item));
+        handleForRef(winner.item.kind, canonical.variantSku) === canonical.handle;
+      const backup = canSwitch && ranked.find(row => row.item.imageUrls.length > 0 && stoneSpecsMatch(canonical, row.item));
       selected = backup || undefined;
       if (backup) {
         winner = backup;
@@ -98,8 +121,8 @@ export function planLabListings(
     for (const row of group) {
       if (selected && row === winner) continue;
       holds.push({
-        kind: 'lab', stockRef: row.item.stockRef,
-        reason: selected ? DUPLICATE_HOLD : 'lab_continuity_unverified',
+        kind: row.item.kind, stockRef: row.item.stockRef,
+        reason: selected ? DUPLICATE_HOLD : 'stone_continuity_unverified',
       });
     }
   }
@@ -107,12 +130,12 @@ export function planLabListings(
 }
 
 /** Existing archived aliases of the same verified report. */
-export function exactLabAliases(catalog: CatalogEntry[], eligible: ReadonlySet<string>): Map<string, CatalogEntry> {
+export function exactStoneAliases(catalog: CatalogEntry[], eligible: ReadonlySet<string>): Map<string, CatalogEntry> {
   const targets = new Map<string, CatalogEntry>();
   const ambiguous = new Set<string>();
   for (const entry of catalog) {
     if (entry.status !== 'ACTIVE' || !eligible.has(entry.handle)) continue;
-    const key = labReportKey(entry);
+    const key = listingKey(entry);
     if (!key) continue;
     if (targets.has(key)) ambiguous.add(key);
     targets.set(key, entry);
@@ -120,10 +143,10 @@ export function exactLabAliases(catalog: CatalogEntry[], eligible: ReadonlySet<s
   const aliases = new Map<string, CatalogEntry>();
   for (const entry of catalog) {
     if (entry.status !== 'ARCHIVED') continue;
-    const key = labReportKey(entry);
+    const key = listingKey(entry);
     if (!key || ambiguous.has(key)) continue;
     const target = targets.get(key);
-    if (target && target.handle !== entry.handle && labSpecsMatch(entry, target)) {
+    if (target && target.handle !== entry.handle && stoneSpecsMatch(entry, target)) {
       aliases.set(entry.handle, target);
     }
   }
