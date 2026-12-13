@@ -1,0 +1,23 @@
+<script>
+  (function () {
+    // Use the same Eastern time window as Shopify, including on cached pages.
+    var start = Date.parse('2026-12-13T15:55:00-05:00');
+    var end = Date.parse('2027-01-01T00:00:00-05:00');
+    var timer;
+    function displayOffer() {
+      clearTimeout(timer);
+      var now = Date.now();
+      var active = now >= start && now < end;
+      document.querySelectorAll('[data-holiday-diamonds]').forEach(function (el) {
+        el.hidden = !active;
+      });
+      document.querySelectorAll('[data-regular-announcement]').forEach(function (el) {
+        el.hidden = active;
+      });
+      if (active) timer = setTimeout(displayOffer, end - now);
+    }
+    displayOffer();
+    document.addEventListener('DOMContentLoaded', displayOffer);
+    window.addEventListener('pageshow', displayOffer);
+  })();
+</script>
