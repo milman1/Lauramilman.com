@@ -548,7 +548,7 @@
     }
     function studioMedia(row, design, mode) {
       const photo = mode === 'ring' ? design?.image : row?.image_urls?.find(safeURL);
-      const clip = mode === 'ring' ? design?.video : row?.video_urls?.find(safeURL);
+      const clip = row?.video_urls?.find(safeURL);
       const title = mode === 'ring' ? design?.title : row && stoneTitle(row);
       const media = mode === 'video' && safeURL(clip)
         ? `<video controls playsinline muted preload="metadata" src="${esc(safeURL(clip))}"></video>`
@@ -580,7 +580,8 @@
       if (target) {
         const handle = row && stoneHandle(row);
         const url = handlePattern.test(handle || '') ? route('products/' + handle) : '';
-        target.innerHTML = row ? `<div class="studio-buy-line"><div><span class="quiet">Diamond only</span><strong>${rowPrice(row)}</strong></div>${button((state.setting || state.filters.design && design?.price) ? 'review_ring' : 'choose_setting', 'quick-' + previewIndex)}</div>${url ? `<a class="link" href="${esc(url)}">Buy the diamond alone</a>` : ''}` : '';
+        target.innerHTML = row ? `<div class="studio-buy-line"><div><span class="quiet">Diamond only</span><strong>${rowPrice(row)}</strong></div>${button((state.setting || state.filters.design && design?.price) ? 'review_ring' : 'choose_setting', 'quick-' + previewIndex)}</div>${url ? `<a class="link" href="${esc(url)}">Buy the diamond alone</a>` : ''}`
+          : state.rows.length ? '<p class="quiet">Select a diamond above to preview it and continue.</p>' : '';
       }
     }
     const rowPrice = row => esc(money(Math.round((row.currency ? row.price : row.retail_usd) * 100), row.currency || 'USD'));
@@ -589,7 +590,11 @@
       const selected = rows.findIndex(row => stoneHandle(row) === state.diamond?.handle);
       const last = main.querySelector('[data-studio-buy] a')?.pathname.split('/').pop();
       const current = last ? rows.findIndex(row => stoneHandle(row) === last) : -1;
-      previewIndex = current >= 0 ? current : preferred >= 0 ? preferred : selected >= 0 ? selected : 0;
+      // The most recently checked shape may only appear on later pages.
+      // Keep its example visible without pairing it with another shape's price.
+      const waitingForPick = focusShape && preferred < 0 && state.filters.shape.includes(',') &&
+        supplierDesigns.some(d => !d.genericPhoto && d.shape === focusShape && safeURL(d.image));
+      previewIndex = current >= 0 ? current : preferred >= 0 ? preferred : waitingForPick ? -1 : selected >= 0 ? selected : 0;
       return `<div class="studio-list">${rows.map((row, i) => {
         const info = [t(row.kind === 'natural' ? 'natural' : 'lab'), row.color, row.clarity, row.cut, row.lab].filter(Boolean).join(' · ');
         return `<article class="product studio-row"><button type="button" class="studio-pick" data-preview-index="${i}" data-action="studio-pick" aria-pressed="false"><span class="studio-dot"></span>${image(row.image_urls?.[0])}<span class="studio-facts"><strong>${esc(stoneTitle(row))}</strong><small>${esc(info)}</small>${faceUpText(row.measurements) ? `<small>${esc(faceUpText(row.measurements))}</small>` : ''}</span><strong>${rowPrice(row)}</strong></button><button type="button" class="studio-info" data-action="details-${i}" aria-label="${esc(t('view_details') + ' · ' + stoneTitle(row))}">i</button></article>`;
@@ -2323,6 +2328,7 @@
     }
     function paintDiamonds(response, result) {
       if (!result?.isConnected) return;
+      result.dataset.query = diamondQuery().toString();
       state.rows = response.stones || [];
       state.totalPages = Math.max(1, response.total_pages || 1);
       const count = main.querySelector('[data-count]');
@@ -2424,7 +2430,7 @@
         const response = await (isColored(origin) ? searchColoredDiamonds(origin, controller.signal) : searchInventory(key, controller.signal));
         if (generation !== state.generation || state.screen !== 'catalog' || state.kind !== 'diamond') return;
         rememberSearch(key, response);
-        paintDiamonds(response, result);
+        if (!cached || JSON.stringify(cached) !== JSON.stringify(response)) paintDiamonds(response, result);
       } catch (error) {
         if (generation !== state.generation || state.screen !== 'catalog' || state.kind !== 'diamond') return;
         if (error?.name === 'AbortError') return;
@@ -3165,7 +3171,9 @@
       notice('');
       state.page = 1;
       diamondSearchStarted = true;
-      search();
+      const results = main.querySelector('[data-results]');
+      if (state.rows.length && results?.dataset.query === diamondQuery().toString()) clearTimeout(searchTimer);
+      else search();
       showMatches(true);
       persist();
     });
@@ -3270,7 +3278,7 @@
         }
         ready = true;
         track('builder_opened');
-        if (begin === 'diamond' || begin === 'setting') track('builder_path_selected', { product_kind: begin });
+        if (params.has('start') && (begin === 'diamond' || begin === 'setting')) track('builder_path_selected', { product_kind: begin });
         return;
       }
       root.dataset.diamondImage = main.querySelector('[data-action="start-diamond"] img')?.src || '';
