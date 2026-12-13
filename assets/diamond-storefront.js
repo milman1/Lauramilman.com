@@ -249,6 +249,8 @@
       '<div class="product-card__price"><span>' +
       money(stone.retail_usd, currency) +
       '</span></div>' +
+      '<lm-diamond-offer cents="' + Math.round(Number(stone.retail_usd) * 100) +
+      '" currency="' + escapeAttr(currency || cfg.currency) + '"></lm-diamond-offer>' +
       '<div class="product-card__meta"><span class="product-card__type">' +
       escapeHtml(
         [stone.shape, stone.color, stone.clarity, stone.cut].filter(Boolean).join(' · '),

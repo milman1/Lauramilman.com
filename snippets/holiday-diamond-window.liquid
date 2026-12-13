@@ -1,3 +1,39 @@
+<style>
+  lm-diamond-offer, .lm-holiday-panel[hidden] { display: none; }
+  :root[data-holiday-active] lm-diamond-offer:not(:empty) {
+    display: block;
+    margin: 4px 0;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: normal;
+    color: #755318;
+    overflow-wrap: anywhere;
+  }
+  .lm-holiday-panel {
+    margin: 14px 0;
+    padding: 14px 16px;
+    background: #faf2df;
+    color: #2c1810;
+    border-left: 3px solid #c9a050;
+  }
+  .lm-holiday-panel p { margin: 6px 0 12px; font-size: 13px; line-height: 1.5; }
+  :root[data-holiday-active] .lm-holiday-panel lm-diamond-offer { color: #2c1810; font-size: 17px; }
+  .lm-holiday-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .lm-holiday-actions a, .lm-holiday-actions button {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 8px 14px; border: 1px solid #2c1810;
+    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    background: transparent; color: #2c1810; text-decoration: none;
+  }
+  .lm-holiday-actions a { background: #2c1810; color: #faf2df; }
+  :root[data-holiday-active] .dock lm-diamond-offer { font-size: 11px; margin: 0; }
+  @media (max-width: 768px) {
+    :root[data-holiday-active] #lmny-ring-builder:has(.dock:not([hidden]) lm-diamond-offer) {
+      padding-bottom: calc(208px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+</style>
 <script>
   (function () {
     // Use the same Eastern time window as Shopify, including on cached pages.
@@ -8,6 +44,7 @@
       clearTimeout(timer);
       var now = Date.now();
       var active = now >= start && now < end;
+      document.documentElement.toggleAttribute('data-holiday-active', active);
       document.querySelectorAll('[data-holiday-diamonds]').forEach(function (el) {
         el.hidden = !active;
       });
@@ -17,6 +54,36 @@
       if (active) timer = setTimeout(displayOffer, end - now);
     }
     displayOffer();
+    // Keep catalog and checkout prices untouched. Only the stone earns 10%.
+    var currency = {{ cart.currency.iso_code | default: shop.currency | json }};
+    if (!customElements.get('lm-diamond-offer')) {
+      customElements.define('lm-diamond-offer', class extends HTMLElement {
+        connectedCallback() {
+          var stone = Number(this.getAttribute('cents'));
+          var total = this.hasAttribute('total') ? Number(this.getAttribute('total')) : stone;
+          if (!Number.isSafeInteger(stone) || stone <= 0 || !Number.isSafeInteger(total) || total < stone) return;
+          var money = new Intl.NumberFormat(document.documentElement.lang || 'en-US', {
+            style: 'currency', currency: this.getAttribute('currency') || currency || 'USD'
+          });
+          var savings = Math.round(stone / 10);
+          var price = money.format((total - savings) / 100);
+          var mode = this.getAttribute('mode');
+          if (mode === 'pdp') this.textContent = price + ' · Save ' + money.format(savings / 100);
+          else if (mode === 'summary') this.textContent = price + ' with HOLIDAY10 · 10% off the diamond only. Cannot be combined.';
+          else this.textContent = price + ' with HOLIDAY10';
+        }
+      });
+    }
+    document.addEventListener('click', async function (event) {
+      var button = event.target.closest('[data-copy-holiday]');
+      if (!button) return;
+      try {
+        await navigator.clipboard.writeText('HOLIDAY10');
+        button.textContent = 'Code copied';
+      } catch (error) {
+        button.textContent = 'Copy manually: HOLIDAY10';
+      }
+    });
     document.addEventListener('DOMContentLoaded', displayOffer);
     window.addEventListener('pageshow', displayOffer);
   })();
