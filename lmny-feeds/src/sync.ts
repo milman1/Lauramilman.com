@@ -13,15 +13,16 @@
 import { supplierBackfillWrites } from './supplierBackfill.js';
 import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, protectIncompleteDiamondFeeds } from './feedSafety.js';
 import { ACCEPTED_DIAMOND_FEED_DROPS } from '../config/pricing.js';
-import { reconcileArchiveRedirects } from './archiveRedirects.js';
+import { reconcileArchiveRedirects, reconcileExactLabRedirects } from './archiveRedirects.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
 import { catchUpLooseDiamondChannels } from './channelCatchUp.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describeSnapshot, feedSnapshotInfo, fetchBelgiumDiaFeed } from './feeds/belgiumdia.js';
-import { fetchLgdLabRows, isLgdHandle, lgdLabEnabled, normalizeLgdLab } from './feeds/lgd.js';
+import { fetchLgdLabRows, lgdLabEnabled, normalizeLgdLab } from './feeds/lgd.js';
 import { fetchSrdRows, isSrdHandle, isSrdStockRef, srdEnabled, normalizeSrd } from './feeds/srd.js';
 import { dedupeByCert } from './certDedup.js';
+import { exactLabAliases, labSourceHandle, labSourceHealthy, labStockSourceHealthy, planLabListings } from './labListingContinuity.js';
 import { fetchAllowedWatchStocks, fetchTlvWatchStocks } from './feeds/watchPartners.js';
 import { FEED_FETCH_ORDER, parseEnabledFeeds } from './feeds-config.js';
 import { channelsFor } from '../config/channels.js';
@@ -281,7 +282,7 @@ async function main() {
         const result = normalizeLgdLab(rows);
         items.push(...result.items);
         holds.push(...result.holds);
-        lgdOk = true;
+        lgdOk = rows.length > 0 && !flags.limit;
         const msg = `LGD white lab: ${rows.length} rows, ${result.items.length} past gates`;
         console.log(msg);
         notes.push(msg);
@@ -506,14 +507,18 @@ async function main() {
     }
   }
 
-  // One listing per IGI report across Belgium Dia and LGD: the cheaper one.
-  const dedup = dedupeByCert(publishable, new Set(catalog.filter((c) => c.status === 'ACTIVE').map((c) => c.handle)));
-  if (dedup.holds.length > 0) {
-    publishable.splice(0, publishable.length, ...dedup.kept);
-    holds.push(...dedup.holds);
-    const msg = `${dedup.holds.length} stone(s) offered by both suppliers: listed once, from the cheaper one`;
-    console.log(msg);
-    notes.push(msg);
+  const belgiumLabOk = fetchedKinds.has('lab') && !flags.limit;
+  const labPlan = planLabListings(publishable, catalog, belgiumLabOk, lgdOk);
+  const other = dedupeByCert(
+    labPlan.kept.filter(row => row.item.kind !== 'lab'),
+    new Set(catalog.filter(entry => entry.status === 'ACTIVE').map(entry => entry.handle)),
+  );
+  publishable.splice(0, publishable.length, ...labPlan.kept.filter(row => row.item.kind === 'lab'), ...other.kept);
+  holds.push(...labPlan.holds, ...other.holds);
+  if (labPlan.holds.length || labPlan.switches || other.holds.length) {
+    const message = `Grading report continuity: ${labPlan.switches} lab supplier changes on existing listings; ${labPlan.holds.length + other.holds.length} offers held.`;
+    console.log(message);
+    notes.push(message);
   }
 
   const desired = publishable.map((p) => ({
@@ -530,9 +535,15 @@ async function main() {
     ...holds.filter((h) => h.stockRef !== '(unknown)').map((h) => handleForRef(h.kind, h.stockRef)),
   ]);
   const decisions: Decision[] = diffCatalog(desired, catalog, fetchedKinds, presentHandles);
-  if (!lgdOk) {
-    for (const d of decisions) {
-      if (d.action === 'archive' && isLgdHandle(d.handle)) Object.assign(d, { action: 'skip', reason: 'feed_unavailable' });
+  const labCatalogByHandle = new Map(catalog.filter(entry => kindForHandle(entry.handle) === 'lab').map(entry => [entry.handle, entry]));
+  for (const d of decisions) {
+    const existing = labCatalogByHandle.get(d.handle);
+    if (!existing || d.action !== 'archive') continue;
+    if (!labSourceHealthy(existing, belgiumLabOk, lgdOk)) {
+      Object.assign(d, { action: 'skip', reason: 'feed_unavailable' });
+    } else if (presentHandles.has(labSourceHandle(existing))) {
+      presentHandles.add(d.handle);
+      d.reason = 'held_in_feed';
     }
   }
   if (!srdOk) {
@@ -638,6 +649,23 @@ async function main() {
       `${heldInFeed} product(s) archived while STILL LISTED in the feed — held by a gate or pricing rule, not sold. ` +
         'See the hold reasons above for the cause.',
     );
+  }
+
+  const labDestinations = new Set(healthyPublishable
+    .filter(({ item }) => item.kind === 'lab')
+    .map(({ item }) => handleFor(item)));
+  if (flags.dryRun) {
+    try {
+      const aliases = exactLabAliases(catalog, labDestinations);
+      if (aliases.size) {
+        const result = await reconcileExactLabRedirects(shopify, catalog, aliases, await shopify.redirectRecords(), true);
+        const msg = `Dry run: ${result.plan.length} verified exact-report redirects in the first batch.`;
+        notes.push(msg, ...result.plan.map(row => `${row.handle} → ${row.target}`));
+        console.log(msg);
+      }
+    } catch (err) {
+      notes.push(`Exact-report redirect preview unavailable: ${String(err)}`);
+    }
   }
 
   // 4. Execute (live only).
@@ -814,7 +842,7 @@ async function main() {
           p.item,
           p.priced,
           syncedAt,
-          existing && { id: existing.id, imageCount: existing.imageCount },
+          existing && { id: existing.id, imageCount: existing.imageCount, variantId: existing.variantId },
           locationId ?? undefined,
         );
       });
@@ -889,6 +917,18 @@ async function main() {
           );
         }
       }
+    }
+
+    const writtenHandles = new Set(createdRefs.map(ref => ref.handle));
+    for (const { item } of publishable) {
+      if (item.kind !== 'lab' || !item.sourceStockRef) continue;
+      const handle = handleFor(item);
+      const existing = catalogByHandle.get(handle);
+      if (!existing || existing.status !== 'ACTIVE' || !statusByHandle.has(handle) || writtenHandles.has(handle)) continue;
+      if (labSourceHandle(existing) === handleForRef('lab', item.sourceStockRef)) continue;
+      const failures = await shopify.archiveProduct(existing.id);
+      if (!failures.length) searchStatusByHandle.set(handle, 'ARCHIVED');
+      writeErrors.push(`Supplier handoff failed for ${handle}; ${failures.length ? failures.join('; ') : 'listing archived pending retry'}`);
     }
 
     const uploadifyOwnerByHandle = new Map(
@@ -1044,7 +1084,23 @@ async function main() {
       }
       const errors = await shopify.archiveProduct(d.productId);
       writeErrors.push(...errors.map((e) => `${d.action} ${d.handle}: ${e}`));
-      if (errors.length === 0) archivedThisRun.add(d.handle);
+      if (errors.length === 0) {
+        archivedThisRun.add(d.handle);
+        searchStatusByHandle.set(d.handle, 'ARCHIVED');
+      }
+    }
+    const redirectCatalog = catalog.map(entry => ({
+      ...entry, status: searchStatusByHandle.get(entry.handle) ?? entry.status,
+    }));
+    let redirectRecords: Awaited<ReturnType<typeof shopify.redirectRecords>> | undefined;
+    try {
+      redirectRecords = await shopify.redirectRecords();
+      const aliases = exactLabAliases(redirectCatalog, labDestinations);
+      const exact = await reconcileExactLabRedirects(shopify, redirectCatalog, aliases, redirectRecords, false);
+      notes.push(`Exact-report lab redirects: ${exact.updated} repaired.`);
+      redirectErrors.push(...exact.errors);
+    } catch (err) {
+      redirectErrors.push(`exact-report redirects: ${String(err)}`);
     }
     // A separate, bounded pass retries missing redirects for old archives too.
     // Present/held products and failed feed segments never enter this pass.
@@ -1054,6 +1110,8 @@ async function main() {
       fetchedKinds,
       presentHandles,
       isUnavailableProductHandle,
+      500,
+      redirectRecords ? new Set(redirectRecords.keys()) : undefined,
     );
     redirectErrors.push(...redirects.errors);
     notes.push(`Archive redirects: ${redirects.ensured} ensured; ${redirects.pending} pending (retried next run).`);
@@ -1164,7 +1222,7 @@ async function main() {
           keepStockRef: (ref, kind) =>
             !fetchedKinds.has(kind) ||
             (!srdOk && isSrdStockRef(ref)) ||
-            (!lgdOk && isLgdHandle(handleForRef('lab', ref))),
+            (kind === 'lab' && !labStockSourceHealthy(ref, labCatalogByHandle, belgiumLabOk, lgdOk)),
         });
         if (gone > 0) {
           notes.push(`supabase stones marked unavailable: ${gone}`);

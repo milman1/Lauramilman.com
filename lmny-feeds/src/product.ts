@@ -321,6 +321,9 @@ export function metafieldsFor(item: FeedItem, priced: Priced, hash: string, sync
     // Do not change the pricing/content hash just to backfill channel fields:
     // the independent Google reconciliation handles unchanged products.
     if (item.kind === 'lab' && GOOGLE_LOOSE_PILOT_HANDLES.includes(handleFor(item))) fields.push(...GOOGLE_LOOSE_FIELDS);
+    if (item.sourceStockRef) fields.push({
+      namespace: APP_NAMESPACE, key: 'source_stock_ref', type: 'single_line_text_field', value: item.sourceStockRef,
+    });
     if (item.certNumber) fields.push({ namespace: ns, key: 'cert_number', type: 'single_line_text_field', value: item.certNumber });
     if (item.certUrl) fields.push({ namespace: ns, key: 'cert_url', type: 'url', value: item.certUrl });
     // The gemological PDP renders these as its own spec table rather than
@@ -498,6 +501,10 @@ export function contentHashFor(item: FeedItem, priced: Priced): string {
     depthPct: item.kind !== 'watch' ? (item.depthPct ?? null) : null,
     isNaked: item.kind === 'watch' ? item.isNaked : null,
   };
+  if (item.kind === 'lab' && item.sourceStockRef) {
+    payload.sourceStockRef = item.sourceStockRef;
+    payload.supplier = item.supplier ?? BELGIUM_DIA_SUPPLIER;
+  }
   // Watch-only. Adding the key on stones would rewrite the diamond catalogue.
   // Qualifying watches refresh once so productSet puts the Custom Label back
   // on rows an earlier update stripped.
@@ -510,6 +517,7 @@ export function contentHashFor(item: FeedItem, priced: Priced): string {
 /** What the Shopify catalogue already holds for this handle, if anything. */
 export interface ExistingProduct {
   id: string;
+  variantId?: string;
   /** READY images. Fewer than the feed supplies → re-send the whole set. */
   imageCount: number;
 }
@@ -596,6 +604,8 @@ export function buildProductSetInput(
   // there is never a window where an imageless product is ACTIVE.
   const hasImages = item.imageUrls.length > 0;
   const tags = hasImages ? tagsFor(item) : [...tagsFor(item), MEDIA_MISSING_TAG].sort();
+  const variant = variantPayload(item, priced, hasImages, locationId);
+  if (existing?.variantId && item.kind === 'lab' && item.sourceStockRef) variant.id = existing.variantId;
   const input: Record<string, unknown> = {
     handle: handleFor(item),
     title: titleFor(item),
@@ -609,7 +619,7 @@ export function buildProductSetInput(
     tags,
     metafields: metafieldsFor(item, priced, hash, syncedAt),
     productOptions: [{ name: 'Title', values: [{ name: 'Default Title' }] }],
-    variants: [variantPayload(item, priced, hasImages, locationId)],
+    variants: [variant],
   };
   input.seo = { title: seoTitleFor(item), description: seoDescriptionFor(item) };
   if (existing) input.id = existing.id;

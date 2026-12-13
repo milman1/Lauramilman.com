@@ -57,6 +57,7 @@ export async function reconcileArchiveRedirects(
   present: Set<string>,
   merchantUnavailable: (handle: string) => boolean,
   budget = 500,
+  knownPaths?: Set<string>,
 ): Promise<{ ensured: number; pending: number; errors: string[] }> {
   const candidates = catalog.filter(p => {
     if (p.status !== 'ARCHIVED') return false;
@@ -67,7 +68,7 @@ export async function reconcileArchiveRedirects(
   if (!candidates.length) return { ensured: 0, pending: 0, errors: [] };
   let existing: Set<string>;
   try {
-    existing = await client.redirectPaths();
+    existing = knownPaths ?? await client.redirectPaths();
   } catch (err) {
     return { ensured: 0, pending: candidates.length, errors: [
       `redirect lookup failed: ${String(err)}; verify read_online_store_navigation / write_online_store_navigation`,
@@ -103,4 +104,81 @@ export async function reconcileArchiveRedirects(
     }
   }
   return { ensured, pending: missing.length - ensured, errors };
+}
+
+type RedirectRecord = { id: string; target: string };
+
+interface ExactRedirectClient extends RedirectClient {
+  onlineDiamondHandles(ids: string[]): Promise<Set<string>>;
+  updateProductRedirect(id: string, path: string, target: string): Promise<string[]>;
+  redirectProductUrl(handle: string, target: string, allowExisting?: boolean): Promise<string[]>;
+}
+
+/** The marker identifies redirects owned by the feed and permits a later fallback. */
+const EXACT_MARKER = 'lmny_exact_redirect';
+
+export async function reconcileExactLabRedirects(
+  client: ExactRedirectClient,
+  catalog: CatalogEntry[],
+  aliases: ReadonlyMap<string, CatalogEntry>,
+  redirects: Map<string, RedirectRecord>,
+  dryRun: boolean,
+  budget = 100,
+): Promise<{ plan: Array<{ handle: string; target: string }>; updated: number; errors: string[] }> {
+  const changes: Array<{ handle: string; target: string; existing?: RedirectRecord }> = [];
+  const errors: string[] = [];
+  // Cap candidate reads as well as writes. Already-correct redirects are
+  // skipped before the cap so subsequent runs work through the backlog.
+  const candidates: Array<{ source: CatalogEntry; destination?: CatalogEntry; existing?: RedirectRecord }> = [];
+  const catalogByHandle = new Map(catalog.map(entry => [entry.handle, entry]));
+  for (const entry of catalog) {
+    if (entry.status !== 'ARCHIVED' || kindForHandle(entry.handle) !== 'lab') continue;
+    const existing = redirects.get(`/products/${entry.handle}`);
+    const target = existing?.target ?? '';
+    const managedExact = target.startsWith('/products/lg-') &&
+      new URLSearchParams(target.split('?')[1]).get(EXACT_MARKER) === entry.handle;
+    const managedCollection = target.startsWith(`${TARGETS.lab}?`) &&
+      new URLSearchParams(target.split('?')[1]).get('lmny_redirect') === entry.handle;
+    if (existing && !managedExact && !managedCollection) continue;
+    const destination = aliases.get(entry.handle);
+    if (destination) {
+      const desired = `/products/${destination.handle}?${EXACT_MARKER}=${entry.handle}`;
+      if (desired !== target) candidates.push({ source: entry, destination, existing });
+    } else if (managedExact) {
+      const currentTarget = target.split('?')[0]!.slice('/products/'.length);
+      // A supplier outage can withhold the offer from this run's eligible
+      // set while Shopify still has an active, protected product.
+      if (!catalogByHandle.get(currentTarget) || catalogByHandle.get(currentTarget)?.status !== 'ACTIVE') {
+        candidates.push({ source: entry, existing });
+      }
+    }
+  }
+
+  const batch = candidates.slice(0, budget);
+  if (!batch.length) return { plan: [], updated: 0, errors };
+  const sourceSpecs = await client.archivedDiamondRedirectSpecs(batch.map(row => row.source.id));
+  const destinations = batch.flatMap(row => row.destination ? [row.destination.id] : []);
+  const online = destinations.length ? await client.onlineDiamondHandles([...new Set(destinations)]) : new Set<string>();
+  for (const { source, destination, existing } of batch) {
+    const specs = sourceSpecs.get(source.id);
+    if (!specs || (destination && !online.has(destination.handle))) continue;
+    const target = destination
+      ? `/products/${destination.handle}?${EXACT_MARKER}=${source.handle}`
+      : archiveRedirectTarget('lab', source.handle, specs);
+    changes.push({ handle: source.handle, target, existing });
+  }
+
+  let updated = 0;
+  for (const { handle, target, existing } of dryRun ? [] : changes) {
+    const path = `/products/${handle}`;
+    const failures = existing
+      ? await client.updateProductRedirect(existing.id, path, target)
+      : await client.redirectProductUrl(handle, target, false);
+    if (failures.length) errors.push(...failures.map(error => `exact redirect ${handle}: ${error}`));
+    else {
+      redirects.set(path, { id: existing?.id ?? '', target });
+      updated++;
+    }
+  }
+  return { plan: changes.map(({ handle, target }) => ({ handle, target })), updated, errors };
 }
