@@ -78,6 +78,28 @@ describe('lab supplier continuity', () => {
 });
 
 describe('exact report redirects', () => {
+  it('upgrades bare archive destinations only for the correct diamond origin and only once', async () => {
+    const client = {
+      onlineDiamondHandles: vi.fn(async () => new Set<string>()),
+      archivedDiamondRedirectSpecs: vi.fn(async () => new Map([[alternate.id, { ...specs, carat: '2.5', retail: '500' }]])),
+      redirectPaths: vi.fn(), redirectProductUrl: vi.fn(async () => []), updateProductRedirect: vi.fn(async () => []),
+    };
+    const path = '/products/' + alternate.handle;
+    const base = '/collections/lab-grown-diamonds';
+    const records = new Map([[path, { id: 'old', target: base }]]);
+    const run = (dry: boolean) => reconcileStoneRedirects(client, [alternate], new Map(), records, dry);
+    expect((await run(true)).plan[0]?.target).toContain('original_price=500');
+    expect(client.updateProductRedirect).not.toHaveBeenCalled();
+    expect((await run(false)).updated).toBe(1);
+    expect(records.get(path)?.target).toContain('lmny_redirect=lg-lu-b1');
+    expect((await run(false)).updated).toBe(0);
+    for (const target of [base + '?shape=Radiant', '/collections/natural-diamonds', base + '-custom']) {
+      records.set(path, { id: 'old', target });
+      expect((await run(false)).updated).toBe(0);
+    }
+    expect(client.updateProductRedirect).toHaveBeenCalledTimes(1);
+  });
+
   it('plans verified matches without writes, upgrades managed redirects, and preserves custom destinations', async () => {
     const active = [original, alternate];
     const aliases = exactStoneAliases(active, new Set([original.handle]));

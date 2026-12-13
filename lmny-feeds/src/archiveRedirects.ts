@@ -139,7 +139,8 @@ export async function reconcileStoneRedirects(
     const target = existing?.target ?? '';
     const managedExact = target.startsWith(kind === 'lab' ? '/products/lg-' : '/products/nd-') &&
       new URLSearchParams(target.split('?')[1]).get(EXACT_MARKER) === entry.handle;
-    const managedCollection = target.startsWith(`${TARGETS[kind]}?`) &&
+    // Early feed redirects used the bare same-origin collection. Keep merchant filters intact.
+    const managedCollection = target === TARGETS[kind] || target.startsWith(`${TARGETS[kind]}?`) &&
       new URLSearchParams(target.split('?')[1]).get('lmny_redirect') === entry.handle;
     if (existing && !managedExact && !managedCollection) continue;
     const destination = aliases.get(entry.handle);
