@@ -76,6 +76,7 @@ describe('homepage: where to begin is picture-led', () => {
       'finished-engagement-rings',
       'ring-builder',
       'oval-engagement-rings',
+      'diamond-search',
       'womens-wedding-bands',
       'mens-wedding-bands',
       'gifts-by-occasion',
