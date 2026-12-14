@@ -683,10 +683,12 @@
       const form = main.querySelector('[data-design-checkout][open] [data-buy-design]');
       return form && supplierDesigns.find(item => item.reference === form.dataset.buyDesign);
     }
+    let reviewedDesign = null;
     function designReview() {
       const open = main.querySelector('[data-design-checkout][open]');
       const design = activeDesign();
       const review = !!design;
+      if (!design) reviewedDesign = null;
       root.classList.toggle('studio-review', review);
       main.querySelectorAll('.setting-card').forEach(card => card.classList.toggle('studio-selected', !!open && card.contains(open)));
       main.querySelectorAll('[data-band-host]').forEach(host => {
@@ -3164,7 +3166,7 @@
       if (!details.matches('[data-design-checkout]') || state.busy) return;
 
       if (!details.isConnected) return;
-      const reviewing = root.classList.contains('studio-review');
+      const reviewing = reviewedDesign === activeDesign();
       if (!details.open && !activeDesign()) {
         designDraft = null;
         if (state.filters.design) {
@@ -3179,7 +3181,9 @@
       const form = details.querySelector('[data-buy-design]');
       if (details.open && form && state.diamond) rememberDesign(form);
       const size = details.querySelector('select');
-      if (details.open && size && !size.value && (!reviewing || !main.querySelector('[data-band-option]') && !state.bandsCollapsed && !state.showAllBands && state.bandSlot === 0)) {
+      // A band filter re-render also fires toggle on the restored open design.
+      if (details.open) reviewedDesign = activeDesign();
+      if (details.open && size && !size.value && !reviewing && !main.querySelector('[data-band-option]') && !state.bandsCollapsed && state.bandSlot === 0) {
         reveal(size);
         size.focus({ preventScroll: true });
       }
