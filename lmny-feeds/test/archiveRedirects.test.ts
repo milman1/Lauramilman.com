@@ -80,7 +80,7 @@ describe('archive redirect reconciliation', () => {
     const result = await reconcileArchiveRedirects(c, [archived('lg-sold'), archived('lg-returned')], fetched, new Set(), no);
     expect(result).toEqual({ ensured: 1, pending: 1, errors: [] });
     expect(c.redirectProductUrl.mock.calls).toEqual([['lg-sold',
-      '/collections/lab-grown-diamonds?shape=Dutch+Marquise+Step&min_carat=1.8&max_carat=2.44&lmny_redirect=lg-sold']]);
+      '/collections/lab-grown-diamonds?shape_key=Dutch_Marquise_Step&min_carat=1.8&max_carat=2.44&lmny_redirect=lg-sold']]);
   });
 
   it('leaves the diamond pending when the specs read fails', async () => {
