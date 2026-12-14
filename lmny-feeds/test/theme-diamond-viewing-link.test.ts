@@ -38,7 +38,15 @@ describe('delivery tiles and private viewing on loose diamond pages', () => {
     expect(service).not.toContain('request_diamond_viewing');
     expect(appointments).toContain('hello-lauramilman/30min?a1=');
     expect(appointments).toContain('hello-lauramilman/virtual-meeting?a1=');
-    expect(styles).toMatch(/\.dpdp-service__meet \.product-appointment-links\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
+    expect(styles).toMatch(/\.dpdp-service__meet\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/);
+  });
+
+  it('shows the question as a box beside the two booking boxes, not an underlined link', () => {
+    const askRule = styles.match(/\.dpdp-service__meet \.pdp-inquire__actions > \.pdp-inquire__btn--ghost\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(askRule).toContain('border: 1px solid currentColor');
+    expect(askRule).toContain('text-decoration: none');
+    expect(styles).not.toMatch(/\.dpdp-service__meet[^{]*\{[^}]*text-decoration:\s*underline/);
+    expect(inquiry).not.toContain('aria-hidden="true">→');
   });
 
   it('retains the original email inquiry with product details and a fallback for unavailable stones', () => {
