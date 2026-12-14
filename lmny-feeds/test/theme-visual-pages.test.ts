@@ -74,11 +74,15 @@ describe('homepage: where to begin is picture-led', () => {
       'trust-strip',
       'meet-laura',
       'finished-engagement-rings',
+      'halo-engagement-rings',
       'ring-builder',
       'oval-engagement-rings',
+      'three-stone-engagement-rings',
       'diamond-search',
       'womens-wedding-bands',
       'mens-wedding-bands',
+      'diamond-wedding-bands',
+      'eternity-wedding-bands',
       'gifts-by-occasion',
       'diamond-edit',
       'gold',
@@ -198,10 +202,37 @@ describe('private-client consultation form', () => {
 });
 
 describe('homepage bridal and gift thumbnails', () => {
+  it('keeps bridal rows curated, distinct and free of mixed collection fallbacks', () => {
+    const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//, ''));
+    const seen = new Set<string>();
+    const rows: string[] = home.order.filter((id: string) => /-(engagement-rings|wedding-bands)$/.test(id));
+    expect(rows).toHaveLength(8);
+    for (const id of rows) {
+      const row = home.sections[id];
+      expect(row.settings.collection).toBeFalsy();
+      expect(row.settings.collection_2).toBeFalsy();
+      expect(row.block_order.length).toBeGreaterThan(3);
+      expect(JSON.stringify(row)).not.toMatch(/alyce|skylab/i);
+      for (const key of row.block_order) {
+        const handle = row.blocks[key].settings.product;
+        expect(handle).toBeTruthy();
+        expect(seen.has(handle)).toBe(false);
+        seen.add(handle);
+        if (['finished-engagement-rings', 'oval-engagement-rings', 'three-stone-engagement-rings'].includes(id)) {
+          expect(handle).toMatch(/-rg\d+$/);
+        } else if (id === 'diamond-wedding-bands') {
+          expect(handle).toMatch(/-eb\d+$/);
+        } else {
+          expect(handle).not.toMatch(/-(rg|eb)\d+$/);
+        }
+      }
+    }
+  });
+
   it('uses the white-background photo only for the sapphire band in the women’s carousel', () => {
     const carousel = themeFile('sections/lmh-catalog-carousel.liquid');
     const card = themeFile('snippets/lmh-card.liquid');
-    expect(carousel).toContain("section.id contains '__womens-wedding-bands' and product.handle == 'channel-set-sapphire-in-diamond-stackable-band'");
+    expect(carousel).toContain("section.id contains '__womens-wedding-bands' and block.settings.product.handle == 'channel-set-sapphire-in-diamond-stackable-band'");
     expect(carousel).toContain("assign card_image_asset = 'lmny-sapphire-band-white.webp'");
     expect(card).toContain('card_image_asset | asset_url');
     expect(card).toContain('card_product.featured_image | image_url');
