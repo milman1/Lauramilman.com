@@ -627,6 +627,7 @@ console.log('PASS colored natural and lab-grown matches, collection pagination, 
  await findDiamonds(p); await click(p,'quick-0');
  const cards=p.locator('.setting-gallery .setting-card');
  await cards.first().waitFor();
+ assert.equal(await p.locator('[data-flow-dock]').isHidden(),true,'the gallery remains unobstructed until review');
  assert.deepEqual((await cards.locator('h3').allTextContents()).slice(0,3), ['Oval Solitaire','Oval Hidden Halo','Oval Three-Stone']);
  const shared=cards.filter({has:p.locator('option[value="design-rg1674"]')});
  assert.equal(await shared.count(),1);
