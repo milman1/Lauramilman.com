@@ -447,7 +447,7 @@ for(const failure of ['normal','partial','lost_response']) {
  assert.match(await p.locator('[data-band-summary="1"]').textContent(),/Ring size: 10.*Jewelry material: 18K/s);
  const expectedTotal=Number(products.get(new URL(p.url()).searchParams.get('setting')).variants.find(v=>v.available).price)+diamonds[0].variants[0].price+115000+190000;
  assert.ok((await p.locator('[data-flow-summary] .total').textContent()).includes((expectedTotal/100).toLocaleString('en-US',{minimumFractionDigits:2})));
- await click(p,'toggle-all-bands');await p.locator('[data-band-filter="style"]').selectOption('satin');assert.equal(await p.locator('.band-card').count(),1);
+ await p.locator('[data-band-filter="style"]').selectOption('satin');assert.equal(await p.locator('.band-card').count(),1);
  await click(p,'band-category-diamond');await p.locator('[data-band-filter="metal"]').selectOption('rose');assert.equal(await p.locator('.band-card').count(),1);assert.match(await p.locator('.band-card').textContent(),/Rose Gold/);
  for(const width of [320,390,1024]){await p.setViewportSize({width,height:950});assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);}
  assert.equal(await p.locator('[data-band-summary]').count(),2);assert.equal(await p.locator('[data-band-option="0"]').inputValue(),'10');
@@ -673,12 +673,14 @@ console.log('PASS distinct oval styles, duplicate photography grouped, exact ref
  cartItems=[];mode='normal';
  await p.goto('https://lmny.test/pages/ring-builder?start=diamond');
  await findDiamonds(p);await click(p,'quick-0');
- await p.locator('.reference-gallery summary').click();
+ await p.locator('.reference-rail article').first().waitFor();
+ await click(p,'browse-references');
  const quote=new URL(await p.getByRole('link',{name:'Request setting quote',exact:true}).getAttribute('href'));
  assert.match(quote.searchParams.get('quote_design'),/oval-cathedral/);
  assert.ok(quote.searchParams.get('quote_diamond').includes(diamonds[0].handle));
  await p.locator('[data-shop-setting="oval-setting"]').click();
  await p.locator('[data-field="size"]').selectOption('6.5');
+ await p.locator('.band-card[data-band-handle="'+special.handle+'"]').waitFor();
  await p.locator('[data-band-product]').selectOption(special.handle);
  await p.locator('[data-band-option="3"]').selectOption('6');
  await click(p,'edit-band-1');

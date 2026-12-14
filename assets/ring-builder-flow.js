@@ -38,7 +38,7 @@
     const counted = (key, count) => t(Number(count) === 1 && translations[key + '_one'] ? key + '_one' : key, { count: Number(count).toLocaleString() });
     const button = (key, action, cls = 'primary', extra = '') => `<button type="button" class="${cls}" data-action="${esc(action)}" ${extra}>${esc(t(key))}</button>`;
     const image = (src, alt = '', cls = '', eager = false) => safeURL(src) ? `<img class="${cls}" src="${esc(safeURL(src))}" alt="${esc(alt)}" width="800" height="800" loading="${eager ? 'eager' : 'lazy'}" decoding="async">` : '';
-    const state = { screen: 'start', kind: 'diamond', entry: '', setting: null, diamond: null, bandSelections: [{ product: null, options: [] }, { product: null, options: [] }], bandSlot: 0, bandsCollapsed: false, bandCategory: 'diamond', showAllBands: false, bandMetal: '', bandStyle: '', options: [], size: '', choicePrompt: false, engraving: '', font: 'block', date: '', detail: null, photo: 0, page: 1, totalPages: 1, rows: [], busy: false, generation: 0, group: '', editGroup: '', filters: { origin: 'lab', shape: 'Oval', style: '', metal: '', color: '', clarity: '', cut: '', min_carat: '', max_carat: '', min_price: '', max_price: '', sort: 'price_asc' } };
+    const state = { screen: 'start', kind: 'diamond', entry: '', setting: null, diamond: null, bandSelections: [{ product: null, options: [] }, { product: null, options: [] }], bandSlot: 0, bandsCollapsed: false, bandCategory: 'diamond', showAllBands: true, bandMetal: '', bandStyle: '', options: [], size: '', choicePrompt: false, engraving: '', font: 'block', date: '', detail: null, photo: 0, page: 1, totalPages: 1, rows: [], busy: false, generation: 0, group: '', editGroup: '', filters: { origin: 'lab', shape: 'Oval', style: '', metal: '', color: '', clarity: '', cut: '', min_carat: '', max_carat: '', min_price: '', max_price: '', sort: 'price_asc' } };
     let historyMode = 'replace', navPush = false;
     let designDraft = null;
     // The picker edits one slot; totals, persistence and cart operations use both.
@@ -72,6 +72,10 @@
         if (picker && !state.busy && !state.bandsCollapsed) {
           const dropdown = picker.querySelector('[data-band-product]');
           if (dropdown) dropdown.innerHTML = '<option value="">' + esc(t('no_band')) + '</option>' + bandOptions();
+          const tabs = picker.querySelector('.band-categories');
+          if (tabs) tabs.outerHTML = bandCategories();
+          const filters = picker.querySelector('.band-filters');
+          if (filters) filters.outerHTML = bandFilters();
           const cards = picker.querySelector('.band-cards');
           if (cards) { picker.querySelector('[data-band-count]')?.remove(); cards.outerHTML = bandCards(); }
         }
@@ -2262,21 +2266,24 @@
         text.toLowerCase().replace(/[-‐‑–]/g, ' ').includes(s.toLowerCase())) || 'Other';
     }
     function referenceGallery(diamond) {
-      if (!diamond || !inspirationRings.length || state.filters.design) return '';
+      if (!diamond || !inspirationRings.length || state.filters.design) return null;
       // Stone 1 is a design reference only, never a confirmed center fit.
       const matched = inspirationRings.filter(p => (p.shape || p.detail || '').toLowerCase() === diamond.shape.toLowerCase());
       const others = inspirationRings.filter(p => !matched.includes(p));
       const styles = [...new Set(matched.map(referenceStyle))].sort();
       const option = s => `<option value="${esc(s)}">${esc(s)}</option>`;
-      return `<details class="reference-gallery"><summary>More designs by request${matched.length ? ' · ' + matched.length + ' ' + esc(diamond.shape) : ''}<small>${esc(styles.filter(s => s !== 'Other').slice(0,5).join(' · '))}</small></summary>
+      const label = matched.length ? matched.length + ' more ' + diamond.shape.toLowerCase() + ' designs by request' : 'Explore designs for other shapes by request';
+      const jump = button(label, 'browse-references', 'link reference-jump');
+      const gallery = `<section class="reference-gallery"><h3 tabindex="-1">${esc(label)}<small>${esc(styles.filter(s => s !== 'Other').slice(0,5).join(' · '))}</small></h3>
         <p>These rings come with their own center stones. Ask Laura about adapting a design for your diamond and pricing the setting separately.</p>
         <label>Show designs<select data-reference-style>${matched.length ? `<option value="">All ${esc(diamond.shape)} references</option>${styles.map(option).join('')}` : ''}${others.length ? '<option value="all">All shapes and other designs</option>' : ''}</select></label>
-        <div class="reference-rail"></div></details>`;
+        <div class="reference-rail"></div></section>`;
+      return { jump, gallery };
     }
     function fillReferences(select) {
       const records = inspirationRings.filter(p => select.value === 'all' ||
         ((p.shape || p.detail || '').toLowerCase() === state.diamond.shape.toLowerCase() && (!select.value || referenceStyle(p) === select.value)));
-      const rail = select.closest('details').querySelector('.reference-rail');
+      const rail = select.closest('.reference-gallery').querySelector('.reference-rail');
       rail.innerHTML = records.map(p => `<article class="setting-card"><div class="setting-photo">${image(p.image, p.title)}${photoZoom}</div><div class="setting-card-body"><h3>${esc(p.title)}</h3><a class="link" href="${esc(route('products/' + p.handle))}" target="_blank" rel="noopener">View finished ring</a>${referenceLink(p, state.diamond, 'Request setting quote')}</div></article>`).join('');
       rail.scrollLeft = 0;
     }
@@ -2438,13 +2445,13 @@
         matches.sort((a, b) => Math.abs((a.center ?? 1000) - weight) - Math.abs((b.center ?? 1000) - weight));
       }
       const groups = diamond ? settingGroups(matches) : matches.map(design => [design]);
-      state.totalPages = Math.max(1, Math.ceil(groups.length / designsPerPage));
+      state.totalPages = diamond ? 1 : Math.max(1, Math.ceil(groups.length / designsPerPage));
       state.page = Math.max(1, Math.min(state.page, state.totalPages));
       main.querySelector('[data-count]').textContent = groups.length + (groups.length === 1 ? ' setting' : ' settings');
       visibleGroups = new Map();
       if (!groups.length) return '';
       const pageStart = (state.page - 1) * designsPerPage;
-      const pageMatches = groups.slice(pageStart, pageStart + designsPerPage);
+      const pageMatches = diamond ? groups : groups.slice(pageStart, pageStart + designsPerPage);
       const intro = diamond ? 'Each setting is made to order for your diamond.' : 'Choose a design to see matching diamonds.';
       const cards = pageMatches.map(options => {
         visibleGroups.set(options[0].reference, options);
@@ -2462,8 +2469,10 @@
       settingQuote = diamond && !cards ? customSettingQuote(diamond) : '';
       const clear = !cards && filtered ? button('Show all styles', 'clear-setting-filters', 'secondary') : '';
       const custom = diamond ? `<section class="setting-help" aria-label="Custom setting"><a class="link" href="${esc(customSettingQuote(diamond))}">Ask Laura about a different design</a></section>` : '';
-      const results = referenceGallery(diamond) + (cards || (clear ? `<div class="empty"><h3>No settings match these filters</h3>${clear}</div>` : diamond ? '' : empty(true))) + custom;
+      const references = referenceGallery(diamond);
+      const results = (references?.jump || "") + (cards || (clear ? `<div class="empty"><h3>No settings match these filters</h3>${clear}</div>` : diamond ? '' : empty(true))) + (references?.gallery || '') + custom;
       main.querySelector('[data-results]').innerHTML = results;
+      if (references) fillReferences(main.querySelector('[data-reference-style]'));
       const pager = main.querySelector('[data-pager]');
       pager.innerHTML = state.totalPages > 1 ? `${button('previous', 'previous', 'secondary', state.page === 1 ? 'disabled' : '')} <span>${state.page} / ${state.totalPages}</span> ${button('next', 'next', 'secondary', state.page === state.totalPages ? 'disabled' : '')}` : '';
     }
@@ -2719,7 +2728,7 @@
     }
     function bandCategories() {
       if (!cfg.bands.some(b => b.category === 'mens')) return '';
-      return `<div class="band-categories">${['diamond', 'mens'].map(category => button(cfg.liveCatalog ? (category === 'mens' ? 'Men’s bands' : 'Women’s bands') : 'band_' + category, 'band-category-' + category, 'secondary', `aria-pressed="${state.bandCategory === category}"`)).join('')}</div>`;
+      return `<div class="band-categories">${['diamond', 'mens'].map(category => button(cfg.liveCatalog ? (category === 'mens' ? 'Men’s bands' : 'Women’s bands') + ' (' + cfg.bands.filter(b => (b.category || 'diamond') === category && b.image).length + ')' : 'band_' + category, 'band-category-' + category, 'secondary', `aria-pressed="${state.bandCategory === category}"`)).join('')}</div>`;
     }
     function bandCards() {
       const ring = metalOf(activeDesign()?.metal || pickedVariant()?.options.join(' ') || state.setting?.title);
@@ -2740,7 +2749,9 @@
       try { await selectBand(handle); state.group = ''; track('band_selected'); notice(''); }
       catch (error) { notice(error.message, true); }
       finally { state.busy = false; render(); }
-      main.querySelector('[data-band-option]')?.focus({ preventScroll: true });
+      const options = main.querySelector('[data-band-option]');
+      reveal(options);
+      options?.focus({ preventScroll: true });
     }
     function bandOptions() {
       const ring = metalOf(activeDesign()?.metal || pickedVariant()?.options.join(' ') || state.setting?.title);
@@ -3145,7 +3156,6 @@
     });
     root.addEventListener('toggle', event => {
       const details = event.target;
-      if (details.matches('.reference-gallery') && details.open) { fillReferences(details.querySelector('select')); return; }
       if (!details.matches('[data-design-checkout]') || state.busy) return;
 
       if (!details.isConnected) return;
@@ -3272,6 +3282,12 @@
         const gallery = main.querySelector('.setting-gallery');
         reveal(gallery);
         gallery?.querySelector('summary')?.focus({ preventScroll: true });
+        return;
+      }
+      if (action === 'browse-references') {
+        const target = main.querySelector('.reference-gallery > h3');
+        reveal(target);
+        target?.focus({ preventScroll: true });
         return;
       }
       if (action === 'setting-style' || action === 'clear-setting-filters') {
@@ -3401,7 +3417,7 @@
         main.dataset.initialStart = 'false';
         clearDiamondResults();
         designDraft = null; groupPicks.clear();
-        state.setting = null; state.diamond = null; state.bandSelections = [{ product: null, options: [] }, { product: null, options: [] }]; state.bandSlot = 0; state.bandsCollapsed = false; state.bandCategory = 'diamond'; state.showAllBands = false; state.bandMetal = ''; state.bandStyle = ''; state.entry = ''; state.size = ''; state.choicePrompt = false; state.options = []; state.engraving = ''; state.font = 'block'; state.date = ''; state.group = ''; state.editGroup = ''; designDraft = null; state.filters.style = ''; state.filters.design = ''; state.page = 1; go('start');
+        state.setting = null; state.diamond = null; state.bandSelections = [{ product: null, options: [] }, { product: null, options: [] }]; state.bandSlot = 0; state.bandsCollapsed = false; state.bandCategory = 'diamond'; state.showAllBands = true; state.bandMetal = ''; state.bandStyle = ''; state.entry = ''; state.size = ''; state.choicePrompt = false; state.options = []; state.engraving = ''; state.font = 'block'; state.date = ''; state.group = ''; state.editGroup = ''; designDraft = null; state.filters.style = ''; state.filters.design = ''; state.page = 1; go('start');
       }
     });
     root.addEventListener('submit', event => {
