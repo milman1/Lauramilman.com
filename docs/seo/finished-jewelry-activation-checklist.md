@@ -58,7 +58,9 @@ All mandatory checks below remain required. The gate command automates the
 structural checks; its documented Shopify connector path must reproduce them
 with complete reads and retain evidence for the semantic and preview checks.
 Skylab products require their matching video attached as Shopify media.
-Finished lab-grown pieces use cost × 2, rounded to cents, except
+Skylab finished jewelry uses wholesale cost × 2.25, rounded to cents. Skylab builder settings use the same multiplier on the wholesale setting cost after removing the center diamond.
+
+Other finished lab-grown pieces use cost × 2, rounded to cents, except
 engagement-style rings (solitaire, hidden halo, three-stone, side-stone), which
 use cost × 2.75, rounded to dollars. Settings use cost × 2.25, rounded to
 dollars (`SETTING_ONLY` in `lmny-feeds/config/pricing.ts`).

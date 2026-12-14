@@ -543,9 +543,19 @@ export function coloredLabRetailFromCost(costUsd: number): number {
 }
 
 
+/** Skylab retail for finished jewelry or for the net wholesale cost of a setting. */
+export const SKYLAB_RETAIL_MULTIPLE = 2.25;
+
+export function skylabRetailFromCost(costUsd: number): number {
+  if (!Number.isFinite(costUsd) || costUsd <= 0) {
+    throw new Error(`Skylab pricing: invalid cost ${costUsd}`);
+  }
+  return Math.round(Math.round(costUsd * 100) * SKYLAB_RETAIL_MULTIPLE) / 100;
+}
+
 /** Supplier reference pricing for made-to-order ring designs in the builder. */
 export const BUILDER_RING_DESIGNS = {
-  skylab: { retailMultipleOfNetWholesale: 2 },
+  skylab: { retailMultipleOfNetWholesale: SKYLAB_RETAIL_MULTIPLE },
   alyce: { estimatedCostShareOfRegularRetail: 0.5, priceShareOfRegularRetail: 0.8 },
 } as const;
 
@@ -554,7 +564,7 @@ export function builderRingDesignPricing(source: keyof typeof BUILDER_RING_DESIG
   if (source === 'skylab') {
     if (centerCostCents === undefined || !Number.isSafeInteger(centerCostCents) || centerCostCents <= 0 || centerCostCents >= listedCents) return null;
     const costCents = listedCents - centerCostCents;
-    const retailCents = costCents * BUILDER_RING_DESIGNS.skylab.retailMultipleOfNetWholesale;
+    const retailCents = Math.round(costCents * BUILDER_RING_DESIGNS.skylab.retailMultipleOfNetWholesale);
     return Number.isSafeInteger(retailCents) ? { retailCents, costCents, estimatedCost: true } : null;
   }
   const { estimatedCostShareOfRegularRetail, priceShareOfRegularRetail } = BUILDER_RING_DESIGNS.alyce;
