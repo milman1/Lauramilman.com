@@ -1,0 +1,28 @@
+{% doc %}
+  @param {collection} source - Published engagement rings with their own center stones.
+{% enddoc %}
+{% paginate source.products by 250 %}
+  {% assign emitted = false %}
+  {% for ring in source.products %}
+    {% unless ring.available and ring.featured_image and ring.price_min > 0 %}{% continue %}{% endunless %}
+    {% if ring.tags contains 'ring-setting' %}{% continue %}{% endif %}
+    {% assign imported = false %}
+    {% if ring.tags contains 'alyce-import' or ring.tags contains 'vendor-a-import' %}{% assign imported = true %}{% endif %}
+    {% unless imported or source.handle == 'finished-engagement-rings' or ring.tags contains 'engagement rings' or ring.tags contains 'Engagement Rings' %}{% continue %}{% endunless %}
+    {% capture center %}{% render 'center-stone-shape', product: ring %}{% endcapture %}
+    {% assign center = center | strip %}
+    {% assign detail = '' %}
+    {% if imported and center == blank and ring.metafields.custom.diamond_shape.value == blank %}
+      {% for row in ring.metafields.custom.jewelry_specifications.value.rows %}
+        {% if row.label == 'Diamond Shape' or row.label == 'Stone 1 Shape' %}
+          {% assign detail = row.value | downcase | remove: ' cut' | strip %}
+        {% elsif row.label == 'Stone Type' and row.value == 'Gemstone' %}
+          {% assign detail = '' %}{% break %}
+        {% endif %}
+      {% endfor %}
+    {% endif %}
+    {% if emitted %},{% endif %}
+    {"handle":{{ ring.handle | json }},"title":{{ ring.title | json }},"shape":{{ center | json }},"detail":{{ detail | json }},"style":{{ ring.metafields.custom.setting_style.value | json }},"image":{{ ring.featured_image | image_url: width: 500 | json }}}
+    {% assign emitted = true %}
+  {% endfor %}
+{% endpaginate %}
