@@ -660,7 +660,7 @@ console.log('PASS distinct oval styles, duplicate photography grouped, exact ref
 
 {
  const p=await newPage();
- const extra={...structuredClone(mensBand),handle:'extra-partner-band'};
+ const extra={...structuredClone(mensBand),handle:'extra-partner-band',metalLabel:'14K or 18K Yellow, White or Rose Gold'};
  const special={...structuredClone(band),handle:'custom-sized-band',options:[{name:'Metal',values:['14K']},{name:'Diamond Size',values:['1 ct']},{name:'Gold Purity',values:['14K']}],variants:[{id:900091,price:90000,available:true,options:['14K','1 ct','14K']}]};
  products.set(extra.handle,extra);products.set(special.handle,special);
  const catalog={...cfg,liveCatalog:true,ringReferences:[{title:'Oval cathedral ring',handle:'oval-cathedral',image:band.image,detail:'oval'}]};
@@ -685,8 +685,10 @@ console.log('PASS distinct oval styles, duplicate photography grouped, exact ref
  await p.locator('[data-band-product]').selectOption(extra.handle);
  await p.locator('[data-band-option="0"]').selectOption('10');
  await p.locator('[data-band-option="1"]').selectOption('18K');
+ await p.locator('[data-band-option="2"]').selectOption('Rose gold');
  await click(p,'review-add');await p.waitForURL('**/cart');
  const items=posts.at(-1).items;
+ assert.equal(items[3].properties['Requested gold color'],'Rose gold');
  assert.equal(items.length,4);assert.equal(items[0].properties._lm_setting_handle,'oval-setting');
  assert.equal(items[2].properties['Ring size'],'6');assert.equal(items[3].id,81002);
  await p.close();cartItems=[];

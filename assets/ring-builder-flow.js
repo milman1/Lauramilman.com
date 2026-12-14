@@ -131,13 +131,13 @@
     const isColored = origin => Object.hasOwn(coloredCollections, origin);
 
     const isBandSize = o => /^(?:us )?(?:ring )?size$/i.test(o.name.trim());
-    const requestedSize = b => {
-      const index = b.product.options.findIndex(o => o.requestedSize);
-      return index < 0 ? {} : { 'Ring size': b.options[index] };
-    };
+    const bandProperties = b => Object.fromEntries(b.product.options.flatMap((o,i) =>
+      o.property ? [[o.property, b.options[i]]] : []));
+    const bandPropertiesMatch = (b, line) => Object.entries(bandProperties(b)).every(([key, value]) =>
+      line.properties?.[key] === value);
     const bandVariant = (slot = state.bandSlot) => {
       const b = state.bandSelections[slot];
-      if (!b.product || b.product.options.some((o, i) => o.requestedSize && !o.values.includes(b.options[i]))) return null;
+      if (!b.product || b.product.options.some((o, i) => o.property && !o.values.includes(b.options[i]))) return null;
       return b.product.variants.find(v => v.available && v.options.every((value, i) => value === b.options[i])) || null;
     };
     const chosenBands = () => state.bandSelections.map((b, slot) => ({ ...b, slot, variant: bandVariant(slot) })).filter(b => b.product);
@@ -295,7 +295,11 @@
       const p = await request(route('products/' + handle + '?view=ring-flow-data'), { cache: 'no-store', headers: { Accept: 'text/html' } });
       if (p.handle !== handle || !p.available || !Array.isArray(p.variants) || !p.variants.some(v => v.available && Number.isFinite(v.price) && v.price > 0)) throw new Error(t('unavailable'));
       if (p.band && !p.options.some(isBandSize)) {
-        p.options.push({ name: 'Requested US ring size', requestedSize: true, values: Array.from({length:21}, (_, i) => String(3 + i / 2)) });
+        p.options.push({ name: 'Requested US ring size', property: 'Ring size', values: Array.from({length:21}, (_, i) => String(3 + i / 2)) });
+      }
+      if (p.band && /yellow, white or rose gold/i.test(p.metalLabel || '') &&
+          p.options.length === 2 && p.options.some(isBandSize) && p.options.some(o => /^jewelry material$/i.test(o.name))) {
+        p.options.push({ name: 'Requested gold color', property: 'Requested gold color', values: ['Yellow gold', 'White gold', 'Rose gold'] });
       }
       return p;
     }
@@ -2702,7 +2706,7 @@
       if (!(cfg.bands || []).length) return '';
       const p = state.band;
       if (state.bandsCollapsed) return `<section class="rule band-upsell band-upsell--collapsed" aria-label="${esc(t('band_heading'))}"><div><span class="eyebrow">${esc(t('band_optional'))}</span><h2>${esc(t('band_heading'))}</h2><p class="quiet">${esc(t(hasBands() ? 'band_kept' : 'band_skipped'))}</p></div>${button(hasBands() ? 'band_edit_selection' : 'band_browse', 'reopen-bands', 'secondary')}</section>`;
-      return `<section class="rule band-upsell" aria-label="${esc(t('band_heading'))}"><div class="heading"><div><span class="eyebrow">${esc(t('band_optional'))}</span><h2>${esc(t('band_heading'))}</h2></div>${!hasBands() ? button('band_skip', 'finish-bands', 'link') : ''}</div><p class="quiet">${esc(t('band_pair_note'))}</p><div class="band-slots">${state.bandSelections.map((b, slot) => `<button type="button" class="secondary" data-action="edit-band-${slot}" aria-pressed="${state.bandSlot === slot}"><strong>${esc(bandLabel(slot))}</strong><span>${esc(b.product?.title || t(slot ? 'add_second_band' : 'choose_band'))}</span></button>`).join('')}</div><div class="heading"><h3>${esc(bandLabel(state.bandSlot))}</h3>${p ? button('remove', 'remove-band', 'link') : ''}</div>${bandCategories()}${button(state.showAllBands ? 'band_show_featured' : 'band_view_all', 'toggle-all-bands', 'link')}${state.showAllBands ? bandFilters() : ''}${bandCards()}<label>${esc(t('band'))}<select data-band-product><option value="">${esc(t('no_band'))}</option>${bandOptions()}</select></label>${p ? `<div class="sum-product">${image(p.image, p.title, 'thumb')}<a class="link" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(t('open_product'))}</a></div><div class="fields">${p.options.map((o,i) => o.name === 'Title' ? '' : `<label>${esc(o.name)}<select data-band-option="${i}"><option value="">${esc(t('choose_option'))}</option>${o.values.map(v => `<option value="${esc(v)}" ${state.bandOptions[i] === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`).join('')}</div>${p.options.some(o => o.requestedSize) ? '<p class="quiet">We’ll confirm your requested band size before production.</p>' : ''}<p class="${bandVariant() ? 'quiet' : 'error'}">${bandVariant() ? money(bandVariant().price) : esc(t('band_options_required'))}</p>` : ''}<div class="band-next">${button(hasBands() ? 'band_continue' : 'band_skip', 'finish-bands', hasBands() ? 'primary' : 'secondary')}</div></section>`;
+      return `<section class="rule band-upsell" aria-label="${esc(t('band_heading'))}"><div class="heading"><div><span class="eyebrow">${esc(t('band_optional'))}</span><h2>${esc(t('band_heading'))}</h2></div>${!hasBands() ? button('band_skip', 'finish-bands', 'link') : ''}</div><p class="quiet">${esc(t('band_pair_note'))}</p><div class="band-slots">${state.bandSelections.map((b, slot) => `<button type="button" class="secondary" data-action="edit-band-${slot}" aria-pressed="${state.bandSlot === slot}"><strong>${esc(bandLabel(slot))}</strong><span>${esc(b.product?.title || t(slot ? 'add_second_band' : 'choose_band'))}</span></button>`).join('')}</div><div class="heading"><h3>${esc(bandLabel(state.bandSlot))}</h3>${p ? button('remove', 'remove-band', 'link') : ''}</div>${bandCategories()}${button(state.showAllBands ? 'band_show_featured' : 'band_view_all', 'toggle-all-bands', 'link')}${state.showAllBands ? bandFilters() : ''}${bandCards()}<label>${esc(t('band'))}<select data-band-product><option value="">${esc(t('no_band'))}</option>${bandOptions()}</select></label>${p ? `<div class="sum-product">${image(p.image, p.title, 'thumb')}<a class="link" href="${esc(p.url)}" target="_blank" rel="noopener">${esc(t('open_product'))}</a></div><div class="fields">${p.options.map((o,i) => o.name === 'Title' ? '' : `<label>${esc(o.name)}<select data-band-option="${i}"><option value="">${esc(t('choose_option'))}</option>${o.values.map(v => `<option value="${esc(v)}" ${state.bandOptions[i] === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>`).join('')}</div>${p.options.some(o => o.property) ? '<p class="quiet">We’ll confirm your requested band details before production.</p>' : ''}<p class="${bandVariant() ? 'quiet' : 'error'}">${bandVariant() ? money(bandVariant().price) : esc(t('band_options_required'))}</p>` : ''}<div class="band-next">${button(hasBands() ? 'band_continue' : 'band_skip', 'finish-bands', hasBands() ? 'primary' : 'secondary')}</div></section>`;
     }
     const bandStylePatterns = { eternity: /eternity/, half: /half.eternity/, three_quarter: /three.quarter/, stone: /(?:five|seven).stone/, satin: /satin|brushed|matte|silk/, hammered: /hammered/, milgrain: /milgrain/, carved: /carved|chevron|crosshatch|diagonal|vine|scroll/, groove: /groove|channel|stripe/ };
     const bandMetals = b => [...new Set((String(b.metalText || b.title).toLowerCase().match(/white|yellow|rose|platinum/g) || []))];
@@ -2760,7 +2764,7 @@
       if (options.length) return;
       const ringMetal = activeDesign()?.metal || pickedVariant()?.options.find(value => metalOf(value));
       p.options.forEach((o, i) => {
-        const wanted = (isBandSize(o) || o.requestedSize) ? (state.bandCategory === 'mens' || state.bandSlot > 0 ? '' : (main.querySelector('[data-design-checkout][open] select[name="size"]')?.value || state.size)) : /metal/i.test(o.name) ? ringMetal : '';
+        const wanted = (isBandSize(o) || o.property === 'Ring size') ? (state.bandCategory === 'mens' || state.bandSlot > 0 ? '' : (main.querySelector('[data-design-checkout][open] select[name="size"]')?.value || state.size)) : /metal/i.test(o.name) ? ringMetal : '';
         if (o.values.length === 1) state.bandOptions[i] = o.values[0];
         if (wanted && o.values.includes(wanted)) state.bandOptions[i] = wanted;
       });
@@ -2940,7 +2944,7 @@
     async function cart() { return request(route('cart.js')); }
     function groupLines(c, group = state.group) { return (c.items || []).filter(item => item.properties?._lm_ring_id === group); }
     function completeGroup(lines, variant, stone) {
-      return lines.length === 2 + chosenBands().length && chosenBands().every(b => b.variant && lines.some(i => Number(i.variant_id || i.id) === Number(b.variant.id) && i.quantity === 1 && Number(i.properties?._lm_band_slot || 0) === b.slot && i.properties?.['Ring size'] === requestedSize(b)['Ring size'])) && lines.some(i => Number(i.variant_id || i.id) === Number(variant.id) && i.quantity === 1) && lines.some(i => Number(i.variant_id || i.id) === Number(stone.variant) && i.quantity === 1);
+      return lines.length === 2 + chosenBands().length && chosenBands().every(b => b.variant && lines.some(i => Number(i.variant_id || i.id) === Number(b.variant.id) && i.quantity === 1 && Number(i.properties?._lm_band_slot || 0) === b.slot && bandPropertiesMatch(b, i))) && lines.some(i => Number(i.variant_id || i.id) === Number(variant.id) && i.quantity === 1) && lines.some(i => Number(i.variant_id || i.id) === Number(stone.variant) && i.quantity === 1);
     }
     async function removeGroup(lines) {
       if (!lines.length) return;
@@ -2977,7 +2981,7 @@
       const complete = lines => expectedIds && lines.length === 2 + bands.length &&
         expectedIds.every(id => lines.some(line => itemId(line) === id && line.quantity === 1 && !line.properties?._lm_band_handle)) &&
         bands.every(b => lines.some(line => itemId(line) === Number(b.variant.id) && line.quantity === 1 &&
-          line.properties?._lm_band_handle === b.product.handle && line.properties?._lm_band_slot === String(b.slot) && line.properties?.['Ring size'] === requestedSize(b)['Ring size']));
+          line.properties?._lm_band_handle === b.product.handle && line.properties?._lm_band_slot === String(b.slot) && bandPropertiesMatch(b, line)));
       try {
         const [stone, setting] = await Promise.all([
           diamond(selected.handle, selected.spec),
@@ -2988,7 +2992,7 @@
           const fresh = await product(b.product.handle);
           const variant = fresh.variants.find(v => v.available && v.id === b.variant.id &&
             v.options.length === b.options.length && v.options.every((option, i) => option === b.options[i]));
-          if (!fresh.band || !knownBands.has(fresh.handle) || !variant || fresh.options.some((o, i) => o.requestedSize && !o.values.includes(b.options[i])) || fresh.options.length !== b.product.options.length) throw new Error(t('unavailable'));
+          if (!fresh.band || !knownBands.has(fresh.handle) || !variant || fresh.options.some((o, i) => o.property && !o.values.includes(b.options[i])) || fresh.options.length !== b.product.options.length) throw new Error(t('unavailable'));
           if (variant.price !== b.variant.price) {
             state.bandSelections[b.slot].product = fresh;
             throw new Error(t('price_changed'));
@@ -3017,7 +3021,7 @@
 
         for (const b of bands) {
           items.push({ id: b.variant.id, quantity: 1, properties: {
-            _lm_design_order: group, _lm_band_handle: b.product.handle, _lm_band_slot: String(b.slot), ...requestedSize(b),
+            _lm_design_order: group, _lm_band_handle: b.product.handle, _lm_band_slot: String(b.slot), ...bandProperties(b),
             _lm_setting_handle: madeToOrderSettingHandle, _lm_diamond_handle: stone.handle,
             'Paired with': design.title
           } });
@@ -3080,7 +3084,7 @@
         if (state.engraving.trim()) { properties.Engraving = state.engraving.trim().slice(0, 20); properties['Engraving font'] = t(state.font === 'script' ? 'script' : 'block'); }
         if (state.date) properties['Requested date'] = state.date;
         const items = [{ id: selectedVariant.id, quantity: 1, properties }, { id: state.diamond.variant, quantity: 1, properties: { _lm_ring_id: state.group, _lm_setting_handle: settingHandle, _lm_diamond_handle: diamondHandle, 'Set in': state.setting.title, 'Ring size': properties['Ring size'] } }];
-        chosenBands().forEach(b => items.push({ id: b.variant.id, quantity: 1, properties: { _lm_ring_id: state.group, _lm_band_handle: b.product.handle, _lm_band_slot: String(b.slot), ...requestedSize(b), _lm_setting_handle: settingHandle, _lm_diamond_handle: diamondHandle, 'Paired with': state.setting.title } }));
+        chosenBands().forEach(b => items.push({ id: b.variant.id, quantity: 1, properties: { _lm_ring_id: state.group, _lm_band_handle: b.product.handle, _lm_band_slot: String(b.slot), ...bandProperties(b), _lm_setting_handle: settingHandle, _lm_diamond_handle: diamondHandle, 'Paired with': state.setting.title } }));
         addAttempted = true;
         await request(route('cart/add.js'), { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ items }) });
         const verified = groupLines(await cart());
@@ -3616,7 +3620,7 @@
           await selectBand(saved.handle, Array.isArray(saved.options) ? saved.options : []);
           if (saved.line) {
             state.bandOptions = state.band.variants.find(v => Number(v.id) === Number(saved.line.variant_id || saved.line.id))?.options.slice() || [];
-            if (state.band.options.some(o => o.requestedSize)) state.bandOptions.push(saved.line.properties?.['Ring size'] || '');
+            for (const o of state.band.options) if (o.property) state.bandOptions.push(saved.line.properties?.[o.property] || '');
           }
         } catch (_) { failed = true; state.band = null; state.bandOptions = []; state.group = ''; }
       }
