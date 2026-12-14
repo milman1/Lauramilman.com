@@ -57,7 +57,7 @@ Use the shared workflow in [jewelry-activation-gate.md](jewelry-activation-gate.
 All mandatory checks below remain required. The gate command automates the
 structural checks; its documented Shopify connector path must reproduce them
 with complete reads and retain evidence for the semantic and preview checks.
-Skylab products require their matching video attached as Shopify media.
+Skylab products require their matching video. Use Shopify media or the exact lot’s verified supplier-hosted MP4 in the product gallery. Verify playback in the Online Store and check channel media requirements separately.
 Skylab finished jewelry uses wholesale cost × 2.25, rounded to cents. Skylab builder settings use the same multiplier on the wholesale setting cost after removing the center diamond.
 
 Other finished lab-grown pieces use cost × 2, rounded to cents, except
