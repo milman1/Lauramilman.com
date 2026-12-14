@@ -173,18 +173,45 @@
     return params;
   }
 
+  function shapeFilterKey(value) {
+    return value.toLowerCase().split(',').map(function (shape) { return shape.trim(); })
+      .filter(Boolean).sort().join(',');
+  }
+
+  function archiveShapeFilterKey(shape) {
+    if (!shape) return '';
+    var lower = shape.toLowerCase();
+    var inputs = Array.prototype.filter.call(form ? form.querySelectorAll('.lm-shape input') : [], function (input) {
+      return shapeFilterKey(input.value).split(',').indexOf(lower) !== -1;
+    });
+    var aliases = inputs.length
+      ? inputs.map(function (input) { return input.value; })
+      : window.LMNYDiamondQuery ? window.LMNYDiamondQuery.queryShapes([lower]) : [shape];
+    return shapeFilterKey(aliases.join(','));
+  }
+
   function syncURL() {
     var params = new URLSearchParams(window.location.search);
+    var alternatives = window.LMNYDiamondAlternatives;
+    var archivedShape = alternatives && alternatives.redirectShape ? alternatives.redirectShape(params) : '';
+    if (archivedShape && !params.has('original_carat')) {
+      var criteria = alternatives.archivedCriteria(cfg.kind, params);
+      // Older redirects only store a size range. Keep its inferred original
+      // weight when the shopper removes or changes that browse filter.
+      if (criteria && criteria.comparable) params.set('original_carat', String(criteria.weight));
+    }
     ['shape', 'shapes', 'filter.p.m.custom.diamond_shape', 'color', 'colors', 'clarity', 'clarities', 'cut', 'cuts', 'min_carat', 'max_carat', 'min_price', 'max_price', 'page', 'sort'].forEach(function (key) { params.delete(key); });
     var filters = buildQuery();
     filters.delete('kind');
     filters.delete('per_page');
-    var alternatives = window.LMNYDiamondAlternatives;
-    var archivedShape = alternatives && alternatives.redirectShape ? alternatives.redirectShape(params) : '';
+    // An empty shapes value records that the shopper cleared the filter;
+    // shape_key still carries the archived stone's original shape.
+    if (archivedShape && !filters.has('shapes')) params.set('shapes', '');
+    var archiveFilter = archiveShapeFilterKey(archivedShape);
     filters.forEach(function (value, key) {
       // Keep the original crawl-safe representation when the redirect shape
       // is still the only selected shape.
-      if (key === 'shapes' && archivedShape.toLowerCase() === value.toLowerCase()) return;
+      if (key === 'shapes' && archiveFilter === shapeFilterKey(value)) return;
       params.set(key, value);
     });
     if (state.page === 1) params.delete('page');
