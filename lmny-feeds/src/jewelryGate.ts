@@ -178,7 +178,19 @@ export function validateActivation(snapshot: Snapshot, review: Review, now = Dat
   if (images.length < 3) issues.push('At least three product images required');
   if (p.media.nodes.some(m => m.status !== 'READY' || !m.alt?.trim())) issues.push('All media must be READY with descriptive alt text');
   const videos = p.media.nodes.filter(m => ['VIDEO', 'EXTERNAL_VIDEO'].includes(m.mediaContentType));
-  if (review.source === 'skylab' && !videos.length) issues.push('Skylab product video required');
+  if (review.source === 'skylab' && !videos.length) {
+    const lot = p.handle.match(/-(?:rg|eb)[0-9]+$/i)?.[0].slice(1).toUpperCase();
+    const field = p.metafields.nodes.find(m => m.namespace === 'skylab_feed' && m.key === 'video' && m.type === 'json');
+    let matches = false;
+    if (lot && field) {
+      try {
+        const { sources } = JSON.parse(field.value);
+        matches = Array.isArray(sources) && sources.length === 1 && sources[0]?.type === 'video/mp4'
+          && sources[0]?.url === `https://im.lgdus.co/Jwl/${lot}/${lot}.mp4`;
+      } catch { /* Malformed file metadata does not satisfy video review. */ }
+    }
+    if (!matches) issues.push('Skylab product video required');
+  }
   if (videos.length && !['VIDEO', 'EXTERNAL_VIDEO'].includes(p.media.nodes[0]?.mediaContentType ?? '')) issues.push('Video must be first in gallery');
   if (!p.variants.nodes.length) issues.push('At least one variant required');
   const skus = new Set<string>();

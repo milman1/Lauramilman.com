@@ -150,6 +150,13 @@
   # plays from the supplier's CDN: the plan caps stored videos at 250. It only
   # shows when the product has no video of its own, and is always first.
   assign feed_video = product.metafields.backvault_feed.video.value
+  if feed_video.sources.size == blank or feed_video.sources.size == 0
+    assign skylab_video = product.metafields.skylab_feed.video.value
+    assign skylab_url_prefix = skylab_video.sources.first.url | slice: 0, 24
+    if skylab_url_prefix == 'https://im.lgdus.co/Jwl/'
+      assign feed_video = skylab_video
+    endif
+  endif
   assign feed_video_ok = false
   if pdp_videos.size == 0 and pdp_ext_videos.size == 0 and feed_video.sources.size > 0
     assign feed_video_ok = true
@@ -347,11 +354,11 @@
               loop
               playsinline
               preload="metadata"
-              {% if feed_video.poster != blank %}poster="{{ feed_video.poster }}"{% endif %}
+              {% if feed_video.poster != blank %}poster="{{ feed_video.poster | escape }}"{% endif %}
               aria-label="{{ display_title | escape }} — video, Laura Milman New York"
             >
               {%- for source in feed_video.sources -%}
-                <source src="{{ source.url }}" type="{{ source.type }}"{% if source.type == 'video/mp4' and source.height > 720 and forloop.last == false %} media="(min-width: 990px)"{% endif %}>
+                <source src="{{ source.url | escape }}" type="{{ source.type | escape }}"{% if source.type == 'video/mp4' and source.height > 720 and forloop.last == false %} media="(min-width: 990px)"{% endif %}>
               {%- endfor -%}
             </video>
           </div>
