@@ -11,7 +11,7 @@ function fixture(): { snapshot: Snapshot; review: Review } {
     productType: 'Bracelets', vendor: 'Laura Milman New York', tags: ['Lab Grown Diamond'], templateSuffix: null,
     seo: { title: 'Lab-Grown Diamond Tennis Bracelet | 14K White Gold', description: `Lab-grown diamond tennis bracelet in 14K white gold. ${POLICY}` },
     category: { id: 'gid://shopify/TaxonomyCategory/aa-6-3', fullName: 'Apparel & Accessories > Jewelry > Bracelets' },
-    variants: { nodes: [{ id: 'gid://shopify/ProductVariant/1', sku: 'TEST-001', price: '246.90', inventoryQuantity: 1, inventoryPolicy: 'DENY', selectedOptions: [{ name: 'Title', value: 'Default Title' }], inventoryItem: { tracked: true, unitCost: { amount: '123.45', currencyCode: 'USD' } } }], pageInfo: { hasNextPage: false } },
+    variants: { nodes: [{ id: 'gid://shopify/ProductVariant/1', sku: 'TEST-001', price: '277.76', inventoryQuantity: 1, inventoryPolicy: 'DENY', selectedOptions: [{ name: 'Title', value: 'Default Title' }], inventoryItem: { tracked: true, unitCost: { amount: '123.45', currencyCode: 'USD' } } }], pageInfo: { hasNextPage: false } },
     media: { nodes: ['VIDEO', 'IMAGE', 'IMAGE', 'IMAGE'].map((type, i) => ({ id: `media-${i}`, alt: 'Diamond tennis bracelet detail', mediaContentType: type, status: 'READY' })), pageInfo: { hasNextPage: false } },
     metafields: { nodes: [{ namespace: 'custom', key: 'metal', value: '14K White Gold', type: 'single_line_text_field' }], pageInfo: { hasNextPage: false } },
     resourcePublicationsV2: { nodes: [], pageInfo: { hasNextPage: false } },
