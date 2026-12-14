@@ -1,0 +1,16 @@
+{% layout none %}
+{% paginate collection.products by 200 %}
+{"page":{{ paginate.current_page }},"pages":{{ paginate.pages }},"bands":[
+  {% assign emitted = false %}
+  {% for band in collection.products %}
+    {% assign mens = false %}
+    {% if band.tags contains 'Mens Wedding Bands' %}{% assign mens = true %}{% endif %}
+    {% if mens or band.tags contains 'Wedding Bands' or band.tags contains 'wedding-band' %}
+      {% if band.available and band.featured_image and band.price_min > 0 %}
+        {% if emitted %},{% endif %}{% render 'builder-band-card', band: band, mens: mens %}
+        {% assign emitted = true %}
+      {% endif %}
+    {% endif %}
+  {% endfor %}
+]}
+{% endpaginate %}

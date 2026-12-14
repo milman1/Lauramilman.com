@@ -1,0 +1,6 @@
+{% doc %}
+  @param {product} band - Available wedding band.
+  @param {boolean} mens - Show in the men's selection.
+{% enddoc %}
+{% capture band_metal_text %}{{ band.title }}{% for option in band.options_with_values %}{% unless option.name contains 'size' or option.name contains 'Size' %} {{ option.values | join: ' ' }}{% endunless %}{% endfor %}{% if band.tags contains 'White Gold' %} white{% endif %}{% if band.tags contains 'Yellow Gold' %} yellow{% endif %}{% if band.tags contains 'Rose Gold' %} rose{% endif %}{% endcapture %}
+            {"metalText":{{ band_metal_text | strip | json }},"handle":{{ band.handle | json }},"title":{{ band.title | json }},"price":{{ band.price_min | json }},"price_varies":{{ band.price_varies | json }},"category":{% if mens %}"mens"{% else %}"diamond"{% endif %},"image":{{ band.featured_image | image_url: width: 600 | json }}}

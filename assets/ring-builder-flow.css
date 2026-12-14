@@ -434,3 +434,20 @@ body:has(#lmny-ring-builder) .breadcrumbs { display:none; }
   #lmny-ring-builder .setting-choices i { width:12px; height:12px; }
   #lmny-ring-builder .setting-options { padding-right:0; }
 }
+
+/* Setting-only variants and custom requests are deliberately separate. */
+#lmny-ring-builder .reference-gallery { margin:10px 0 16px; border:1px solid var(--line); border-radius:5px; padding:0 14px; background:var(--sand); }
+#lmny-ring-builder .reference-gallery summary { font:18px Georgia,serif; padding:14px 0; cursor:pointer; }
+#lmny-ring-builder .reference-gallery p { max-width:60ch; margin-top:0; }
+#lmny-ring-builder .reference-gallery select { max-width:340px; }
+#lmny-ring-builder .reference-rail { display:flex; gap:12px; overflow-x:auto; scroll-snap-type:x proximity; padding:4px 0 12px; margin-bottom:10px; }
+#lmny-ring-builder .reference-rail article { flex:0 0 clamp(178px,24vw,245px); scroll-snap-align:start; display:flex; flex-direction:column; }
+#lmny-ring-builder .reference-rail img { width:100%; aspect-ratio:1; object-fit:contain; display:block; }
+#lmny-ring-builder .reference-rail h3, #lmny-ring-builder .shop-setting h3 { font-size:17px; line-height:1.2; }
+#lmny-ring-builder .reference-rail .link { margin-top:auto; }
+#lmny-ring-builder .reference-rail .secondary { text-align:center; font-size:13px; }
+#lmny-ring-builder .shop-setting .primary { border-radius:3px; padding:9px 4px; }
+#lmny-ring-builder.studio-review .reference-gallery { display:none; }
+#lmny-ring-builder .band-categories button { flex:1; text-align:center; font-size:13px; padding:9px 4px; }
+#lmny-ring-builder .reference-gallery summary small { display:block; font:12px/1.5 Arial,sans-serif; margin-top:4px; color:var(--quiet); }
+#lmny-ring-builder .reference-gallery summary small:empty { display:none; }

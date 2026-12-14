@@ -658,5 +658,40 @@ console.log('PASS colored natural and lab-grown matches, collection pagination, 
 }
 console.log('PASS distinct oval styles, duplicate photography grouped, exact references, totals and filtered metal options.');
 
+{
+ const p=await newPage();
+ const extra={...structuredClone(mensBand),handle:'extra-partner-band'};
+ const special={...structuredClone(band),handle:'custom-sized-band',options:[{name:'Metal',values:['14K']},{name:'Diamond Size',values:['1 ct']},{name:'Gold Purity',values:['14K']}],variants:[{id:900091,price:90000,available:true,options:['14K','1 ct','14K']}]};
+ products.set(extra.handle,extra);products.set(special.handle,special);
+ const catalog={...cfg,liveCatalog:true,ringReferences:[{title:'Oval cathedral ring',handle:'oval-cathedral',image:band.image,detail:'oval'}]};
+ await p.route('**/pages/ring-builder*',r=>r.fulfill({contentType:'text/html',body:html.replace(JSON.stringify(cfg),JSON.stringify(catalog))}));
+ await p.route('**/collections/rings?*',r=>{
+   const page=Number(new URL(r.request().url()).searchParams.get('page'));
+   const item=page===1?special:extra;
+   return r.fulfill({json:{page,pages:2,bands:[{handle:item.handle,image:item.image,title:item.title,category:page===1?'diamond':'mens',price:item.variants[0].price}]}});
+ });
+ cartItems=[];mode='normal';
+ await p.goto('https://lmny.test/pages/ring-builder?start=diamond');
+ await findDiamonds(p);await click(p,'quick-0');
+ await p.locator('.reference-gallery summary').click();
+ const quote=new URL(await p.getByRole('link',{name:'Request setting quote',exact:true}).getAttribute('href'));
+ assert.match(quote.searchParams.get('quote_design'),/oval-cathedral/);
+ assert.ok(quote.searchParams.get('quote_diamond').includes(diamonds[0].handle));
+ await p.locator('[data-shop-setting="oval-setting"]').click();
+ await p.locator('[data-field="size"]').selectOption('6.5');
+ await p.locator('[data-band-product]').selectOption(special.handle);
+ await p.locator('[data-band-option="3"]').selectOption('6');
+ await click(p,'edit-band-1');
+ await p.locator('[data-band-product]').selectOption(extra.handle);
+ await p.locator('[data-band-option="0"]').selectOption('10');
+ await p.locator('[data-band-option="1"]').selectOption('18K');
+ await click(p,'review-add');await p.waitForURL('**/cart');
+ const items=posts.at(-1).items;
+ assert.equal(items.length,4);assert.equal(items[0].properties._lm_setting_handle,'oval-setting');
+ assert.equal(items[2].properties['Ring size'],'6');assert.equal(items[3].id,81002);
+ await p.close();cartItems=[];
+}
+console.log('PASS Shopify setting, separate custom request, paginated partner bands, non-variant ring size and four-item cart.');
+
 await b.close();
 
