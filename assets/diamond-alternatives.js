@@ -332,10 +332,17 @@
    * older #548 redirects provide a symmetric carat window, not a grade/price.
    * A bare handle (old 404) can't establish comparability, so don't guess.
    */
+  function redirectShape(params) {
+    var key = params.get('shape_key') || '';
+    return /^(?:lg|nd)-[a-z0-9-]{1,96}$/.test(params.get('lmny_redirect') || '') &&
+      /^[a-z][a-z-]*(?:_[a-z][a-z-]*)+$/i.test(key) && key.length <= 36
+      ? key.replace(/_/g, ' ') : '';
+  }
+
   function archivedCriteria(kind, params) {
     var original = params.get('lmny_redirect') || '';
     if (!(kind === 'lab' ? /^lg-[a-z0-9-]{1,96}$/ : kind === 'natural' ? /^nd-[a-z0-9-]{1,96}$/ : /$a/).test(original)) return null;
-    var shape = (params.get('shape') || params.get('shapes') || '').trim();
+    var shape = (redirectShape(params) || params.get('shape') || params.get('shapes') || '').trim();
     var min = Number(params.get('min_carat'));
     var max = Number(params.get('max_carat'));
     var weight = Number(params.get('original_carat'));
@@ -403,6 +410,7 @@
   }
 
   return {
+    redirectShape: redirectShape,
     archivedCriteria: archivedCriteria,
     archivedPlan: archivedPlan,
     archivedRank: archivedRank,

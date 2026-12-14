@@ -74,7 +74,7 @@
     if (!serverStones) return;
     var params;
     try { params = new URLSearchParams(window.location.search); } catch (e) { return; }
-    var arrivedFiltered = ['shape', 'shapes', 'filter.p.m.custom.diamond_shape', 'color', 'colors', 'clarity', 'clarities',
+    var arrivedFiltered = ['shape_key', 'shape', 'shapes', 'filter.p.m.custom.diamond_shape', 'color', 'colors', 'clarity', 'clarities',
       'cut', 'cuts', 'min_carat', 'max_carat', 'min_price', 'max_price', 'page', 'sort', 'lmny_redirect', 'ring']
       .some(function (key) { return params.has(key); });
     if (arrivedFiltered) serverStones.outerHTML = '<p>Loading diamonds matching your selection\u2026</p>';
@@ -179,7 +179,14 @@
     var filters = buildQuery();
     filters.delete('kind');
     filters.delete('per_page');
-    filters.forEach(function (value, key) { params.set(key, value); });
+    var alternatives = window.LMNYDiamondAlternatives;
+    var archivedShape = alternatives && alternatives.redirectShape ? alternatives.redirectShape(params) : '';
+    filters.forEach(function (value, key) {
+      // Keep the original crawl-safe representation when the redirect shape
+      // is still the only selected shape.
+      if (key === 'shapes' && archivedShape.toLowerCase() === value.toLowerCase()) return;
+      params.set(key, value);
+    });
     if (state.page === 1) params.delete('page');
     if (state.sort === 'price_asc') params.delete('sort');
     var query = params.toString();
@@ -860,6 +867,11 @@
       params = new URLSearchParams(window.location.search);
     } catch (e) {
       return;
+    }
+    var alternatives = window.LMNYDiamondAlternatives;
+    var archivedShape = alternatives && alternatives.redirectShape ? alternatives.redirectShape(params) : '';
+    if (archivedShape && !params.has('shape') && !params.has('shapes') && !params.has('filter.p.m.custom.diamond_shape')) {
+      params.set('shape', archivedShape);
     }
     function list(key) {
       return params.getAll(key).join(',').split(',').map(function (v) { return v.trim().toLowerCase(); }).filter(Boolean);

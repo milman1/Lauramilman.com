@@ -11,6 +11,7 @@ const success = () => Response.json({ total: 1, total_pages: 1, stones: [stone] 
 const unavailable = () => new Response('Service unavailable', { status: 503 });
 
 const alt = createRequire(import.meta.url)('../../assets/diamond-alternatives.js');
+const query = createRequire(import.meta.url)('../../assets/diamond-query.js');
 
 function openCollection(fetch: ReturnType<typeof vi.fn>, search = '') {
   const replacements = { innerHTML: '', hidden: true };
@@ -38,7 +39,7 @@ function openCollection(fetch: ReturnType<typeof vi.fn>, search = '') {
   runInNewContext(source, {
     AbortController, URLSearchParams, TypeError, Date, setTimeout, clearTimeout, fetch,
     document: { getElementById: (id: string) => elements.get(id) },
-    window: { LMNYDiamondAlternatives: alt, location: { search, pathname: path }, history: { replaceState() {} } },
+    window: { LMNYDiamondAlternatives: alt, LMNYDiamondQuery: query, location: { search, pathname: path }, history: { replaceState() {} } },
   });
   return {
     results, count, replacements, note,
@@ -121,4 +122,16 @@ it('shows up to three independently verified matches on the old-link entry, even
   expect(replacements.innerHTML).not.toContain('/products/lg-gone');
   expect(replacements.innerHTML).toContain('Check availability or request a similar diamond');
   expect(results.innerHTML).toContain('/products/lg-sample');
+});
+
+it('reads crawl-safe multiword archive filters in ordinary and comparable searches', async () => {
+  const fetch = vi.fn(async () => Response.json({ total: 0, total_pages: 0, stones: [] }));
+  openCollection(fetch, '?lmny_redirect=lg-old&shape_key=Cushion_Modified&min_carat=1.72&max_carat=2.32');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  for (const perPage of ['40', '24']) {
+    expect(fetch.mock.calls.some((args: unknown[]) => {
+      const params = new URL(String(args[0])).searchParams;
+      return params.get('per_page') === perPage && params.get('shapes')?.toLowerCase() === 'cushion modified';
+    })).toBe(true);
+  }
 });
