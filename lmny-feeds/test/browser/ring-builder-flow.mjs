@@ -619,5 +619,44 @@ for(const [origin,hue,label] of [['colored-lab','Pink','Fancy Pink'],['colored-n
  await p.close();
 }
 console.log('PASS colored natural and lab-grown matches, collection pagination, availability and matching settings.');
+
+{
+ const p=await newPage();
+ await p.setViewportSize({ width:390, height:844 });
+ await p.goto('https://lmny.test/pages/ring-builder?start=diamond');
+ await findDiamonds(p); await click(p,'quick-0');
+ const cards=p.locator('.setting-gallery .setting-card');
+ await cards.first().waitFor();
+ assert.equal(await p.locator('[data-flow-dock]').isHidden(),true,'the gallery remains unobstructed until review');
+ assert.deepEqual((await cards.locator('h3').allTextContents()).slice(0,3), ['Oval Solitaire','Oval Hidden Halo','Oval Three-Stone']);
+ const shared=cards.filter({has:p.locator('option[value="design-rg1674"]')});
+ assert.equal(await shared.count(),1);
+ const options=shared.locator('[data-design-option]');
+ assert.equal(await options.locator('option').count(),5);
+ assert.equal(await cards.locator('img[src*="RGW3OVHM"]').count(),1);
+ assert.equal(await cards.locator('img[src*="NLR_200407"]').count(),1,'other three-stone design remains visible');
+ await options.selectOption('design-rg1674');
+ assert.equal(await shared.locator('.setting-metal').textContent(),'Platinum');
+ const before=await shared.locator('.setting-card-body > p strong').textContent();
+ await options.selectOption('design-rg909');
+ assert.equal(await shared.locator('.setting-metal').textContent(),'14K White Gold');
+ const after=await shared.locator('.setting-card-body > p strong').textContent();
+ assert.notEqual(after,before);
+ assert.equal(await shared.locator('[data-buy-design]').getAttribute('data-buy-design'),'design-rg909');
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+ await shared.locator('summary').click();
+ await p.locator('.studio-selected').waitFor();
+ assert.equal(await p.locator('[data-flow-summary] .total').textContent(),after);
+ assert.match(await p.locator('[data-flow-summary]').textContent(),/14K White Gold/);
+ await p.locator('.studio-selected summary').first().click();
+ await p.locator('[data-setting-style="three-stone"]').click();
+ await p.locator('[data-filter="metal"]').selectOption('platinum');
+ assert.equal(await cards.count(),1);
+ assert.deepEqual(await cards.locator('.setting-metal').allTextContents(),['Platinum']);
+ assert.equal(await cards.locator('[data-design-option] option').count(),2);
+ await p.close();
+}
+console.log('PASS distinct oval styles, duplicate photography grouped, exact references, totals and filtered metal options.');
+
 await b.close();
 

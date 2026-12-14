@@ -377,3 +377,60 @@ body:has(#lmny-ring-builder) .breadcrumbs { display:none; }
   #lmny-ring-builder .studio-tab { padding:4px 5px; }
   #lmny-ring-builder .intro nav [data-stage] { font-size:12px; }
 }
+
+/* Browse distinct settings first. Keep finish choices with the photo. */
+#lmny-ring-builder .setting-card { border-radius:5px; overflow:hidden; }
+#lmny-ring-builder .setting-photo { position:relative; }
+#lmny-ring-builder .setting-card figcaption { min-height:28px; padding:5px 10px; }
+#lmny-ring-builder .setting-card-body { min-width:0; padding:clamp(10px,1vw,16px); }
+#lmny-ring-builder .setting-card .price { margin:4px 0; padding:0; font-size:14px; }
+#lmny-ring-builder .setting-card:not(.studio-selected) .setting-card-action summary {
+  background:var(--ink); border:1px solid var(--ink); color:var(--paper); border-radius:3px;
+}
+#lmny-ring-builder .setting-card:not(.studio-selected) .setting-card-action summary:hover { background:#493525; }
+#lmny-ring-builder .setting-card .setting-video {
+  position:absolute; bottom:7px; left:7px; display:flex; gap:5px; align-items:center; justify-content:center;
+  background:#fffdf8ed; color:var(--ink); border:1px solid #281e1614; border-radius:18px;
+  padding:5px 10px; min-height:31px; font-size:12px; text-decoration:none;
+}
+#lmny-ring-builder .setting-video span { width:0; height:0; border:4px solid transparent; border-left:6px solid currentColor; border-right:0; }
+#lmny-ring-builder .setting-card .setting-video:hover { background:white; text-decoration:underline; }
+#lmny-ring-builder .setting-options { position:relative; display:block; width:fit-content; max-width:100%; padding-right:8px; }
+#lmny-ring-builder .setting-options select { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+#lmny-ring-builder .setting-options:focus-within { outline:2px solid var(--gold); outline-offset:2px; }
+#lmny-ring-builder .setting-choices { display:flex; align-items:center; gap:3px; min-height:27px; color:var(--gold); }
+#lmny-ring-builder .setting-choices i { width:14px; height:14px; border-radius:50%; border:1px solid #0002; background:linear-gradient(135deg,#adaaa8,#fff 48%,#c6c1bb); }
+#lmny-ring-builder .setting-choices i.finish-platinum { background:linear-gradient(135deg,#88929e,#e0e5eb 45%,#84909d); }
+#lmny-ring-builder .setting-choices span { font-size:11px; margin-left:2px; text-decoration:underline; text-underline-offset:3px; }
+#lmny-ring-builder .setting-choices::after { content:""; width:6px; height:6px; margin:-2px 0 0 3px; border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg); }
+#lmny-ring-builder .studio-selected .setting-options :is(select,.setting-choices) { display:none; }
+#lmny-ring-builder .setting-diamond { border-radius:5px; margin:6px 0 12px; padding:9px 12px; }
+#lmny-ring-builder .setting-diamond .thumb { height:46px; width:46px; }
+#lmny-ring-builder .setting-styles { gap:6px; margin:10px 0; }
+#lmny-ring-builder .setting-styles .chip { border-radius:4px; min-height:38px; }
+#lmny-ring-builder.studio-settings .setting-filters { max-width:470px; }
+#lmny-ring-builder.studio-settings .setting-filters label { display:flex; align-items:center; gap:8px; }
+#lmny-ring-builder.studio-settings .setting-filters select { margin:0; padding:7px 10px; border-radius:4px; }
+#lmny-ring-builder.studio-settings .toolbar { margin:10px 0 4px; }
+#lmny-ring-builder.studio-settings .settings-intro { margin-bottom:10px; }
+#lmny-ring-builder.studio-settings .setting-gallery .studio-zoom { box-shadow:0 1px 4px #20130a1f; }
+@media(max-width:600px) {
+  #lmny-ring-builder .setting-gallery { gap:14px 10px; }
+  #lmny-ring-builder .setting-card h3 { font-size:18px; }
+  #lmny-ring-builder .setting-card .price { font-size:13px; }
+  #lmny-ring-builder .setting-card-body { padding:9px; }
+  #lmny-ring-builder .setting-styles .chip { padding:6px 8px; flex:auto; font-size:11px; }
+  #lmny-ring-builder .setting-diamond { gap:8px; }
+  #lmny-ring-builder .setting-diamond button { flex:0 0 auto; max-width:29%; }
+  #lmny-ring-builder .setting-diamond .eyebrow { font-size:9px; letter-spacing:1px; }
+  #lmny-ring-builder .setting-card .studio-zoom { right:6px; top:6px; width:31px; min-height:31px; height:31px; }
+}
+
+@media(max-width:365px) {
+  #lmny-ring-builder .setting-styles .chip { flex:1 1 42%; }
+  #lmny-ring-builder .setting-card-body { padding:8px 7px; }
+  #lmny-ring-builder .setting-card h3 { font-size:16px; }
+  #lmny-ring-builder .setting-choices { gap:2px; }
+  #lmny-ring-builder .setting-choices i { width:12px; height:12px; }
+  #lmny-ring-builder .setting-options { padding-right:0; }
+}
