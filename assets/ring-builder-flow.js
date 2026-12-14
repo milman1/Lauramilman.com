@@ -2265,14 +2265,19 @@
       return ['Half bezel','Bezel','Cathedral','Channel','Hidden halo','Halo','Three stone','East west','Split shank','Vintage','Solitaire','Side stone'].find(s =>
         text.toLowerCase().replace(/[-‐‑–]/g, ' ').includes(s.toLowerCase())) || 'Other';
     }
+    // Supplier specifications may include accent cuts after the center shape.
+    function referenceShape(ring) {
+      return (ring.shape || ring.detail || '').toLowerCase().split(/[,/]/)[0].trim()
+        .replace(/^square cushion$/, 'cushion');
+    }
     function referenceGallery(diamond) {
       if (!diamond || !inspirationRings.length || state.filters.design) return null;
       // Stone 1 is a design reference only, never a confirmed center fit.
-      const matched = inspirationRings.filter(p => (p.shape || p.detail || '').toLowerCase() === diamond.shape.toLowerCase());
+      const matched = inspirationRings.filter(p => referenceShape(p) === diamond.shape.toLowerCase());
       const others = inspirationRings.filter(p => !matched.includes(p));
       const styles = [...new Set(matched.map(referenceStyle))].sort();
       const option = s => `<option value="${esc(s)}">${esc(s)}</option>`;
-      const label = matched.length ? matched.length + ' more ' + diamond.shape.toLowerCase() + ' designs by request' : 'Explore designs for other shapes by request';
+      const label = matched.length ? matched.length + ' more ' + diamond.shape.toLowerCase() + (matched.length === 1 ? ' design by request' : ' designs by request') : 'Explore designs for other shapes by request';
       const jump = button(label, 'browse-references', 'link reference-jump');
       const gallery = `<section class="reference-gallery"><h3 tabindex="-1">${esc(label)}<small>${esc(styles.filter(s => s !== 'Other').slice(0,5).join(' · '))}</small></h3>
         <p>These rings come with their own center stones. Ask Laura about adapting a design for your diamond and pricing the setting separately.</p>
@@ -2282,7 +2287,7 @@
     }
     function fillReferences(select) {
       const records = inspirationRings.filter(p => select.value === 'all' ||
-        ((p.shape || p.detail || '').toLowerCase() === state.diamond.shape.toLowerCase() && (!select.value || referenceStyle(p) === select.value)));
+        (referenceShape(p) === state.diamond.shape.toLowerCase() && (!select.value || referenceStyle(p) === select.value)));
       const rail = select.closest('.reference-gallery').querySelector('.reference-rail');
       rail.innerHTML = records.map(p => `<article class="setting-card"><div class="setting-photo">${image(p.image, p.title)}${photoZoom}</div><div class="setting-card-body"><h3>${esc(p.title)}</h3><a class="link" href="${esc(route('products/' + p.handle))}" target="_blank" rel="noopener">View finished ring</a>${referenceLink(p, state.diamond, 'Request setting quote')}</div></article>`).join('');
       rail.scrollLeft = 0;

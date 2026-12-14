@@ -663,7 +663,7 @@ console.log('PASS distinct oval styles, duplicate photography grouped, exact ref
  const extra={...structuredClone(mensBand),handle:'extra-partner-band',metalLabel:'14K or 18K Yellow, White or Rose Gold'};
  const special={...structuredClone(band),handle:'custom-sized-band',options:[{name:'Metal',values:['14K']},{name:'Diamond Size',values:['1 ct']},{name:'Gold Purity',values:['14K']}],variants:[{id:900091,price:90000,available:true,options:['14K','1 ct','14K']}]};
  products.set(extra.handle,extra);products.set(special.handle,special);
- const catalog={...cfg,liveCatalog:true,ringReferences:[{title:'Oval cathedral ring',handle:'oval-cathedral',image:band.image,detail:'oval'}]};
+ const catalog={...cfg,liveCatalog:true,ringReferences:[{title:'Oval cathedral ring',handle:'oval-cathedral',image:band.image,detail:'oval / round'}]};
  await p.route('**/pages/ring-builder*',r=>r.fulfill({contentType:'text/html',body:html.replace(JSON.stringify(cfg),JSON.stringify(catalog))}));
  await p.route('**/collections/rings?*',r=>{
    const page=Number(new URL(r.request().url()).searchParams.get('page'));
