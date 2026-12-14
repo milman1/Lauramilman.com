@@ -357,7 +357,7 @@
         const shapeDesigns = supplierDesigns.filter(design => !shape || design.shape === shape);
         const shapeOptions = shapes.filter(s => s === shape || supplierDesigns.some(design => design.shape === s)).map(s => [s, s]);
         const metals = [...new Set(shapeDesigns.filter(design => !state.filters.style || design.style === state.filters.style).map(design => metalOf(design.metal)).filter(Boolean))];
-        const styles = [...new Set(shapeDesigns.map(design => design.style))].sort();
+        const styles = [...new Set(shapeDesigns.map(design => design.style))].sort((a, b) => styleOrder.indexOf(a) - styleOrder.indexOf(b));
         const styleButtons = ['', ...styles].map(style => {
           const label = style ? style.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join('-') : 'All styles';
           return `<button type="button" class="chip" data-action="setting-style" data-setting-style="${esc(style)}" aria-pressed="${style === state.filters.style && !state.filters.design}">${esc(label)}</button>`;
@@ -555,6 +555,7 @@
       return !isColored(state.filters.origin) && !state.filters.design && !state.filters.metal && !state.filters.style &&
         Object.hasOwn(inspirationNames, shape) && safeURL(cfg.inspiration?.[shape]);
     }
+    const photoZoom = `<button type="button" class="studio-zoom" aria-label="Enlarge photo" data-action="studio-zoom"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg></button>`;
     function studioMedia(row, design, mode) {
       const ring = mode === 'ring';
       const photo = ring ? design?.image : row?.image_urls?.find(safeURL);
@@ -571,7 +572,7 @@
         row?.image_urls?.some(safeURL) ? tab('Diamond', 'diamond') : '',
         clip ? tab('Video', 'video') : ''
       ].filter(Boolean);
-      const zoom = mode === 'video' ? '' : `<button type="button" class="studio-zoom" aria-label="Enlarge photo" data-action="studio-zoom"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg></button>`;
+      const zoom = mode === 'video' ? '' : photoZoom;
       return `<div class="studio-preview ${ring && design?.inspiration ? 'editorial' : ''}"><div class="studio-visual">${media}${zoom}</div><div class="studio-media-bar"><div><small>${label}</small><strong>${esc(title)}</strong></div>${tabs.length > 1 ? `<div class="studio-toggle">${tabs.join('')}</div>` : ''}</div></div>`;
     }
     function updateStudio() {
@@ -2248,6 +2249,70 @@
         input.select();
       }
     }
+    const styleOrder = ['solitaire', 'hidden-halo', 'three-stone', 'diamond-shank', 'halo', 'split-shank', 'east-west'];
+    // Shopify gives reuploads of the same supplier photo a UUID suffix.
+    // Keep every purchasable reference, even when the metal and photo match.
+    function settingGroups(matches) {
+      const byPhoto = new Map();
+      for (const design of matches) {
+        const photo = safeURL(design.image).split('?')[0]
+          .replace(/_[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}(?=\.[a-z]+$)/i, '');
+        const key = JSON.stringify([design.shape, design.style, design.title, photo || design.reference]);
+        if (!byPhoto.has(key)) byPhoto.set(key, []);
+        byPhoto.get(key).push(design);
+      }
+      // Matches are nearest carat first. Take one photo per style before
+      // repeating a style, keeping each style's closest example first.
+      const styles = new Map();
+      for (const group of byPhoto.values()) {
+        const style = group[0].style;
+        if (!styles.has(style)) styles.set(style, []);
+        styles.get(style).push(group);
+      }
+      const queues = [...new Set([...styleOrder, ...styles.keys()])].map(style => styles.get(style)).filter(Boolean);
+      const groups = [];
+      for (let i = 0; groups.length < byPhoto.size; i++) {
+        for (const queue of queues) if (queue[i]) groups.push(queue[i]);
+      }
+      return groups;
+    }
+    function designOptions(options, design) {
+      const label = `<span class="setting-metal">${esc(design.metal)}</span>`;
+      if (options.length < 2) return `<p class="quiet">${label}</p>`;
+      const choices = options.map(item => {
+        const price = Number.isFinite(item.price) ? money(item.price, 'USD') : 'By quote';
+        const caption = item.metal + ' · ' + price + ' · ' + item.center.toFixed(2) + ' ct shown';
+        return `<option value="${esc(item.reference)}" ${item === design ? 'selected' : ''}>${esc(caption)}</option>`;
+      }).join('');
+      const metals = [...new Set(options.map(item => item.metal))];
+      const dots = metals.map(name => `<i aria-hidden="true" class="finish-${esc(metalOf(name))}"></i>`).join('');
+      return `<label class="setting-options quiet">${label}<span class="setting-choices">${dots}<span>${options.length} options</span></span><select aria-label="${esc(design.title)} metal and setting price in USD" data-design-option>${choices}</select></label>`;
+    }
+    let visibleGroups = new Map();
+    const groupPicks = new Map();
+    let pickedForDiamond = '';
+    function settingCard(options, diamond) {
+      const selected = diamond && designDraft?.diamond === diamond.handle && designDraft.reference;
+      const picked = groupPicks.get(options[0].reference);
+      const design = options.find(item => item.reference === selected) || options.find(item => item.reference === picked) || options[0];
+      const sourcingQuote = !diamond && !shapes.includes(design.shape);
+      const quote = new URL(diamond || sourcingQuote ? cfg.appointment : route('pages/ring-builder'), window.location.origin);
+      if (diamond || sourcingQuote) {
+        quote.searchParams.set('interest', 'ring');
+        if (diamond) quote.searchParams.set('shopify_checkout', '1');
+        quote.searchParams.set('quote_design', design.title + ' · ' + design.metal + ' · ' + design.center.toFixed(2) + ' ct reference');
+        const stone = diamond ? [diamond.title || stoneTitle(diamond), diamond.handle].filter(Boolean).join(' · ') : 'Help sourcing a matching ' + design.shape.toLowerCase() + ' diamond';
+        quote.searchParams.set('quote_diamond', stone);
+      } else {
+        const center = Math.round(design.center);
+        for (const [key, value] of Object.entries({ start: 'diamond', shape: design.shape, style: design.style, design: design.reference, min_carat: center - 0.5, max_carat: center + 0.49 })) quote.searchParams.set(key, value);
+      }
+      const video = safeURL(design.video);
+      const watch = video ? `<p class="setting-video"><a class="link" href="${esc(video)}" target="_blank" rel="noopener">Watch design video</a></p>` : '';
+      const finishedRing = !diamond && design.finishedHandle ? `<p><a class="link" href="${esc(route('products/' + design.finishedHandle))}">View finished ring</a></p>` : '';
+      const note = design.genericPhoto ? 'Style reference photo' : `${design.center.toFixed(2)} ct center shown`;
+      return `<article class="product setting-card" data-design-group="${esc(options[0].reference)}"><figure>${image(design.image, design.title)}${diamond && safeURL(design.image) ? photoZoom : ''}<figcaption>${esc(note)}</figcaption></figure><div class="setting-card-body"><h3>${esc(design.title)}</h3>${designOptions(options, design)}${settingPrice(design, diamond)}${watch}<div class="setting-card-action">${diamond || sourcingQuote ? designCheckoutControl(design, diamond, quote.href) : `<a class="secondary" href="${esc(quote.href)}">Choose a matching diamond</a>`}</div>${finishedRing}</div></article>`;
+    }
     function supplierDesignCards(diamond) {
       const shape = diamond?.shape || state.filters.shape;
       const matches = supplierDesigns.filter(design =>
@@ -2256,36 +2321,25 @@
         (!state.filters.style || design.style === state.filters.style) &&
         (!state.filters.metal || metalOf(design.metal) === state.filters.metal)
       );
+      if (pickedForDiamond !== diamond?.handle) { groupPicks.clear(); pickedForDiamond = diamond?.handle; }
       const weight = diamondCarats(diamond);
       if (Number.isFinite(weight) && weight > 0) {
         matches.sort((a, b) => Math.abs(a.center - weight) - Math.abs(b.center - weight));
       }
-      state.totalPages = Math.max(1, Math.ceil(matches.length / designsPerPage));
+      const groups = diamond ? settingGroups(matches) : matches.map(design => [design]);
+      state.totalPages = Math.max(1, Math.ceil(groups.length / designsPerPage));
       state.page = Math.max(1, Math.min(state.page, state.totalPages));
-      main.querySelector('[data-count]').textContent = matches.length + (matches.length === 1 ? ' setting' : ' settings');
-      if (!matches.length) return '';
+      main.querySelector('[data-count]').textContent = groups.length + (groups.length === 1 ? ' setting' : ' settings');
+      visibleGroups = new Map();
+      if (!groups.length) return '';
       const pageStart = (state.page - 1) * designsPerPage;
-      const pageMatches = matches.slice(pageStart, pageStart + designsPerPage);
+      const pageMatches = groups.slice(pageStart, pageStart + designsPerPage);
       const intro = diamond ? 'Each setting is made to order for your diamond.' : 'Choose a design to see matching diamonds.';
-      return `<section aria-label="Made-to-order ring designs"><p class="quiet settings-intro">${intro}</p><div class="products setting-gallery">${pageMatches.map(design => {
-        const sourcingQuote = !diamond && !shapes.includes(design.shape);
-        const quote = new URL(diamond || sourcingQuote ? cfg.appointment : route('pages/ring-builder'), window.location.origin);
-        if (diamond || sourcingQuote) {
-          quote.searchParams.set('interest', 'ring');
-          if (diamond) quote.searchParams.set('shopify_checkout', '1');
-          quote.searchParams.set('quote_design', design.title + ' · ' + design.metal + ' · ' + design.center.toFixed(2) + ' ct reference');
-          const stone = diamond ? [diamond.title || stoneTitle(diamond), diamond.handle].filter(Boolean).join(' · ') : 'Help sourcing a matching ' + design.shape.toLowerCase() + ' diamond';
-          quote.searchParams.set('quote_diamond', stone);
-        } else {
-          const center = Math.round(design.center);
-          for (const [key, value] of Object.entries({ start: 'diamond', shape: design.shape, style: design.style, design: design.reference, min_carat: center - 0.5, max_carat: center + 0.49 })) quote.searchParams.set(key, value);
-        }
-        const video = safeURL(design.video);
-        const watch = video ? `<p><a class="link" href="${esc(video)}" target="_blank" rel="noopener">Watch design video</a></p>` : '';
-        const finishedRing = !diamond && design.finishedHandle ? `<p><a class="link" href="${esc(route('products/' + design.finishedHandle))}">View finished ring</a></p>` : '';
-        const note = design.genericPhoto ? 'Style reference photo' : `Shown with a ${design.center.toFixed(2)} ct center`;
-        return `<article class="product setting-card"><figure>${image(design.image, design.title)}<figcaption>${esc(note)}</figcaption></figure><div class="setting-card-body"><h3>${esc(design.title)}</h3><p class="quiet setting-metal">${esc(design.metal)}</p>${settingPrice(design, diamond)}${watch}<div class="setting-card-action">${diamond || sourcingQuote ? designCheckoutControl(design, diamond, quote.href) : `<a class="secondary" href="${esc(quote.href)}">Choose a matching diamond</a>`}</div>${finishedRing}</div></article>`;
-      }).join('')}</div></section>`;
+      const cards = pageMatches.map(options => {
+        visibleGroups.set(options[0].reference, options);
+        return settingCard(options, diamond);
+      });
+      return `<section aria-label="Made-to-order ring designs"><p class="quiet settings-intro">${intro}</p><div class="products setting-gallery">${cards.join('')}</div></section>`;
     }
     let settingQuote = '';
     function settingResults() {
@@ -3212,7 +3266,7 @@
       else if (action === 'restart') {
         main.dataset.initialStart = 'false';
         clearDiamondResults();
-        designDraft = null;
+        designDraft = null; groupPicks.clear();
         state.setting = null; state.diamond = null; state.bandSelections = [{ product: null, options: [] }, { product: null, options: [] }]; state.bandSlot = 0; state.bandsCollapsed = false; state.bandCategory = 'diamond'; state.showAllBands = false; state.bandMetal = ''; state.bandStyle = ''; state.entry = ''; state.size = ''; state.choicePrompt = false; state.options = []; state.engraving = ''; state.font = 'block'; state.date = ''; state.group = ''; state.editGroup = ''; designDraft = null; state.filters.style = ''; state.filters.design = ''; state.page = 1; go('start');
       }
     });
@@ -3252,6 +3306,19 @@
     root.addEventListener('change', async event => {
       if (state.busy) return;
       const el = event.target;
+      if (el.hasAttribute('data-design-option')) {
+        const card = el.closest('[data-design-group]');
+        const key = card.dataset.designGroup;
+        const options = visibleGroups.get(key);
+        if (!options?.some(item => item.reference === el.value) || activeDesign()) return;
+        groupPicks.set(key, el.value);
+        const replacement = document.createElement('template');
+        replacement.innerHTML = settingCard(options, state.diamond);
+        const nextCard = replacement.content.firstElementChild;
+        card.replaceWith(nextCard);
+        nextCard.querySelector('[data-design-option]').focus({ preventScroll: true });
+        return;
+      }
       if (el.matches('[data-buy-design] select[name="size"]')) {
         const form = el.closest('[data-buy-design]');
         form.querySelector('[data-design-save-status]').textContent = '';
