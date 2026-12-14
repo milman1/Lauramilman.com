@@ -3,6 +3,8 @@ import {
   LAB_GROWN_JEWELRY,
   LOOSE_LAB_GROWN,
   labGrownJewelryRetailFromCost,
+  builderRingDesignPricing,
+  skylabRetailFromCost,
   labRetailMultipleFromCost,
   SRD_STONE_TIERS,
   STONE_TIERS,
@@ -80,5 +82,14 @@ describe('pricing SSOT — API + lab jewelry', () => {
   it('rejects non-positive lab jewelry cost', () => {
     expect(() => labGrownJewelryRetailFromCost(0)).toThrow(/invalid cost/);
     expect(() => labGrownJewelryRetailFromCost(-10)).toThrow(/invalid cost/);
+  });
+});
+
+describe('Skylab retail', () => {
+  it('applies 2.25× to wholesale cost and rounds to cents', () => {
+    expect(skylabRetailFromCost(123.45)).toBe(277.76);
+    expect(builderRingDesignPricing('skylab', 22345, 10000)).toEqual({
+      retailCents: 27776, costCents: 12345, estimatedCost: true,
+    });
   });
 });

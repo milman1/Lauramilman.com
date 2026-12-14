@@ -244,7 +244,7 @@ function compare(supplier,shopify){
     if (!engagement && !band) return finish('Excluded','Outside engagement ring and wedding band styles');
     if (!/^(stock|in stock)$/i.test(item.availability) || item.location.toLowerCase()!=='new york' || !(number(item.stock)>0) || !(number(item.cost)>0)) return finish('Excluded','Requires priced New York stock');
     if (!/^lab[ -]?grown$/i.test(item.treatment)) return finish('Excluded','Lab-grown diamond intake only');
-    row.retail=engagement ? Math.round(number(item.cost)*2.75) : Math.round(number(item.cost)*200)/100;
+    row.retail=Math.round(Math.round(number(item.cost) * 100) * 2.25) / 100;
     const lotMatch=lots.get(normalize(item.lot))?.[0] || exact.get(normalize(item.lot))?.[0];
     const combined=normalize(item.sku+item.sku2);
     const skuMatch=item.sku2 ? exact.get(combined)?.[0] : null;
