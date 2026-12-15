@@ -214,12 +214,14 @@
     function meetingLink(href, key, cls) {
       const url = safeURL(href);
       if (!url) return '';
-      return `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener">${esc(t(key))}<span class="sr-only"> (opens in a new tab)</span></a>`;
+      const label = esc(t(key));
+      const text = label.includes(': ') ? `${label.replace(': ', ': <span class="meeting-mode">')}</span>` : label;
+      return `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener">${text}<span class="sr-only"> (opens in a new tab)</span></a>`;
     }
     function meetingOffer() {
       const link = meetingLink(cfg.virtualMeeting, 'book_private_viewing', 'primary');
       if (!link) return '';
-      return `<p class="quiet meeting-note">${esc(t('meeting_note'))}</p><div class="meeting-actions">${link}</div>`;
+      return `<div class="meeting-actions">${link}</div>`;
     }
     function notice(message, error = false) {
       status.textContent = message;

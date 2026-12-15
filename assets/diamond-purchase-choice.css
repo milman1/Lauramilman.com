@@ -75,9 +75,12 @@ a.dpdp-service__tile { border-color: #ae8339; }
   display: flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
   min-height: 44px;
+  height: auto;
   margin: 0;
   padding: .35rem;
+  white-space: normal;
   border: 1px solid currentColor;
   border-radius: 0;
   background: transparent;
@@ -99,6 +102,6 @@ a.dpdp-service__tile { border-color: #ae8339; }
 .dpdp-service__meet #PdpInquire { scroll-margin-top: 8rem; }
 .dpdp-service a:focus-visible { outline: 2px solid #49172b; outline-offset: 2px; }
 @media (max-width: 600px) {
-  .dpdp-service__meet { grid-template-columns: 1fr; row-gap: .45rem; }
+  .dpdp-service__meet { grid-template-columns: minmax(0, 1fr); row-gap: .45rem; }
 }
 

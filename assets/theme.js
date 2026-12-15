@@ -823,11 +823,22 @@ function formatMoney(cents) {
     if (dialog.open) return;
     var frame = dialog.querySelector('[data-pdp-booking-frame]');
     if (frame) {
-      var title = trigger.textContent.trim();
+      var title = trigger.textContent.trim().replace(/\s+/g, ' ');
       var bookingUrl = new URL(trigger.href);
       bookingUrl.searchParams.set('embed_domain', window.location.hostname);
       bookingUrl.searchParams.set('embed_type', 'Inline');
-      dialog.querySelector('[data-pdp-dialog-title]').textContent = title;
+      var heading = dialog.querySelector('[data-pdp-dialog-title]');
+      var splitAt = title.indexOf(': ');
+      heading.replaceChildren();
+      if (splitAt > 0) {
+        heading.append(title.slice(0, splitAt + 2));
+        var mode = document.createElement('span');
+        mode.className = 'pdp-dialog__title-mode';
+        mode.textContent = title.slice(splitAt + 2);
+        heading.append(mode);
+      } else {
+        heading.textContent = title;
+      }
       frame.title = title;
       frame.src = bookingUrl.href;
       dialog.addEventListener('close', function () {

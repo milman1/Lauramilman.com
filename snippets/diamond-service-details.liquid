@@ -13,14 +13,14 @@
     <a href="#MeetLaura-{{ section.id }}" class="dpdp-service__tile">
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12s4-7 10.5-7 10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12Z"/><circle cx="12" cy="12" r="3"/></svg>
       <span class="dpdp-service__value">View with Laura</span>
-      <span class="dpdp-service__label">New York or FaceTime</span>
+      <span class="dpdp-service__label">In person or virtual</span>
     </a>
   </div>
   <p class="dpdp-service__note">Free insured U.S. delivery. Estimates are in business days. A ring built for you takes about a week.</p>
   <div class="dpdp-service__meet" id="MeetLaura-{{ section.id }}">
     <h3>Meet Laura</h3>
-    <p>See this diamond up close in New York City or by FaceTime.</p>
-    {%- render 'product-appointment-links', section_id: section.id, product: product, hide_note: true -%}
+    <p>See this diamond up close.</p>
+    {%- render 'product-appointment-links', section_id: section.id, product: product -%}
     {%- assign question_label = 'product_appointments.ask_about_diamond' | t -%}
     <div id="PdpInquire">
       {%- render 'product-inquiry', product: product, compact: true, question_label: question_label, show_comparison_prompt: true -%}

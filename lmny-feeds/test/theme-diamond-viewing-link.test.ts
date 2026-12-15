@@ -32,14 +32,15 @@ describe('delivery tiles and private viewing on loose diamond pages', () => {
   it('groups one private-viewing link and one product inquiry in the available stone card', () => {
     expect(service).toContain('href="#MeetLaura-{{ section.id }}"');
     expect(service).toContain('id="MeetLaura-{{ section.id }}"');
-    expect(service).toContain('in New York City or by FaceTime');
-    expect(service).toContain("render 'product-appointment-links', section_id: section.id, product: product, hide_note: true");
+    expect(service).toContain('See this diamond up close.');
+    expect(service).toContain("render 'product-appointment-links', section_id: section.id, product: product");
     expect(service).toContain("render 'product-inquiry', product: product, compact: true, question_label: question_label");
     expect(service).toContain('id="PdpInquire"');
     expect(service).not.toContain('request_diamond_viewing');
     expect(appointments).toContain('hello-lauramilman/virtual-meeting?a1=');
     expect(appointments).not.toContain('hello-lauramilman/30min');
-    expect(appointments).toContain('product_appointments.private_viewing');
+    expect(appointments).toContain('product_appointments.private_viewing_lead');
+    expect(appointments).toContain('product_appointments.private_viewing_mode');
     expect(styles).toMatch(/\.dpdp-service__meet\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
   });
 

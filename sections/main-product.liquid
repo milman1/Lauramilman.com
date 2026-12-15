@@ -673,9 +673,9 @@
         {%- endunless -%}
         <section class="pdp-client-help" aria-labelledby="PdpClientHelp-{{ section.id }}">
           <h2 id="PdpClientHelp-{{ section.id }}">Meet Laura</h2>
-          <p>{% if finished_ring_layout %}See the ring up close in New York City or by FaceTime.{% else %}See this piece up close in New York City or by FaceTime.{% endif %}</p>
+          <p>{% if finished_ring_layout %}See the ring up close.{% else %}See this piece up close.{% endif %}</p>
           <div class="pdp-client-actions" id="PdpInquire">
-            {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title, hide_note: true -%}
+            {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title -%}
             {% render 'product-inquiry', product: product, compact: true %}
           </div>
         </section>
@@ -1224,8 +1224,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
+    min-width: 0;
     min-height: 50px;
+    height: auto;
     padding: 0.6rem 0.8rem;
+    white-space: normal;
     border: 1px solid #ad8949;
     border-radius: 4px;
     background: var(--cream, #faf6f0);
@@ -1241,7 +1244,7 @@
   .pdp-client-actions :is(a, button):focus-visible { outline: 2px solid #805f30; outline-offset: 2px; }
   .pdp-client-actions .pdp-offer { grid-column: 1 / -1; }
   @media (max-width: 749px) {
-    .pdp-client-actions { grid-template-columns: 1fr; }
+    .pdp-client-actions { grid-template-columns: minmax(0, 1fr); }
   }
   .product-info--compact-purchase .product-specs { display: block; border: 0; }
   .product-info--compact-purchase .product-spec {

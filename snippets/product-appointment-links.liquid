@@ -1,10 +1,9 @@
 {% doc %}
   Books a private viewing on the product page. The client chooses in person
-  in New York City or FaceTime on the Calendly event.
+  in New York City or virtually on the Calendly event.
   @param {string} section_id - The containing section ID.
   @param {product} product - The product the shopper is viewing.
   @param {string} [product_title] - The title displayed on the page.
-  @param {boolean} [hide_note] - Hide the location line when the parent already states it.
 {% enddoc %}
 
 {%- assign booking_dialog_id = 'PdpBooking-' | append: section_id -%}
@@ -13,11 +12,8 @@
 {{ shop.url }}{{ product.url }}
 {%- endcapture -%}
 {%- assign encoded_booking_note = booking_note | url_encode -%}
-{%- unless hide_note -%}
-  <p class="product-appointment__note">{{ 'product_appointments.viewing_note' | t }}</p>
-{%- endunless -%}
 <div class="product-appointment-links">
-  <a href="https://calendly.com/hello-lauramilman/virtual-meeting?a1={{ encoded_booking_note }}" data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="{{ booking_dialog_id }}">{{ 'product_appointments.private_viewing' | t }}</a>
+  <a href="https://calendly.com/hello-lauramilman/virtual-meeting?a1={{ encoded_booking_note }}" data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="{{ booking_dialog_id }}"><span class="product-appointment-links__label">{{ 'product_appointments.private_viewing_lead' | t }} <span class="product-appointment-links__mode">{{ 'product_appointments.private_viewing_mode' | t }}</span></span></a>
 </div>
 
 <dialog class="pdp-dialog pdp-dialog--booking" id="{{ booking_dialog_id }}" aria-labelledby="{{ booking_dialog_id }}-title">
@@ -29,12 +25,6 @@
 </dialog>
 
 {% stylesheet %}
-  .product-appointment__note {
-    margin: 0.75rem 0 0.45rem;
-    font-size: 0.875rem;
-    line-height: 1.45;
-  }
-
   .product-appointment-links {
     display: flex;
     margin-block: 0.75rem;
@@ -44,17 +34,32 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    box-sizing: border-box;
     width: 100%;
-    max-width: 28rem;
+    max-width: 100%;
+    min-width: 0;
     min-height: 44px;
+    height: auto;
     padding: 0.55rem 0.9rem;
     border: 1px solid var(--wine, #49172b);
     background: var(--wine, #49172b);
     color: #fff9ef;
     font-size: 0.875rem;
-    line-height: 1.35;
+    line-height: 1.25;
     text-align: center;
+    white-space: normal;
     text-decoration: none;
+  }
+
+  .product-appointment-links__label {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .product-appointment-links__mode {
+    white-space: nowrap;
   }
 
   .product-appointment-links a:hover {
