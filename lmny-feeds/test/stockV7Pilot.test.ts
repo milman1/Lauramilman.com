@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pilotAction, pilotAllowlist, pilotDraft, pilotHandle, type PilotCandidate, type PilotProduct } from '../src/stockV7Pilot.js';
+import { pilotAction, pilotAllowlist, pilotDraft, pilotHandle, pilotModeAllows, type PilotCandidate, type PilotProduct } from '../src/stockV7Pilot.js';
 import { sourceHealthy } from '../src/labListingContinuity.js';
 import { missingChannelQuery } from '../src/channelCatchUp.js';
 import { ownsLgd } from '../src/lgd-color/catalog.mjs';
@@ -18,6 +18,14 @@ const product=(status='DRAFT',quantity=1):PilotProduct=>({
 });
 
 describe('stock v7 storefront pilot',()=>{
+  it('never creates or activates drafts during scheduled maintenance',()=>{
+    expect(pilotModeAllows('maintain','draft')).toBe(false);
+    expect(pilotModeAllows('maintain','activate')).toBe(false);
+    expect(pilotModeAllows('maintain','archive')).toBe(true);
+    expect(pilotModeAllows('draft','activate')).toBe(false);
+    expect(pilotModeAllows('activate','draft')).toBe(false);
+    expect(pilotModeAllows('activate','activate')).toBe(true);
+  });
   it('binds draft and activation to an exact report and in-scope stock',()=>{
     expect(pilotAllowlist('VA7-SAMPLE-1=IGI:123456789').get('VA7-SAMPLE-1')).toBe(expected);
     expect(()=>pilotAllowlist('VA7-SAMPLE-1=IGI:123456789,VA7-SAMPLE-2=IGI:123456789')).toThrow();
