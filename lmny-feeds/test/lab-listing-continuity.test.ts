@@ -100,6 +100,41 @@ describe('exact report redirects', () => {
     expect(client.updateProductRedirect).toHaveBeenCalledTimes(1);
   });
 
+  it('encodes existing managed multiword shapes without changing any filters or merchant redirects', async () => {
+    const current = '/collections/lab-grown-diamonds?shape=Cushion+Modified&min_carat=2&max_carat=3&lmny_redirect=lg-lu-b1&original_color=F';
+    const path = '/products/' + alternate.handle;
+    const records = new Map([[path, { id: 'existing', target: current }]]);
+    const client = {
+      onlineDiamondHandles: vi.fn(async () => new Set<string>()),
+      archivedDiamondRedirectSpecs: vi.fn(async () => new Map([[alternate.id, { shape: 'Cushion Modified', carat: '2.5', color: 'F', clarity: 'VS1', retail: '750' }]])),
+      redirectPaths: vi.fn(), redirectProductUrl: vi.fn(async () => []), updateProductRedirect: vi.fn(async () => []),
+    };
+    const run = (dryRun: boolean) => reconcileStoneRedirects(client, [alternate], new Map(), records, dryRun);
+    const plan = (await run(true)).plan;
+    expect(plan).toEqual([{
+      handle: alternate.handle,
+      target: '/collections/lab-grown-diamonds?min_carat=2&max_carat=3&lmny_redirect=lg-lu-b1&original_color=F&shape_key=Cushion_Modified',
+    }]);
+    expect(client.updateProductRedirect).not.toHaveBeenCalled();
+    expect((await run(false)).updated).toBe(1);
+    expect((await run(false)).updated).toBe(0);
+    records.set(path, { id: 'merchant', target: current + '&max_price=500' });
+    expect((await run(false)).plan).toEqual([]);
+    expect(client.updateProductRedirect).toHaveBeenCalledTimes(1);
+    const bare = current.replace('&original_color=F', '');
+    records.set(path, { id: 'legacy', target: bare });
+    client.archivedDiamondRedirectSpecs.mockResolvedValue(new Map([[alternate.id, {
+      shape: 'Cushion Modified', carat: '2.51', color: 'F', clarity: 'VS1', retail: '750',
+    }]]));
+    expect((await run(false)).updated).toBe(1);
+    expect(records.get(path)?.target).toContain('shape_key=Cushion_Modified');
+    expect((await run(false)).updated).toBe(1);
+    expect(records.get(path)?.target).toContain('min_carat=2&max_carat=3');
+    expect(records.get(path)?.target).toContain('original_carat=2.51');
+    expect(records.get(path)?.target).toContain('original_price=750');
+    expect((await run(false)).updated).toBe(0);
+  });
+
   it('plans verified matches without writes, upgrades managed redirects, and preserves custom destinations', async () => {
     const active = [original, alternate];
     const aliases = exactStoneAliases(active, new Set([original.handle]));
