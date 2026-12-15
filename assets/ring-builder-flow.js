@@ -217,9 +217,9 @@
       return `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener">${esc(t(key))}<span class="sr-only"> (opens in a new tab)</span></a>`;
     }
     function meetingOffer() {
-      const links = meetingLink(cfg.virtualMeeting, 'book_virtual', 'primary') + meetingLink(cfg.meeting, 'book_in_person', 'secondary');
-      if (!links) return '';
-      return `<p class="quiet meeting-note">${esc(t('meeting_note'))}</p><div class="meeting-actions">${links}</div>`;
+      const link = meetingLink(cfg.virtualMeeting, 'book_private_viewing', 'primary');
+      if (!link) return '';
+      return `<p class="quiet meeting-note">${esc(t('meeting_note'))}</p><div class="meeting-actions">${link}</div>`;
     }
     function notice(message, error = false) {
       status.textContent = message;

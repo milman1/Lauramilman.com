@@ -673,9 +673,9 @@
         {%- endunless -%}
         <section class="pdp-client-help" aria-labelledby="PdpClientHelp-{{ section.id }}">
           <h2 id="PdpClientHelp-{{ section.id }}">Meet Laura</h2>
-          <p>{% if finished_ring_layout %}See the ring up close by video or in New York City.{% else %}See this piece up close by video or in New York City.{% endif %}</p>
+          <p>{% if finished_ring_layout %}See the ring up close in New York City or by FaceTime.{% else %}See this piece up close in New York City or by FaceTime.{% endif %}</p>
           <div class="pdp-client-actions" id="PdpInquire">
-            {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title -%}
+            {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title, hide_note: true -%}
             {% render 'product-inquiry', product: product, compact: true %}
           </div>
         </section>

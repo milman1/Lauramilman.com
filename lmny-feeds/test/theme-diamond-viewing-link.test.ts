@@ -29,19 +29,21 @@ describe('delivery tiles and private viewing on loose diamond pages', () => {
     expect(service).toContain('Free insured U.S. delivery.');
   });
 
-  it('groups two booking links and one product inquiry in the available stone card', () => {
+  it('groups one private-viewing link and one product inquiry in the available stone card', () => {
     expect(service).toContain('href="#MeetLaura-{{ section.id }}"');
     expect(service).toContain('id="MeetLaura-{{ section.id }}"');
-    expect(service).toContain("render 'product-appointment-links', section_id: section.id, product: product, short_labels: true");
+    expect(service).toContain('in New York City or by FaceTime');
+    expect(service).toContain("render 'product-appointment-links', section_id: section.id, product: product, hide_note: true");
     expect(service).toContain("render 'product-inquiry', product: product, compact: true, question_label: question_label");
     expect(service).toContain('id="PdpInquire"');
     expect(service).not.toContain('request_diamond_viewing');
-    expect(appointments).toContain('hello-lauramilman/30min?a1=');
     expect(appointments).toContain('hello-lauramilman/virtual-meeting?a1=');
-    expect(styles).toMatch(/\.dpdp-service__meet\s*\{[^}]*grid-template-columns:\s*repeat\(3, minmax\(0, 1fr\)\)/);
+    expect(appointments).not.toContain('hello-lauramilman/30min');
+    expect(appointments).toContain('product_appointments.private_viewing');
+    expect(styles).toMatch(/\.dpdp-service__meet\s*\{[^}]*grid-template-columns:\s*repeat\(2, minmax\(0, 1fr\)\)/);
   });
 
-  it('shows the question as a box beside the two booking boxes, not an underlined link', () => {
+  it('shows the question as a box beside the booking button, not an underlined link', () => {
     const askRule = styles.match(/\.dpdp-service__meet \.pdp-inquire__actions > \.pdp-inquire__btn--ghost\s*\{[^}]*\}/)?.[0] ?? '';
     expect(askRule).toContain('border: 1px solid currentColor');
     expect(askRule).toContain('text-decoration: none');

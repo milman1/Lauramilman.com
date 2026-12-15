@@ -73,25 +73,28 @@ describe('ring builder templates (opt-in, ?view=ring-builder)', () => {
 });
 
 describe('ring builder page chrome', () => {
-  it('leads with video consultations and keeps New York visits available', () => {
+  it('offers one private viewing for New York City or FaceTime', () => {
     const flow = themeFile('sections/ring-builder-flow.liquid');
     const js = themeFile('assets/ring-builder-flow.js');
     const en = JSON.parse(themeFile('locales/en.default.json').replace(/^\s*\/\*[\s\S]*?\*\//, '')).ring_flow;
-    const inPerson = 'https://calendly.com/hello-lauramilman/30min';
-    const virtual = 'https://calendly.com/hello-lauramilman/virtual-meeting';
-    expect(en.book_in_person).toBe('Book a New York Visit');
-    expect(en.book_virtual).toBe('Book a Video Consultation');
-    expect(en.meeting_note).toBe('Compare diamonds and ring options by video. In-person appointments are available in New York City.');
-    expect(flow).toContain(`"meeting":{{ section.settings.meeting_url | default: '${inPerson}' | json }}`);
-    expect(flow).toContain(`"virtualMeeting":{{ section.settings.virtual_meeting_url | default: '${virtual}' | json }}`);
+    const viewing = 'https://calendly.com/hello-lauramilman/virtual-meeting';
+    expect(en.book_private_viewing).toBe('Book a Private Viewing');
+    expect(en.meeting_note).toBe('In person in New York City or by FaceTime.');
+    expect(en.book_in_person).toBeUndefined();
+    expect(en.book_virtual).toBeUndefined();
+    expect(flow).toContain(`"virtualMeeting":{{ section.settings.virtual_meeting_url | default: '${viewing}' | json }}`);
+    expect(flow).not.toContain('hello-lauramilman/30min');
     expect(js).toContain('function meetingOffer()');
     expect(js).toContain('target="_blank" rel="noopener"');
-    expect(js).toContain("meetingLink(cfg.meeting, 'book_in_person', 'secondary')");
-    expect(js).toContain("meetingLink(cfg.virtualMeeting, 'book_virtual', 'primary')");
+    expect(js).toContain("meetingLink(cfg.virtualMeeting, 'book_private_viewing', 'primary')");
+    expect(js).not.toContain('book_in_person');
+    expect(js).not.toContain('cfg.meeting');
     const page = themeFile('templates/page.ring-builder.json');
-    expect(page).toContain(`"meeting_url": "${inPerson}"`);
-    expect(page).toContain(`"virtual_meeting_url": "${virtual}"`);
-    expect(js).not.toMatch(/Diamond District|showroom/i);
+    const start = themeFile('templates/page.ring-builder-start.json');
+    expect(page).toContain(`"virtual_meeting_url": "${viewing}"`);
+    expect(start).toContain(`"virtual_meeting_url": "${viewing}"`);
+    expect(page + start).not.toContain('30min');
+    expect(js).not.toMatch(/Diamond District|showroom|Google Meet/i);
   });
 
   it('confirms a sent ring email at the top and clears the posted flag', () => {
