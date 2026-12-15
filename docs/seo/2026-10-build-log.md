@@ -573,3 +573,14 @@ None states prices. Live check after publishing: all six returned 200 with photo
   - `anniversary-gifts`: "Anniversary Jewelry Gifts | Laura Milman New York".
   - `wedding-gifts`: "Wedding Jewelry Gifts | Laura Milman New York".
   - The descriptions name what is in each collection (mostly lab-grown diamond bands, earrings and tennis necklaces), so the proposed "gold pieces" wording was dropped.
+
+## 2026-12-15: return-policy wording, dead fancy-color links, two SEO fields, one draft
+
+- Merchant approved "Do all four fixes" (the 2026-12-15 content check). No product title, description or product SEO changed; loose stones untouched.
+- Return policy (live): 34 Journal articles and 12 gold collections said 14-day returns. They now follow the refund policy in effect since 2026-12-03: 30 days for new jewelry and loose diamonds, 7 days for vintage and pre-owned. Collections: `chains`, `chain-bracelets`, `chain-necklaces`, `gold-jewelry`, `gold-bracelets`, `gold-rings` and the six `14k-gold-*-chains` style pages (intro and the returns answer in `custom.guide_faq`; `chains` also its SEO description). Articles with FAQPage markup had `custom.guide_faq` updated to match the visible FAQ: `holiday-jewelry-gift-guide-2026`, `how-to-buy-a-large-lab-grown-diamond-online`, `gold-bracelet-gift-guide-style-width-size`, `holiday-jewelry-gifts-by-budget`, `jewelry-gifts-that-arrive-in-time`.
+- Dead links (live): four `/products/fc-` links to sold fancy-color diamonds in `fancy-color-diamonds-grading-guide` and `right-hand-ring-buying-diamonds-for-yourself` now point to live pages.
+- SEO (live): `diamond-edit` page title tag and meta description; `colored-natural-diamonds` collection SEO title and description.
+- Draft: the placeholder product "Text" (gid://shopify/Product/9254762512455) set to DRAFT.
+- Readback: all 34 article bodies and FAQ metafields matched the intended text (whitespace-normalized); none contains "14 day" or a `/products/fc-` link. The 12 collections, the two SEO fields and the product status were read back live.
+- Undo: the pre-edit bodies, descriptions, SEO fields and FAQ values were saved before the edit (session scratchpad `returns/backup-2026-12-15.json`, not committed).
+- Not changed: watch pages and watch articles (Rolex model FAQs and others) still mention a 7-day exchange, but watches are now final sale. The 5% restocking fee for vintage and pre-owned is not stated in copy. Both wait on the merchant.
