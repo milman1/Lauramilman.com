@@ -39,6 +39,10 @@ on:
         description: 'Run only the limited pilot; leave other suppliers untouched'
         type: boolean
         default: false
+      stock_v7_activate:
+        description: 'Activate reviewed pilot drafts (requires pilot only and live run)'
+        type: boolean
+        default: false
       scheduled:
         # Set only by the Cloudflare Worker's :17 cron (lmny-feeds/cloudflare-worker/sync-dispatch.js),
         # because GitHub's schedule above drops most hourly runs. Treated like
@@ -82,6 +86,7 @@ jobs:
       # edit must not stop the hourly catalogue sync. Pull requests still
       # run the full suite, including those snapshots.
       - name: Test sync logic
+        id: sync_tests
         # inputs.scheduled is a boolean in the inputs context and the string
         # "true"/"false" in github.event.inputs. A bare `inputs.scheduled` is
         # truthy for the string "false", which would run the short suite on a
@@ -90,6 +95,7 @@ jobs:
         run: npx vitest run --exclude 'test/theme-*.test.ts'
 
       - name: Test
+        id: full_tests
         if: github.event_name != 'schedule' && inputs.scheduled != true && inputs.scheduled != 'true'
         run: npm test
 
@@ -138,7 +144,10 @@ jobs:
           fi
 
       - name: Run stock v7 pilot
-        if: github.event_name != 'pull_request' && vars.STOCK_V7_PILOT_ENABLED == 'true'
+        if: >-
+          ${{ !cancelled() && github.event_name != 'pull_request' &&
+              vars.STOCK_V7_PILOT_ENABLED == 'true' &&
+              (steps.sync_tests.outcome == 'success' || steps.full_tests.outcome == 'success') }}
         env:
           SHOPIFY_STORE_DOMAIN: ${{ secrets.SHOPIFY_STORE_DOMAIN }}
           SHOPIFY_ADMIN_TOKEN: ${{ secrets.SHOPIFY_ADMIN_TOKEN }}
@@ -153,17 +162,25 @@ jobs:
           STOCK_V7_SUPPLIER_LABEL: ${{ secrets.STOCK_V7_SUPPLIER_LABEL }}
           STOCK_V7_PROTECTED_REPORTS: ${{ secrets.STOCK_V7_PROTECTED_REPORTS }}
           STOCK_V7_PILOT_LIVE: ${{ vars.STOCK_V7_PILOT_LIVE }}
+          PILOT_ONLY_INPUT: ${{ inputs.stock_v7_only }}
+          PILOT_ACTIVATE_INPUT: ${{ inputs.stock_v7_activate }}
           EVENT: ${{ github.event_name }}
           DRY_RUN_INPUT: ${{ inputs.dry_run }}
           SCHEDULED_INPUT: ${{ inputs.scheduled }}
           LIVE_VAR: ${{ vars.LMNY_SYNC_LIVE }}
         run: |
           if [ "$EVENT" = "workflow_dispatch" ] && [ "$SCHEDULED_INPUT" = "true" ]; then EVENT=schedule; fi
-          if [ "$GITHUB_REF" = "refs/heads/main" ] && {
-            { [ "$EVENT" = "workflow_dispatch" ] && [ "$DRY_RUN_INPUT" = "false" ]; } ||
-            { [ "$EVENT" = "schedule" ] && [ "$LIVE_VAR" = "true" ]; }
-          }; then
-            node --import tsx scripts/sync-stock-v7-pilot.ts --live
+          mode=""
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            if [ "$EVENT" = "workflow_dispatch" ] && [ "$DRY_RUN_INPUT" = "false" ] && [ "$PILOT_ONLY_INPUT" = "true" ]; then
+              mode="--draft"
+              if [ "$PILOT_ACTIVATE_INPUT" = "true" ]; then mode="--activate"; fi
+            elif [ "$EVENT" = "schedule" ] && [ "$LIVE_VAR" = "true" ]; then
+              mode="--maintain"
+            fi
+          fi
+          if [ -n "$mode" ]; then
+            node --import tsx scripts/sync-stock-v7-pilot.ts "$mode"
           else
             node --import tsx scripts/sync-stock-v7-pilot.ts
           fi
