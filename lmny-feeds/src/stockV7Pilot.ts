@@ -65,3 +65,10 @@ export function pilotAction(c: PilotCandidate | undefined, p: PilotProduct | und
   if (p.status === 'ACTIVE') return valid ? 'maintain' : 'archive';
   return p.status === 'DRAFT' && valid ? 'activate' : 'hold';
 }
+
+export type PilotMode = 'draft' | 'activate' | 'maintain';
+export function pilotModeAllows(mode: PilotMode, action: ReturnType<typeof pilotAction>): boolean {
+  if (action === 'draft') return mode === 'draft';
+  if (action === 'activate') return mode === 'activate';
+  return action === 'archive' || action === 'maintain';
+}
