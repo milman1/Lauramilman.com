@@ -1,8 +1,6 @@
 # Read-only full-inventory check for the new loose lab feed.
-# Pushing this file to main runs it once. It does not write to Shopify and
-# does not change the other supplier feeds. Order and draft-order reads are
-# skipped when those scopes are absent. Inventory quantity still gates a
-# stone that is no longer in stock.
+# A push of this file to main runs the dry run again.
+# No Shopify writes.
 name: Stock v7 launch
 
 on:
