@@ -240,3 +240,16 @@ Before a listing is ACTIVE:
 - Spec metafields match the body; the body does not duplicate a table.
 - Video, if any, is first in the gallery on a fresh product-page load.
 - Description accordion has no player.
+
+## Natural cushion uploads
+
+Use the exact natural origin, cushion shape, grading lab, weight and grade
+from the report. Keep the original shape for filters. Store the face-up
+length, width and depth in millimetres in lmny_feed.measurements.
+Never infer dimensions from weight. On the diamond template the house
+selection uses a length-to-width ratio of 1.20 or higher for elongated
+natural cushions, excluding implausible dimensions. This describes the
+outline only. Confirm the report and photo when selecting examples.
+Do not bake prices or availability into SEO copy. The comparison page
+reads them directly from Shopify. Review the curated shortlist in
+snippets/cushion-selection.liquid when changing featured stones.
