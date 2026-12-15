@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, pilotDraft, pilotHandle, pilotModeAllows, type PilotCandidate, type PilotProduct } from '../src/stockV7Pilot.js';
+import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, fullStockAction, fullModeAllows, repriceVariant, pilotDraft, pilotHandle, pilotModeAllows, type PilotCandidate, type PilotProduct } from '../src/stockV7Pilot.js';
 import { sourceHealthy } from '../src/labListingContinuity.js';
 import { missingChannelQuery } from '../src/channelCatchUp.js';
 import { ownsLgd } from '../src/lgd-color/catalog.mjs';
@@ -80,5 +80,22 @@ describe('full stock v7 intake',()=>{
     expect(protectedReportKeys('NONE',true)).toEqual([]);
     expect(protectedReportKeys(expected,true)).toEqual([expected]);
     expect(()=>protectedReportKeys('NONE,'+expected,true)).toThrow();
+  });
+});
+
+describe('full stock price maintenance and recurring intake',()=>{
+  it('updates price and private cost without resetting available stock',()=>{
+    const p=product('ACTIVE');p.variants.nodes[0]!.inventoryItem.unitCost={amount:'200',currencyCode:'USD'};
+    expect(fullStockAction(candidate,p,expected,supplier,false)).toBe('reprice');
+    expect(repriceVariant(candidate,p)).toEqual({id:'variant',price:'563.00',inventoryItem:{cost:'250.00'}});
+    expect(fullStockAction(candidate,product('ACTIVE',0),expected,supplier,false)).toBe('archive');
+    expect(fullStockAction(candidate,p,expected,supplier,true)).toBe('archive');
+  });
+  it('keeps draft intake separate until the verified full recurring flag is enabled',()=>{
+    expect(fullModeAllows('maintain','draft')).toBe(false);
+    expect(fullModeAllows('maintain','activate')).toBe(false);
+    expect(fullModeAllows('maintain','reprice')).toBe(true);
+    expect(fullModeAllows('cycle','draft')).toBe(true);
+    expect(fullModeAllows('cycle','activate')).toBe(true);
   });
 });

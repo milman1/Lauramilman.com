@@ -24,7 +24,7 @@ The merchant no longer wants the fixed sample or private stock-pair allowlist.
 The full-source mode uses the same parser, pricing, exact identity checks,
 private supplier ownership, Shopify product builders, and search integration
 as the guarded intake. It excludes missing/invalid reports, duplicates,
-unavailable or held stones, paid/allocated conflicts as defined above,
+unavailable or held stones, unpaid/allocated conflicts as defined above,
 and unverified images. It does not change the established supplier feeds
 or channel catch-up. Full mode and all live writes are off by default.
 
@@ -40,10 +40,11 @@ or channel catch-up. Full mode and all live writes are off by default.
 - After a verified dry run, enable full live and dispatch stock-only live
   draft creation, then separately activate verified drafts. Larger batches
   remain draft-first, never require hand-selection or substitute stones.
-  Scheduled runs retain existing maintain/withdraw-only behavior; a price
-  drift causes withdrawal rather than modifying a customer-facing price
-  without a verified write. Follow-up: implement safe variant-only repricing
-  and recurring draft intake, with tests, before calling this a fully
-  automated standard source.
+  Full mode adds variant-only price/cost updates with fresh order, inventory
+  and publication verification; it never resets quantities. Scheduled runs
+  maintain/withdraw until the initial storefront publication is verified.
+  Only then set `STOCK_V7_FULL_RECURRING=true` to allow new scheduled drafts
+  and later-snapshot activation of verified drafts. Pilot scheduled behavior
+  remains maintain/withdraw only.
 - Deployment status: code review/CI pending; no new Shopify write, no new
   publication, no main or production flag changes in this branch.

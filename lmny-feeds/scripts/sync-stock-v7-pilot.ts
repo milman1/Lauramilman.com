@@ -7,14 +7,14 @@ import { fetchStockV7Rows, planStockV7 } from '../src/feeds/stock-v7.js';
 import { contentHashFor, handleForRef } from '../src/product.js';
 import { ShopifyClient, downloadJsonl, exchangeClientCredentials } from '../src/shopify.js';
 import { dualWriteStones, supabaseConfigured } from '../src/supabase-stones.js';
-import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, pilotDraft, pilotHandle, pilotReport, ownedPilot, pilotModeAllows, type PilotMode, type PilotProduct } from '../src/stockV7Pilot.js';
+import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, fullStockAction, fullModeAllows, repriceVariant, pilotDraft, pilotHandle, pilotReport, ownedPilot, pilotModeAllows, type FullMode, type PilotProduct } from '../src/stockV7Pilot.js';
 import { STOCK_V7_PILOT_TAG } from '../src/stockV7Ownership.js';
 
 const domain = process.env.SHOPIFY_STORE_DOMAIN ?? '';
 const supplier = process.env.STOCK_V7_SUPPLIER_LABEL ?? '';
-const modes = (['draft','activate','maintain'] as const).filter(mode=>process.argv.includes('--'+mode));
-const mode: PilotMode | undefined = modes.length === 1 ? modes[0] : undefined;
 const full = process.argv.includes('--full');
+const modes = (['draft','activate','maintain','cycle'] as const).filter(mode=>process.argv.includes('--'+mode));
+const mode: FullMode | undefined = modes.length === 1 && (modes[0]!=='cycle'||full) ? modes[0] : undefined;
 const approved = (full ? process.env.STOCK_V7_FULL_LIVE : process.env.STOCK_V7_PILOT_LIVE) === 'true' && mode !== undefined;
 const scope = process.env.STOCK_V7_PILOT_ALLOWLIST ?? '';
 const mediaHosts = new Set((process.env.STOCK_V7_MEDIA_HOSTS ?? '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
@@ -23,7 +23,7 @@ const fields = `id handle status tags
   lab: metafield(namespace:"lmny_feed",key:"lab"){value}
   report: metafield(namespace:"lmny_feed",key:"cert_number"){value}
   media(first:5){nodes{status mediaContentType ... on MediaImage{image{url}}}}
-  variants(first:2){nodes{id sku price inventoryPolicy inventoryQuantity inventoryItem{tracked}}}`;
+  variants(first:2){nodes{id sku price inventoryPolicy inventoryQuantity inventoryItem{tracked unitCost{amount currencyCode}}}}`;
 const reports = `lab:metafield(namespace:"lmny_feed",key:"lab"){value} report:metafield(namespace:"lmny_feed",key:"cert_number"){value}`;
 type Ref = { handle?: string; sku?: string; lab?: {value:string}; report?: {value:string}; product?: Ref };
 type Allocations = { refs: Set<string>; reports: Set<string> };
@@ -151,19 +151,19 @@ async function main(): Promise<void> {
     const duplicates = [...(catalog.get(expected)??[])].some(handle=>handle!==product?.handle);
     const handleCollision = !product && !!offer && handles.has(pilotHandle(offer));
     const blocked = duplicates || handleCollision || sold.refs.has(ref) || sold.reports.has(expected);
-    return {ref,expected,offer,product,blocked,action:pilotAction(offer,product,expected,supplier,blocked)};
+    return {ref,expected,offer,product,blocked,action:full?fullStockAction(offer,product,expected,supplier,blocked):pilotAction(offer,product,expected,supplier,blocked)};
   });
   // A full dry run validates each new/reviewed image, not just its URL suffix.
   let imageHolds=0;
   if (full) {
-    const mediaPlan=plan.filter(p=>p.action==='draft'||p.action==='activate');
+    const mediaPlan=plan.filter(p=>p.action==='draft'||p.action==='activate'||p.action==='reprice');
     for(let i=0;i<mediaPlan.length;i+=12){
       await Promise.all(mediaPlan.slice(i,i+12).map(async p=>{
-        if (!await imageReadable(p.offer?.item.imageUrls[0])) { p.action='hold'; imageHolds++; }
+        if (!await imageReadable(p.offer?.item.imageUrls[0])) { p.action=p.product?.status==='ACTIVE'?'archive':'hold'; imageHolds++; }
       }));
     }
   }
-  const counts = Object.fromEntries(['draft','activate','archive','maintain','hold'].map(a=>[a,plan.filter(p=>p.action===a).length]));
+  const counts = Object.fromEntries(['draft','activate','archive','maintain','hold','reprice'].map(a=>[a,plan.filter(p=>p.action===a).length]));
   console.log(JSON.stringify({full,live:approved,mode:mode??'dry-run',supplierRows:rows.length,catalogRows:snapshot.length,
     orderAndDraftReads:true,whiteCandidates:planned.candidates.filter(c=>c.collection==='white').length,
     fancyCandidates:planned.candidates.filter(c=>c.collection==='fancy').length,
@@ -207,7 +207,7 @@ async function main(): Promise<void> {
     return url;
   }
   for(const p of plan){
-    if (!pilotModeAllows(mode,p.action)) continue;
+    if (full ? !fullModeAllows(mode,p.action) : (mode==='cycle'||p.action==='reprice'||!pilotModeAllows(mode,p.action))) continue;
     // Full-catalog dispatches may run for minutes. Refresh inventory and allocation
     // evidence at bounded write intervals; never use yesterday's dry-run results.
     if(full && attempted++>0 && attempted%100===0){ latest=await freshOffers(); latestSold=await allocations(shop); }
@@ -227,7 +227,13 @@ async function main(): Promise<void> {
       }
       continue;
     }
-    if(full && (p.action==='draft'||p.action==='activate') && !await imageReadable(postRead?.item.imageUrls[0])) continue;
+    if(full && (p.action==='draft'||p.action==='activate'||p.action==='reprice') && !await imageReadable(postRead?.item.imageUrls[0])){
+      if(p.product?.status==='ACTIVE'&&pilotReport(p.product)===p.expected){
+        if((await shop.archiveProduct(p.product.id,'temporarily_unavailable')).length||
+          (await readProduct(shop,p.product.id)).status!=='ARCHIVED')throw new Error('Stock image withdrawal not verified');
+      }
+      continue;
+    }
     if(p.action==='draft'&&p.offer){
       const write=await shop.productSet(pilotDraft(p.offer,supplier,location));
       if(write.errors.length||!write.id) throw new Error('Pilot draft write failed');
@@ -251,11 +257,32 @@ async function main(): Promise<void> {
         if((await shop.draftProduct(id)).length) throw new Error('Pilot publication and rollback failed: inspect the product now');
         throw new Error('Pilot publication could not be verified; reverted to draft');
       }
+    }else if(p.action==='reprice'&&p.product&&p.offer){
+      const id=p.product.id;
+      const fresh=await readProduct(shop,id);
+      if(fullStockAction(p.offer,fresh,p.expected,supplier,p.blocked)!=='reprice') continue;
+      if(fresh.status==='ACTIVE'&&!await verifyPublication(id))throw new Error('Stock channel mismatch before repricing');
+      if(fresh.status==='DRAFT'&&!await verifyUnpublished(id))throw new Error('Published draft before repricing');
+      const result=await shop.gql<{productVariantsBulkUpdate:{userErrors:unknown[]}}>(
+        'mutation($id:ID!,$variants:[ProductVariantsBulkInput!]!){productVariantsBulkUpdate(productId:$id,variants:$variants,allowPartialUpdates:false){userErrors{field message}}}',
+        {id,variants:[repriceVariant(p.offer,fresh)]});
+      if(result.productVariantsBulkUpdate.userErrors.length)throw new Error('Stock repricing failed');
+      const errors=await shop.setMetafields([{ownerId:id,namespace:'$app',key:'cost_cents',type:'number_integer',value:String(Math.round(p.offer.item.costUsd*100))}]);
+      if(errors.length)throw new Error('Stock private cost readback update failed');
+      const verified=await readProduct(shop,id);
+      const expectedAction=fresh.status==='ACTIVE'?'maintain':'activate';
+      if(fullStockAction(p.offer,verified,p.expected,supplier,false)!==expectedAction)throw new Error('Reprice readback failed');
+      if(fresh.status==='ACTIVE'&&await verifyPublication(id))active.set(p.ref,await activePhoto(id));
     }else if(p.action==='archive'&&p.product){
       if((await shop.archiveProduct(p.product.id,'temporarily_unavailable')).length||
          (await readProduct(shop,p.product.id)).status!=='ARCHIVED') throw new Error('Pilot withdrawal not verified');
-    }else if(p.action==='maintain'&&p.product&&await verifyPublication(p.product.id)){
-      active.set(p.ref,await activePhoto(p.product!.id));
+    }else if(p.action==='maintain'&&p.product){
+      if(await verifyPublication(p.product.id))active.set(p.ref,await activePhoto(p.product.id));
+      else if(full){
+        // Channel mismatch cannot remain available in this source.
+        if((await shop.archiveProduct(p.product.id,'temporarily_unavailable')).length||
+          (await readProduct(shop,p.product.id)).status!=='ARCHIVED')throw new Error('Stock channel withdrawal not verified');
+      }
     }
   }
   // White catalog search uses existing Supabase stones; fancy uses its Shopify collection.

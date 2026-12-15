@@ -165,6 +165,7 @@ jobs:
           STOCK_V7_PILOT_ENABLED: ${{ vars.STOCK_V7_PILOT_ENABLED }}
           STOCK_V7_FULL_ENABLED: ${{ vars.STOCK_V7_FULL_ENABLED }}
           STOCK_V7_FULL_LIVE: ${{ vars.STOCK_V7_FULL_LIVE }}
+          STOCK_V7_FULL_RECURRING: ${{ vars.STOCK_V7_FULL_RECURRING }}
           PILOT_ONLY_INPUT: ${{ inputs.stock_v7_only }}
           PILOT_ACTIVATE_INPUT: ${{ inputs.stock_v7_activate }}
           EVENT: ${{ github.event_name }}
@@ -186,6 +187,7 @@ jobs:
           if [ "$STOCK_V7_FULL_ENABLED" = "true" ]; then
             if [ "$STOCK_V7_PILOT_ENABLED" = "true" ]; then echo "Conflicting stock feed modes"; exit 1; fi
             args+=(--full)
+            if [ "$mode" = "--maintain" ] && [ "$STOCK_V7_FULL_RECURRING" = "true" ]; then mode="--cycle"; fi
           fi
           if [ -n "$mode" ]; then args+=("$mode"); fi
           node --import tsx scripts/sync-stock-v7-pilot.ts "${args[@]}"
