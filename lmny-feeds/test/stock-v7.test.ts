@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchStockV7Rows, parseStockV7Snapshot, planStockV7 } from '../src/feeds/stock-v7.js';
+import { fetchStockV7Rows, parseStockV7Snapshot, planStockV7, stockV7AvailabilityCounts, stockV7ImageHostnames } from '../src/feeds/stock-v7.js';
 const planParin = (
   rows: Parameters<typeof planStockV7>[0], catalog: Parameters<typeof planStockV7>[1],
   protectedReports: Parameters<typeof planStockV7>[2],
@@ -44,6 +44,17 @@ describe('new loose lab feed preflight', () => {
   it('refuses partial and repeated snapshots', () => {
     expect(() => parseStockV7Snapshot({ ApiStatus: 'Success', StoneList: [stone()] })).toThrow('complete-looking');
     expect(() => parseStockV7Snapshot({ ApiStatus: 'Success', StoneList: Array(2500).fill(stone()) })).toThrow('duplicate');
+  });
+
+  it('counts Memo as available and Hold as unavailable without exposing image hosts beyond the hostname', () => {
+    const rows = [
+      stone({ StockStatus: 'AVAILABLE' }),
+      stone({ Stone_NO: 'SAMPLE-2', StockStatus: 'On Memo', Lab_Report_No: 'LG123456788' }),
+      stone({ Stone_NO: 'SAMPLE-3', StockStatus: 'HOLD', Lab_Report_No: 'LG123456787' }),
+      stone({ Stone_NO: 'SAMPLE-4', StockStatus: 'CALL', Lab_Report_No: 'LG123456786' }),
+    ];
+    expect(stockV7AvailabilityCounts(rows)).toEqual({ available: 1, memo: 1, hold: 1, other: 1 });
+    expect(stockV7ImageHostnames(rows)).toEqual(['images.example.com']);
   });
 
   it('does not leak the query credential through fetch errors or follow redirects', async () => {

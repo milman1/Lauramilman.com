@@ -29,6 +29,32 @@ export function parseStockV7Snapshot(payload: unknown): Raw[] {
   return rows as Raw[];
 }
 
+/** Public availability buckets. Memo is eligible; Hold and anything else are not. */
+export function stockV7AvailabilityCounts(rows: readonly Raw[]): Record<string, number> {
+  const counts: Record<string, number> = { available: 0, memo: 0, hold: 0, other: 0 };
+  for (const row of rows) {
+    const status = read(row, 'StockStatus').toUpperCase().replace(/\s+/g, ' ');
+    const bucket = status === 'AVAILABLE' ? 'available'
+      : status === 'MEMO' || status === 'ON MEMO' ? 'memo'
+      : status === 'HOLD' || status === 'ON HOLD' ? 'hold'
+      : 'other';
+    counts[bucket] = (counts[bucket] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/** Hostnames only. Callers must not log full image URLs. */
+export function stockV7ImageHostnames(rows: readonly Raw[]): string[] {
+  const hosts = new Set<string>();
+  for (const row of rows) {
+    try {
+      const url = new URL(read(row, 'Stone_Img_url'));
+      if (url.protocol === 'https:' && url.hostname) hosts.add(url.hostname.toLowerCase());
+    } catch { /* malformed image links are counted later as holds */ }
+  }
+  return [...hosts].sort();
+}
+
 /** Authentication is on the exact HTTPS endpoint. Do not log the URL or forward redirects. */
 export async function fetchStockV7Rows(
   token = process.env.STOCK_V7_API_TOKEN,

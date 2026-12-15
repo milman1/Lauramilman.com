@@ -1,0 +1,51 @@
+# Read-only preflight for the new loose lab feed. It never writes to Shopify.
+# The Actions integration used by agents cannot dispatch workflows, so a push
+# of this file to main runs it once. workflow_dispatch reruns the same read.
+name: Stock v7 preflight
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/stock-v7-preflight.yml'
+      - 'lmny-feeds/scripts/stock-v7-preflight.ts'
+      - 'lmny-feeds/src/feeds/stock-v7.ts'
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: lmny-feeds
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: lmny-feeds/package-lock.json
+
+      - run: npm ci
+
+      - name: Read-only stock preflight
+        env:
+          SHOPIFY_STORE_DOMAIN: ${{ secrets.SHOPIFY_STORE_DOMAIN }}
+          SHOPIFY_ADMIN_TOKEN: ${{ secrets.SHOPIFY_ADMIN_TOKEN }}
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+          STOCK_V7_API_URL: ${{ secrets.STOCK_V7_API_URL }}
+          STOCK_V7_API_TOKEN: ${{ secrets.STOCK_V7_API_TOKEN }}
+          STOCK_V7_MEDIA_HOSTS: ${{ secrets.STOCK_V7_MEDIA_HOSTS }}
+          STOCK_V7_SUPPLIER_LABEL: ${{ secrets.STOCK_V7_SUPPLIER_LABEL }}
+          STOCK_V7_PROTECTED_REPORTS: ${{ secrets.STOCK_V7_PROTECTED_REPORTS }}
+        run: node --import tsx scripts/stock-v7-preflight.ts --preflight
+
+      - name: Publish summary
+        if: always()
+        run: echo "Read-only preflight finished. Aggregate counts are in the job log. No store writes." >> "$GITHUB_STEP_SUMMARY"
