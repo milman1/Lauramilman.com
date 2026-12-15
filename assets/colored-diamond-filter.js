@@ -5,7 +5,7 @@
   function eligible(s) {
     var tags = s.tags || [];
     var colored = tags.includes('colored-stone-feed') || tags.includes('colored-natural-feed');
-    return s.image && s.video && s.certificate && colored && Number(s.carat) > 0 && Number(s.price) > 0;
+    return s.available !== false && s.image && s.video && s.certificate && colored && Number(s.carat) > 0 && Number(s.price) > 0;
   }
   function hue(s) { return hues.find(function (c) { return s.tags.includes(c); }) || ''; }
   function intensity(s) {
@@ -71,6 +71,18 @@
     var results = root.querySelector('[data-colored-results]'), pager = root.querySelector('[data-colored-pager]'), sort = root.querySelector('[data-colored-sort]');
     var apply = root.querySelector('[data-colored-apply]'), stones = [], page = 1, ready = false;
     var params = new URLSearchParams(location.search);
+    var redirected = /^lg-color-[a-z0-9-]{1,85}$/i.test(params.get('lmny_redirect') || '');
+    if (redirected) {
+      var notice = root.querySelector('[data-color-unavailable]');
+      if (notice) notice.hidden = false;
+      var container = form.parentNode;
+      container.insertBefore(count.parentNode, form);
+      container.insertBefore(results, form);
+      container.insertBefore(pager, form);
+    }
+    if (redirected || ['shape','color','intensity','clarity','min_carat','max_carat','min_price','max_price'].some(function (key) { return params.has(key); })) {
+      results.replaceChildren();
+    }
     ['shape','color','intensity','clarity'].forEach(function (name) {
       var selected = (params.get(name) || '').split(',');
       form.querySelectorAll('input[name="'+name+'"]').forEach(function (input) { input.checked = selected.includes(input.value); });
@@ -203,6 +215,13 @@
         label.hidden = !input.checked && !(input.dataset.shapeMatch || input.value).split(',').some(function (v) { return stocked.has(v); });
       });
       ready = true; apply.disabled = false; render(false);
-    } catch (error) { count.textContent = count.dataset.error; }
+    } catch (error) {
+      count.textContent = count.dataset.error + ' ';
+      var retry = document.createElement('button');
+      retry.type = 'button';
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', function () { window.location.reload(); });
+      count.append(retry);
+    }
   });
 })();

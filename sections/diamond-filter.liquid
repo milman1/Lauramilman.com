@@ -160,6 +160,15 @@
     </header>
 
     {%- if search_only == false and section.settings.ring_builder_mode != true -%}
+      <style>
+        [data-archived-alternatives] .lm-dfilter__results {grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));max-width:990px;margin-inline:auto}
+        [data-archived-alternatives] .lm-alt {padding-top:1rem}
+        [data-archived-alternatives] .lm-alt__intro {margin-bottom:1rem}
+        @media (max-width:640px) {
+          [data-archived-alternatives] .product-card {display:grid;grid-template-columns:32% 1fr;align-items:start}
+          [data-archived-alternatives] .product-card__content {padding-top:0}
+        }
+      </style>
       <div data-archived-alternatives aria-live="polite" hidden></div>
     {%- endif -%}
 
@@ -190,6 +199,7 @@
       {%- endcomment -%}
       {%- if collection.products.size > 0 and section.settings.ring_builder_mode != true -%}
         <div data-server-stones>
+        {%- paginate collection.products by 24 -%}
         <ul class="lm-dfilter__static">
           {%- for stone in collection.products limit: 24 -%}
             {%- assign stone_cut = stone.metafields.custom.cut.value -%}
@@ -205,8 +215,12 @@
           {%- endfor -%}
         </ul>
         {%- if collection.products_count > 24 -%}
-          <p class="lm-dfilter__static-note">Showing 24 of {{ collection.products_count }} stones. Use the filters to search them all.</p>
+          <nav aria-label="Browse more diamonds">
+            {% if paginate.previous %}<a href="{{ paginate.previous.url | escape }}">Previous diamonds</a>{% endif %}
+            {% if paginate.next %}<a href="{{ paginate.next.url | escape }}">Next diamonds</a>{% endif %}
+          </nav>
         {%- endif -%}
+        {%- endpaginate -%}
         </div>
       {%- else -%}
         <p>Loading diamonds matching your selection…</p>
