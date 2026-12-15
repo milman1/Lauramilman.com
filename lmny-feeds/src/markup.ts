@@ -3,6 +3,7 @@ import {
   LAB_GUARDS,
   type LabTier,
   labRetailMultipleFromCost,
+  STOCK_V7_LAB,
   SRD_STONE_TIERS,
   STONE_TIERS as FALLBACK_RULES,
 } from '../config/pricing.js';
@@ -92,7 +93,7 @@ export function priceNatural(item: StoneItem): PriceResult {
 }
 
 /**
- * Lab-grown: 3.5× invoice cost at every size, after fail-closed mapping guards.
+ * Lab-grown: source-specific wholesale markup after fail-closed mapping guards.
  */
 export function priceLab(item: StoneItem): PriceResult {
   const ppc = item.pricePerCaratUsd ?? (item.carat > 0 ? item.costUsd / item.carat : 0);
@@ -126,7 +127,8 @@ export function priceLab(item: StoneItem): PriceResult {
     }
   }
 
-  const priced = priceFromLmnyCost(item, labRetailMultipleFromCost(item.costUsd));
+  const multiple = item.stockRef.startsWith('VA7-') ? STOCK_V7_LAB.retailMultipleFromCost : labRetailMultipleFromCost;
+  const priced = priceFromLmnyCost(item, multiple(item.costUsd));
   if (!priced.ok) return priced;
 
   if (

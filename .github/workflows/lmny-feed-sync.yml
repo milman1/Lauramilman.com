@@ -35,6 +35,10 @@ on:
         description: 'Dry run (no writes to Shopify)'
         type: boolean
         default: true
+      stock_v7_only:
+        description: 'Run only the limited pilot; leave other suppliers untouched'
+        type: boolean
+        default: false
       scheduled:
         # Set only by the Cloudflare Worker's :17 cron (lmny-feeds/cloudflare-worker/sync-dispatch.js),
         # because GitHub's schedule above drops most hourly runs. Treated like
@@ -90,6 +94,7 @@ jobs:
         run: npm test
 
       - name: Run sync
+        if: inputs.stock_v7_only != true && inputs.stock_v7_only != 'true'
         env:
           SHOPIFY_STORE_DOMAIN: ${{ secrets.SHOPIFY_STORE_DOMAIN }}
           # Shopify auth: set SHOPIFY_ADMIN_TOKEN (shpat_…) OR the Dev Dashboard
@@ -130,6 +135,37 @@ jobs:
           else
             echo "Mode: dry run"
             npx tsx src/sync.ts --dry-run
+          fi
+
+      - name: Run stock v7 pilot
+        if: github.event_name != 'pull_request' && vars.STOCK_V7_PILOT_ENABLED == 'true'
+        env:
+          SHOPIFY_STORE_DOMAIN: ${{ secrets.SHOPIFY_STORE_DOMAIN }}
+          SHOPIFY_ADMIN_TOKEN: ${{ secrets.SHOPIFY_ADMIN_TOKEN }}
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          STOCK_V7_API_URL: ${{ secrets.STOCK_V7_API_URL }}
+          STOCK_V7_API_TOKEN: ${{ secrets.STOCK_V7_API_TOKEN }}
+          STOCK_V7_PILOT_ALLOWLIST: ${{ secrets.STOCK_V7_PILOT_ALLOWLIST }}
+          STOCK_V7_MEDIA_HOSTS: ${{ secrets.STOCK_V7_MEDIA_HOSTS }}
+          STOCK_V7_SUPPLIER_LABEL: ${{ secrets.STOCK_V7_SUPPLIER_LABEL }}
+          STOCK_V7_PROTECTED_REPORTS: ${{ secrets.STOCK_V7_PROTECTED_REPORTS }}
+          STOCK_V7_PILOT_LIVE: ${{ vars.STOCK_V7_PILOT_LIVE }}
+          EVENT: ${{ github.event_name }}
+          DRY_RUN_INPUT: ${{ inputs.dry_run }}
+          SCHEDULED_INPUT: ${{ inputs.scheduled }}
+          LIVE_VAR: ${{ vars.LMNY_SYNC_LIVE }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ] && [ "$SCHEDULED_INPUT" = "true" ]; then EVENT=schedule; fi
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && {
+            { [ "$EVENT" = "workflow_dispatch" ] && [ "$DRY_RUN_INPUT" = "false" ]; } ||
+            { [ "$EVENT" = "schedule" ] && [ "$LIVE_VAR" = "true" ]; }
+          }; then
+            node --import tsx scripts/sync-stock-v7-pilot.ts --live
+          else
+            node --import tsx scripts/sync-stock-v7-pilot.ts
           fi
 
       - name: Publish run summary

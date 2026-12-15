@@ -1,0 +1,134 @@
+import { certKey } from '../certDedup.js';
+import { priceLab } from '../markup.js';
+import { normalizeStones, shopifyFileUrl } from '../normalize.js';
+import type { Hold, Publishable, StoneItem } from '../types.js';
+
+type Raw = Record<string, unknown>;
+type Classified = Publishable & { item: StoneItem; collection: 'white' | 'fancy'; memo: boolean };
+type Report = Pick<StoneItem, 'lab' | 'certNumber'>;
+const hues = /^(pink|yellow|green|blue|orange|brown)$/i;
+const intensities = /^(fancy(?: vivid| intense| deep| light| dark)?|light)$/i;
+const overtoneWords = /^(?:greenish|brownish|orangey|bluish|pinkish|yellowish|grayish)(?: (?:greenish|brownish|orangey|bluish|pinkish|yellowish|grayish))?$/i;
+const read = (row: Raw, key: string) => typeof row[key] === 'string' || typeof row[key] === 'number' ? String(row[key]).trim() : '';
+const displayWords = (text: string) => text.toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+
+export function parseStockV7Snapshot(payload: unknown): Raw[] {
+  if (!payload || typeof payload !== 'object') throw new Error('Invalid new lab feed payload');
+  const body = payload as Raw;
+  const rows = body.StoneList;
+  if (body.ApiStatus !== 'Success' || !Array.isArray(rows) || rows.length < 2500) {
+    throw new Error('New lab feed did not return a complete-looking successful snapshot');
+  }
+  if (!rows.every(row => row && typeof row === 'object' && !Array.isArray(row))) {
+    throw new Error('New lab feed contains malformed rows');
+  }
+  const refs = (rows as Raw[]).map(row => read(row, 'Stone_NO').toUpperCase());
+  if (refs.some(ref => !/^[A-Z0-9][A-Z0-9_-]{0,49}$/.test(ref)) || new Set(refs).size !== refs.length) {
+    throw new Error('New lab feed contains missing, malformed, or duplicate stock references');
+  }
+  return rows as Raw[];
+}
+
+/** Authentication is on the exact HTTPS endpoint. Do not log the URL or forward redirects. */
+export async function fetchStockV7Rows(
+  token = process.env.STOCK_V7_API_TOKEN,
+  endpoint = process.env.STOCK_V7_API_URL,
+  fetcher: typeof fetch = fetch,
+): Promise<Raw[]> {
+  if (!token) throw new Error('New lab feed credential is not configured');
+  let url: URL;
+  try { url = new URL(endpoint ?? ''); } catch { throw new Error('New lab feed endpoint is not configured'); }
+  if (url.protocol !== 'https:' || url.pathname !== '/API/StockSearch' || url.username ||
+      url.password || url.search || url.hash) throw new Error('Invalid new lab feed endpoint');
+  url.searchParams.set('APIToken', token);
+  let response: Response;
+  try {
+    response = await fetcher(url, {
+      method: 'POST', redirect: 'error', signal: AbortSignal.timeout(60_000),
+      headers: { Accept: 'application/json' },
+    });
+  } catch {
+    throw new Error('New lab feed request failed');
+  }
+  if (!response.ok) throw new Error(`New lab feed HTTP ${response.status}`);
+  let payload: unknown;
+  try { payload = await response.json(); } catch { throw new Error('New lab feed did not return JSON'); }
+  return parseStockV7Snapshot(payload);
+}
+
+function photo(value: string, imageHosts: ReadonlySet<string>): string | undefined {
+  const normalized = shopifyFileUrl(value);
+  if (!normalized) return;
+  const url = new URL(normalized);
+  if (url.protocol === 'https:' && imageHosts.has(url.hostname) &&
+      !url.username && !url.password && !url.search && !url.hash &&
+      /\.(?:jpe?g|png|webp)$/i.test(url.pathname)) return url.href;
+}
+
+/** No network writes. Existing, paid and reserved reports must be provided independently. */
+export function planStockV7(
+  rows: Raw[], catalog: readonly Report[], protectedReports: readonly Report[],
+  imageHosts: ReadonlySet<string>,
+): { candidates: Classified[]; holds: Hold[] } {
+  const keyFor = (report: Report) => certKey({ ...report, lab: report.lab.trim().toUpperCase() });
+  const existing = new Set(catalog.map(keyFor).filter(Boolean));
+  const protectedKeys = new Set(protectedReports.map(keyFor).filter(Boolean));
+  const candidates: Classified[] = [];
+  const holds: Hold[] = [];
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const key = certKey({ lab: read(row, 'Lab').toUpperCase(), certNumber: read(row, 'Lab_Report_No').toUpperCase() });
+    if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  for (const row of rows) {
+    const stock = read(row, 'Stone_NO').toUpperCase();
+    const stockRef = 'VA7-' + stock;
+    const hold = (reason: string) => holds.push({ kind: 'lab', stockRef, reason });
+    const status = read(row, 'StockStatus').toUpperCase().replace(/\s+/g, ' ');
+    const memo = status === 'MEMO' || status === 'ON MEMO';
+    const lab = read(row, 'Lab').toUpperCase();
+    const report = read(row, 'Lab_Report_No').toUpperCase();
+    const key = certKey({ lab, certNumber: report });
+    if ((lab !== 'IGI' && lab !== 'GIA') || !/^(?:LG)?\d{7,12}$/.test(report) || !key) { hold('report_unverified'); continue; }
+    if (protectedKeys.has(key)) { hold('paid_or_reserved'); continue; }
+    if (existing.has(key)) { hold('existing_catalog_report'); continue; }
+    if (counts.get(key) !== 1) { hold('duplicate_feed_report'); continue; }
+    if (!/^[A-Z0-9][A-Z0-9_-]{0,49}$/.test(stock) || read(row, 'Diamond_Type').toUpperCase() !== 'LABGROWN') { hold('identity_unverified'); continue; }
+    if (status !== 'AVAILABLE' && !memo) { hold('not_available'); continue; }
+    const cost = Number(read(row, 'SaleAmt'));
+    const rate = Number(read(row, 'SaleRate'));
+    const carat = Number(read(row, 'Weight'));
+    if (![cost, rate, carat].every(x => Number.isFinite(x) && x > 0) || Math.abs(cost - rate * carat) > 0.05 + 1e-8) { hold('cost_mismatch'); continue; }
+    const image = photo(read(row, 'Stone_Img_url'), imageHosts);
+    if (!image) { hold('unverified_image_link'); continue; }
+    const white = read(row, 'Color').toUpperCase();
+    const hue = read(row, 'FColor');
+    const intensity = read(row, 'FCIntens');
+    const overtone = read(row, 'FCOverton');
+    const isFancy = Boolean(hue && hue !== '0');
+    if (isFancy && (white || !hues.test(hue) || !intensities.test(intensity) ||
+        (overtone && !overtoneWords.test(overtone)))) { hold('ambiguous_fancy_color'); continue; }
+    const normalized = normalizeStones([{
+      stock_ref: stockRef, weight: carat, shape: read(row, 'Shape'), color: isFancy ? 'D' : white,
+      clarity: read(row, 'Clarity'), lab, cert_number: report, amount: cost,
+      cut: read(row, 'Cut'), polish: read(row, 'Polish'), symmetry: read(row, 'Symm'),
+      fluorescence_intensity: read(row, 'FlrIntens'), measurements: read(row, 'Measurement'),
+      table_per: read(row, 'Table_Diameter_Per'), depth_per: read(row, 'Total_Depth_Per'),
+    }], 'lab');
+    if (!normalized.items.length) { holds.push(...normalized.holds); continue; }
+    const item = normalized.items[0] as StoneItem;
+    item.pricePerCaratUsd = rate;
+    item.imageUrls = [image];
+    if (isFancy) {
+      item.fancy = {
+        hue: displayWords(hue), intensity: displayWords(intensity),
+        ...(overtone ? { overtone: displayWords(overtone) } : {}),
+      };
+      item.color = [item.fancy.intensity, item.fancy.overtone, item.fancy.hue].filter(Boolean).join(' ');
+    }
+    const priced = priceLab(item);
+    if (!priced.ok) { holds.push(priced.hold); continue; }
+    candidates.push({ item, priced: priced.priced, memo, collection: isFancy ? 'fancy' : 'white' });
+  }
+  return { candidates, holds };
+}

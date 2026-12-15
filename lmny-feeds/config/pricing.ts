@@ -98,6 +98,9 @@ export function labRetailMultipleFromCost(costUsd: number): number {
   return Math.max(1.75, 1000 * 2 / costUsd);
 }
 
+/** Merchant-approved: new loose lab feed, total wholesale USD per stone. */
+export const STOCK_V7_LAB = { retailMultipleFromCost: labRetailMultipleFromCost } as const;
+
 /** @deprecated Use labRetailMultipleFromCost for loose lab stones. */
 export const LAB_TIERS: LabTier[] = LOOSE_LAB_GROWN.tiers.map(t => ({...t}));
 

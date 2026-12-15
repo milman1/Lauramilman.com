@@ -1,0 +1,67 @@
+import { certKey } from './certDedup.js';
+import { buildProductSetInput, COLORED_NATURAL_TAG, FEED_TAG, handleFor } from './product.js';
+import { isStockV7Ref, STOCK_V7_COLORED_TAG, STOCK_V7_PILOT_MAX, STOCK_V7_PILOT_TAG } from './stockV7Ownership.js';
+import type { Publishable, StoneItem } from './types.js';
+
+export type PilotCandidate = Publishable & { item: StoneItem; collection: 'white' | 'fancy'; memo: boolean };
+export type PilotProduct = {
+  id: string; handle: string; status: string; tags: string[];
+  supplier: { value: string } | null;
+  lab: { value: string } | null;
+  report: { value: string } | null;
+  media: { nodes: { status: string; mediaContentType: string; image?: { url: string } | null }[] };
+  variants: { nodes: { id: string; sku: string; inventoryPolicy: string; inventoryQuantity: number;
+    price: string; inventoryItem: { tracked: boolean } }[] };
+};
+
+export function pilotAllowlist(raw: string): Map<string, string> {
+  const result = new Map<string, string>();
+  const certs = new Set<string>();
+  for (const entry of raw.split(/[,\n]/).map(s => s.trim()).filter(Boolean)) {
+    const match = /^(VA7-[A-Z0-9][A-Z0-9_-]{0,49})=(IGI|GIA):(\d{7,12})$/.exec(entry);
+    if (!match || result.has(match[1]!)) throw new Error('Invalid or duplicate stock v7 pilot identity');
+    const key = `${match[2]}:${match[3]}`;
+    if (certs.has(key)) throw new Error('Duplicate grading report in pilot configuration');
+    result.set(match[1]!, key);
+    certs.add(key);
+  }
+  if (result.size < 1 || result.size > STOCK_V7_PILOT_MAX) throw new Error('Pilot must name 1–16 exact stock/report pairs');
+  return result;
+}
+
+export const pilotHandle = (c: PilotCandidate) => c.collection === 'fancy'
+  ? handleFor(c.item).replace(/^lg-/, 'lg-color-') : handleFor(c.item);
+export const pilotReport = (p: PilotProduct) => certKey({ lab: p.lab?.value ?? '', certNumber: p.report?.value });
+export const ownedPilot = (p: PilotProduct, supplier: string) =>
+  p.tags.includes(STOCK_V7_PILOT_TAG) && p.supplier?.value === supplier &&
+  p.variants.nodes.length === 1 && isStockV7Ref(p.variants.nodes[0]?.sku ?? '');
+export const readyPilotImage = (p: PilotProduct) =>
+  p.media.nodes.some(m => m.status === 'READY' && m.mediaContentType === 'IMAGE');
+
+export function pilotDraft(c: PilotCandidate, supplier: string, location: string): Record<string, unknown> {
+  const input = buildProductSetInput({ ...c.item, supplier }, c.priced, new Date().toISOString(), undefined, location);
+  const variant = (input.variants as Record<string, unknown>[])[0]!;
+  variant.inventoryPolicy = 'DENY';
+  variant.inventoryQuantities = [{ locationId: location, name: 'available', quantity: 1 }];
+  input.handle = pilotHandle(c);
+  input.status = 'DRAFT';
+  const tags = input.tags as string[];
+  input.tags = [
+    ...tags.filter(tag => tag !== COLORED_NATURAL_TAG && tag !== FEED_TAG),
+    STOCK_V7_PILOT_TAG,
+    ...(c.collection === 'fancy' ? ['colored-stone-feed', STOCK_V7_COLORED_TAG, 'Colored Lab-Grown Diamond'] : [FEED_TAG]),
+  ];
+  return input;
+}
+
+export function pilotAction(c: PilotCandidate | undefined, p: PilotProduct | undefined,
+  expected: string, supplier: string, blocked: boolean): 'draft' | 'activate' | 'archive' | 'maintain' | 'hold' {
+  if (!p) return !blocked && c && certKey(c.item) === expected ? 'draft' : 'hold';
+  if (!ownedPilot(p, supplier) || pilotReport(p) !== expected || p.status === 'ARCHIVED') return 'hold';
+  const variant = p.variants.nodes[0]!;
+  const valid = !blocked && c && certKey(c.item) === expected && pilotHandle(c) === p.handle &&
+    variant.inventoryItem.tracked && variant.inventoryPolicy === 'DENY' &&
+    variant.inventoryQuantity === 1 && Number(variant.price) === c.priced.retailUsd && readyPilotImage(p);
+  if (p.status === 'ACTIVE') return valid ? 'maintain' : 'archive';
+  return p.status === 'DRAFT' && valid ? 'activate' : 'hold';
+}

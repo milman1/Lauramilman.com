@@ -1,5 +1,6 @@
 import { certKey, DUPLICATE_HOLD } from './certDedup.js';
 import { isSrdHandle } from './feeds/srd.js';
+import { isStockV7Handle } from './stockV7Ownership.js';
 import { isLgdHandle } from './feeds/lgd.js';
 import { handleFor, handleForRef, MEDIA_MISSING_TAG } from './product.js';
 import type { CatalogEntry, Hold, Publishable, StoneItem } from './types.js';
@@ -11,6 +12,7 @@ type Origin = StoneItem['kind'];
 export type FeedHealth = { lab: boolean; natural: boolean; lgd: boolean; srd: boolean };
 
 function origin(handle: string): Origin | null {
+  if (isStockV7Handle(handle)) return null; // Separate owner; never reuse a pilot URL for another source.
   if (handle.startsWith('nd-')) return 'natural';
   return handle.startsWith('lg-') && !handle.startsWith('lg-color-') ? 'lab' : null;
 }
@@ -37,6 +39,7 @@ export function sourceHandle(entry: Pick<CatalogEntry, 'handle' | 'sourceStockRe
 
 export function sourceHealthy(entry: Pick<CatalogEntry, 'handle' | 'sourceStockRef'>, health: FeedHealth): boolean {
   const handle = sourceHandle(entry);
+  if (isStockV7Handle(handle)) return false;
   if (isLgdHandle(handle)) return health.lgd;
   if (isSrdHandle(handle)) return health.srd;
   const kind = origin(handle);
