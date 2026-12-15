@@ -1,4 +1,5 @@
 import { channelsFor } from '../config/channels.js';
+import { STOCK_V7_PILOT_TAG } from './stockV7Ownership.js';
 import { PRODUCT_TYPES } from './product.js';
 import type { ShopifyClient } from './shopify.js';
 
@@ -23,7 +24,7 @@ const LOOSE_TYPES = `(product_type:'${PRODUCT_TYPES.lab}' OR product_type:'${PRO
 export function missingChannelQuery(publicationId: string): string {
   const numeric = publicationId.split('/').pop() ?? publicationId;
   if (!/^\d+$/.test(numeric)) throw new Error(`Unexpected publication id: ${publicationId}`);
-  return `status:active ${LOOSE_TYPES} -publication_ids:${numeric}`;
+  return `status:active ${LOOSE_TYPES} -tag:'${STOCK_V7_PILOT_TAG}' -publication_ids:${numeric}`;
 }
 
 const IDS_QUERY = `query MissingChannel($query: String!, $after: String) {
