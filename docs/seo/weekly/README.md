@@ -66,8 +66,11 @@ FROM sales SHOW orders, net_sales GROUP BY order_referrer_source, order_referrer
    and description candidates), indexing problems.
 3. **Content health**: dead internal links in articles and collection
    copy; articles, collections and pages missing an SEO title or
-   description; new "30-day" or "lifetime" policy language that contradicts
-   the 7-day policy; new products with missing or stale alt text.
+   description; return-policy language that contradicts the policy in
+   effect since 2026-12-03 (30 days for new jewelry and loose diamonds, 7
+   days for vintage and pre-owned, final sale for watches, high jewelry,
+   bespoke, engraved and specially sourced pieces), such as "14 days" or
+   "lifetime" returns; new products with missing or stale alt text.
 4. **Proposed improvements**: numbered, at most five, each with the page,
    the exact change, why the data supports it, and effort. Product titles,
    descriptions and product SEO fields are excluded; the merchant handles

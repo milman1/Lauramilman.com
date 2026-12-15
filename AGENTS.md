@@ -699,6 +699,7 @@ back on the result report template.
 - Shopify search filters are limited to the documented fields. Unknown fields are silently ignored and return everything.
 - Back Vault's new-arrivals collection had 1,177 rows on 2026-09-06, 734 matched top designers. The full catalog is larger; the sync now checks it for availability.
 - bucherer.com and exquisitetimepieces.com have not been fetched from this environment yet; expect the same egress block as the other retail sites, so Firecrawl or Astra, never curl.
+- Return policy (Shopify refund policy, since 2026-12-03): new jewelry and loose diamonds, 30 days from delivery, unworn (loose diamonds unset, with the certificate); vintage and pre-owned jewelry, 7 days, with a 5% restocking fee; watches, high jewelry, bespoke and engraved pieces and specially sourced stones are final sale. Every article, collection and FAQ must match it. Never write "14 days".
 
 ---
 

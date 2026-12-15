@@ -573,3 +573,24 @@ None states prices. Live check after publishing: all six returned 200 with photo
   - `anniversary-gifts`: "Anniversary Jewelry Gifts | Laura Milman New York".
   - `wedding-gifts`: "Wedding Jewelry Gifts | Laura Milman New York".
   - The descriptions name what is in each collection (mostly lab-grown diamond bands, earrings and tennis necklaces), so the proposed "gold pieces" wording was dropped.
+
+## 2026-12-15: return-policy wording, dead fancy-color links, two SEO fields, one draft
+
+- Merchant approved "Do all four fixes" (the 2026-12-15 content check). No product title, description or product SEO changed; loose stones untouched.
+- Return policy (live): 34 Journal articles and 12 gold collections said 14-day returns. They now follow the refund policy in effect since 2026-12-03: 30 days for new jewelry and loose diamonds, 7 days for vintage and pre-owned. Collections: `chains`, `chain-bracelets`, `chain-necklaces`, `gold-jewelry`, `gold-bracelets`, `gold-rings` and the six `14k-gold-*-chains` style pages (intro and the returns answer in `custom.guide_faq`; `chains` also its SEO description). Articles with FAQPage markup had `custom.guide_faq` updated to match the visible FAQ: `holiday-jewelry-gift-guide-2026`, `how-to-buy-a-large-lab-grown-diamond-online`, `gold-bracelet-gift-guide-style-width-size`, `holiday-jewelry-gifts-by-budget`, `jewelry-gifts-that-arrive-in-time`.
+- Dead links (live): four `/products/fc-` links to sold fancy-color diamonds in `fancy-color-diamonds-grading-guide` and `right-hand-ring-buying-diamonds-for-yourself` now point to live pages.
+- SEO (live): `diamond-edit` page title tag and meta description; `colored-natural-diamonds` collection SEO title and description.
+- Draft: the placeholder product "Text" (gid://shopify/Product/9254762512455) set to DRAFT.
+- Readback: all 34 article bodies and FAQ metafields matched the intended text (whitespace-normalized); none contains "14 day" or a `/products/fc-` link. The 12 collections, the two SEO fields and the product status were read back live.
+- Undo: the pre-edit bodies, descriptions, SEO fields and FAQ values were saved before the edit (session scratchpad `returns/backup-2026-12-15.json`, not committed).
+- Not changed: watch pages and watch articles (Rolex model FAQs and others) still mention a 7-day exchange, but watches are now final sale. The 5% restocking fee for vintage and pre-owned is not stated in copy. Both wait on the merchant.
+
+## 2026-12-15: watches are final sale; remaining 14-day wording
+
+- Merchant approved "Fix watch wording". No product title, description or product SEO changed; loose-stone collections untouched (their FAQs already say 30 days).
+- Watches (live): "can be exchanged within 7 days" / "exchange only" became "final sale" in the intros and `custom.guide_faq` of `rolex-watches`, `pre-owned-rolex-datejust`, `pre-owned-rolex-submariner`, `pre-owned-rolex-gmt-master` and `pre-owned-rolex-daytona`; the `omega` intro; and the Journal articles `how-to-buy-a-vintage-luxury-watch`, `rolex-box-and-papers-explained` (body and FAQ metafield), `rolex-datejust-buying-guide-reference-numbers` and `watches-worn-as-jewelry-2026`.
+- 14-day wording the first pass missed (live): 34 collection SEO descriptions said "Free insured shipping and 14-day returns." They now say "...and 30-day returns on new jewelry." (or "...and 30-day returns." where the 160-character limit applies). `bangles` and `necklaces`, which include estate pieces, now end "Free insured shipping." The `gifts-under-1000` and `gifts-under-2500` intros and the returns FAQ on `solitaire-`, `halo-` and `fancy-color-diamond-engagement-rings` now say 30 days. The `shipping-returns` page meta description now states the current policy.
+- Fix of an earlier regression: the first pass's SEO-description update on `chains` cleared its SEO title. It is restored to "14K Gold Chains & Bracelets | Laura Milman". Every SEO write in this pass sends the existing title with the description.
+- Readback: all 4 articles and 43 collections matched the intended text. A sweep of all 64 articles, 147 collections and 19 pages finds no "14-day", "exchange only" or "exchanged within 7" wording, except on `influencer-program`, whose payout term ("after the 14-day return window closes") waits on the merchant.
+- Undo: pre-edit values saved in the session scratchpad (`watch/backup-2026-12-15-watch.json`, not committed).
+- `lmny-feeds/README.md`: feed watch SEO descriptions now end "Final sale." The sync code had no exchange text.
