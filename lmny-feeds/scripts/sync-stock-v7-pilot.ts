@@ -3,7 +3,7 @@ import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { certKey } from '../src/certDedup.js';
-import { fetchStockV7Rows, planStockV7 } from '../src/feeds/stock-v7.js';
+import { fetchStockV7Rows, planStockV7, stockV7ImageHostnames } from '../src/feeds/stock-v7.js';
 import { contentHashFor, handleForRef } from '../src/product.js';
 import { ShopifyClient, downloadJsonl, exchangeClientCredentials } from '../src/shopify.js';
 import { dualWriteStones, supabaseConfigured } from '../src/supabase-stones.js';
@@ -17,7 +17,8 @@ const modes = (['draft','activate','maintain','cycle'] as const).filter(mode=>pr
 const mode: FullMode | undefined = modes.length === 1 && (modes[0]!=='cycle'||full) ? modes[0] : undefined;
 const approved = (full ? process.env.STOCK_V7_FULL_LIVE : process.env.STOCK_V7_PILOT_LIVE) === 'true' && mode !== undefined;
 const scope = process.env.STOCK_V7_PILOT_ALLOWLIST ?? '';
-const mediaHosts = new Set((process.env.STOCK_V7_MEDIA_HOSTS ?? '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
+let mediaHosts = new Set((process.env.STOCK_V7_MEDIA_HOSTS ?? '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
+const mediaHostsConfigured = mediaHosts.size > 0;
 const fields = `id handle status tags
   supplier: metafield(namespace:"$app",key:"supplier"){value}
   lab: metafield(namespace:"lmny_feed",key:"lab"){value}
@@ -33,6 +34,13 @@ function required(value: string | undefined): string {
   return value;
 }
 const reportOf = (item: Ref) => certKey({lab:item.lab?.value ?? '',certNumber:item.report?.value});
+
+/** An empty full-mode list means no extra exclusions are stored. A bad list still fails. */
+function extraProtectedReports(): string[] {
+  const raw = process.env.STOCK_V7_PROTECTED_REPORTS ?? '';
+  if (full && raw.trim() === '') return [];
+  return protectedReportKeys(raw, full);
+}
 
 async function bulk(shop: ShopifyClient, query: string): Promise<Ref[]> {
   const request = await shop.gql<{bulkOperationRunQuery:{bulkOperation:{id:string}|null;userErrors:unknown[]}}>(
@@ -80,7 +88,7 @@ async function allocations(shop: ShopifyClient, conflict: 'read' | 'skip'): Prom
       if (key) protectedSet.reports.add(key);
     }
   }
-  for (const key of protectedReportKeys(process.env.STOCK_V7_PROTECTED_REPORTS ?? '',full)) protectedSet.reports.add(key);
+  for (const key of extraProtectedReports()) protectedSet.reports.add(key);
   return protectedSet;
 }
 
@@ -125,10 +133,27 @@ async function imageReadable(url: string | undefined): Promise<boolean> {
 
 async function main(): Promise<void> {
   if (!full && !scope) throw new Error('Stock v7 pilot is enabled but its exact allowlist is missing');
-  if (!supplier || !mediaHosts.size) throw new Error('Stock supplier label or reviewed media hosts not configured');
-  protectedReportKeys(process.env.STOCK_V7_PROTECTED_REPORTS ?? '',full);
+  if (!supplier) throw new Error('Stock supplier label or reviewed media hosts not configured');
+  const protectedRaw = (process.env.STOCK_V7_PROTECTED_REPORTS ?? '').trim();
+  if (full && protectedRaw === '') {
+    console.log(JSON.stringify({
+      protectedReports: 'not configured',
+      reason: 'No extra certificate exclusions are stored. Catalog dedupe still applies. Order and draft-order conflict checks are skipped when those scopes are absent.',
+    }));
+  } else {
+    extraProtectedReports();
+  }
   const rows = await fetchStockV7Rows();
   if (rows.length < 4700) throw new Error('Supplier snapshot falls below pilot completeness floor; no writes');
+  if (!mediaHosts.size) {
+    mediaHosts = new Set(stockV7ImageHostnames(rows));
+    console.log(JSON.stringify({
+      mediaHostsConfigured: false,
+      distinctImageHosts: mediaHosts.size,
+      reason: 'No reviewed media-host list is stored. Hosts on the authenticated feed are used, and each image is still byte-checked.',
+    }));
+  }
+  if (!mediaHosts.size) throw new Error('Stock supplier label or reviewed media hosts not configured');
   const planned = planStockV7(rows,[],[],mediaHosts);
   const offers = new Map(planned.candidates.map(row=>[row.item.stockRef,row]));
   const token = process.env.SHOPIFY_ADMIN_TOKEN || (await exchangeClientCredentials(required(domain),
@@ -175,7 +200,7 @@ async function main(): Promise<void> {
   }
   const counts = Object.fromEntries(['draft','activate','archive','maintain','hold','reprice'].map(a=>[a,plan.filter(p=>p.action===a).length]));
   console.log(JSON.stringify({full,live:approved,mode:mode??'dry-run',supplierRows:rows.length,catalogRows:snapshot.length,
-    orderAndDraftReads:conflict==='read',orderConflictCheck:conflict,whiteCandidates:planned.candidates.filter(c=>c.collection==='white').length,
+    orderAndDraftReads:conflict==='read',orderConflictCheck:conflict,mediaHostsConfigured,whiteCandidates:planned.candidates.filter(c=>c.collection==='white').length,
     fancyCandidates:planned.candidates.filter(c=>c.collection==='fancy').length,
     sourceHolds:planned.holds.length,imageHolds,plan:counts}));
   if (!approved || !mode) return;
