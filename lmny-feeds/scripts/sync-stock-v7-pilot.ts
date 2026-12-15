@@ -7,7 +7,7 @@ import { fetchStockV7Rows, planStockV7 } from '../src/feeds/stock-v7.js';
 import { contentHashFor, handleForRef } from '../src/product.js';
 import { ShopifyClient, downloadJsonl, exchangeClientCredentials } from '../src/shopify.js';
 import { dualWriteStones, supabaseConfigured } from '../src/supabase-stones.js';
-import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, fullStockAction, fullModeAllows, repriceVariant, pilotDraft, pilotHandle, pilotReport, ownedPilot, pilotModeAllows, type FullMode, type PilotProduct } from '../src/stockV7Pilot.js';
+import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, fullStockAction, fullModeAllows, orderConflictCheck, repriceVariant, pilotDraft, pilotHandle, pilotReport, ownedPilot, pilotModeAllows, type FullMode, type PilotProduct } from '../src/stockV7Pilot.js';
 import { STOCK_V7_PILOT_TAG } from '../src/stockV7Ownership.js';
 
 const domain = process.env.SHOPIFY_STORE_DOMAIN ?? '';
@@ -58,16 +58,27 @@ async function bulk(shop: ShopifyClient, query: string): Promise<Ref[]> {
   throw new Error('Pilot bulk read timed out');
 }
 
-async function allocations(shop: ShopifyClient): Promise<Allocations> {
+let orderConflictNoted = false;
+async function allocations(shop: ShopifyClient, conflict: 'read' | 'skip'): Promise<Allocations> {
   const protectedSet: Allocations = {refs:new Set(),reports:new Set()};
-  // No fulfillment restriction: shipped and collected stones are still sold.
-  // Older/deleted-product allocations must also be supplied in private deploy config.
-  const query = `{orders(query:"financial_status:paid OR financial_status:partially_paid OR financial_status:authorized OR financial_status:partially_refunded OR financial_status:refunded"){edges{node{id lineItems{edges{node{sku product{${reports}}}}}}}}}`;
-  const drafts = `{draftOrders(query:"status:open OR status:invoice_sent"){edges{node{id lineItems{edges{node{sku product{${reports}}}}}}}}}`;
-  for (const row of [...await bulk(shop,query),...await bulk(shop,drafts)]) {
-    if (row.sku) protectedSet.refs.add(row.sku.toUpperCase());
-    const key = row.product && reportOf(row.product);
-    if (key) protectedSet.reports.add(key);
+  if (conflict === 'skip') {
+    if (!orderConflictNoted) {
+      orderConflictNoted = true;
+      console.log(JSON.stringify({
+        orderConflictCheck: 'skipped',
+        reason: 'read_orders and read_draft_orders are not granted. Paid and reserved stones in orders are not excluded by that read. Inventory quantity still withdraws a stone that is no longer in stock.',
+      }));
+    }
+  } else {
+    // No fulfillment restriction: shipped and collected stones are still sold.
+    // Older/deleted-product allocations must also be supplied in private deploy config.
+    const query = `{orders(query:"financial_status:paid OR financial_status:partially_paid OR financial_status:authorized OR financial_status:partially_refunded OR financial_status:refunded"){edges{node{id lineItems{edges{node{sku product{${reports}}}}}}}}}`;
+    const drafts = `{draftOrders(query:"status:open OR status:invoice_sent"){edges{node{id lineItems{edges{node{sku product{${reports}}}}}}}}}`;
+    for (const row of [...await bulk(shop,query),...await bulk(shop,drafts)]) {
+      if (row.sku) protectedSet.refs.add(row.sku.toUpperCase());
+      const key = row.product && reportOf(row.product);
+      if (key) protectedSet.reports.add(key);
+    }
   }
   for (const key of protectedReportKeys(process.env.STOCK_V7_PROTECTED_REPORTS ?? '',full)) protectedSet.reports.add(key);
   return protectedSet;
@@ -124,8 +135,7 @@ async function main(): Promise<void> {
     required(process.env.SHOPIFY_CLIENT_ID), required(process.env.SHOPIFY_CLIENT_SECRET))).token;
   const shop = new ShopifyClient(required(domain),token);
   const scopes = await shop.grantedScopes();
-  if (!scopes.includes('read_orders') && !scopes.includes('write_orders') ||
-      !scopes.includes('read_draft_orders') && !scopes.includes('write_draft_orders')) throw new Error('Order or draft order read missing');
+  const conflict = orderConflictCheck(scopes);
   const current = await state(shop);
   if (current.some(p=>!ownedPilot(p,supplier))) throw new Error('Unexpected stock product ownership');
   const target = full ? fullStockScope(planned.candidates,current) : pilotAllowlist(scope);
@@ -133,7 +143,7 @@ async function main(): Promise<void> {
   const own = new Map(current.map(p=>[p.variants.nodes[0]!.sku,p]));
   if (own.size !== current.length) throw new Error('Duplicate pilot product identity');
 
-  const sold = await allocations(shop);
+  const sold = await allocations(shop, conflict);
   const snapshot = await bulk(shop,`{products(query:"product_type:'Lab-Grown Diamond' OR tag:'colored-stone-feed'"){edges{node{handle ${reports}}}}}`);
   if (snapshot.length < 50_000) throw new Error('Pilot catalog snapshot falls below completeness floor');
   const catalog = new Map<string,Set<string>>();
@@ -165,7 +175,7 @@ async function main(): Promise<void> {
   }
   const counts = Object.fromEntries(['draft','activate','archive','maintain','hold','reprice'].map(a=>[a,plan.filter(p=>p.action===a).length]));
   console.log(JSON.stringify({full,live:approved,mode:mode??'dry-run',supplierRows:rows.length,catalogRows:snapshot.length,
-    orderAndDraftReads:true,whiteCandidates:planned.candidates.filter(c=>c.collection==='white').length,
+    orderAndDraftReads:conflict==='read',orderConflictCheck:conflict,whiteCandidates:planned.candidates.filter(c=>c.collection==='white').length,
     fancyCandidates:planned.candidates.filter(c=>c.collection==='fancy').length,
     sourceHolds:planned.holds.length,imageHolds,plan:counts}));
   if (!approved || !mode) return;
@@ -184,7 +194,7 @@ async function main(): Promise<void> {
     return new Map(planStockV7(latestRows,[],[],mediaHosts).candidates.map(row=>[row.item.stockRef,row]));
   }
   let latest=await freshOffers();
-  let latestSold=await allocations(shop);
+  let latestSold=await allocations(shop, conflict);
   let attempted=0;
   const findPublication = `query($id:ID!){product(id:$id){status onlineStoreUrl
     resourcePublicationsV2(first:35,onlyPublished:true){nodes{publication{id}}pageInfo{hasNextPage}}}}`;
@@ -210,7 +220,14 @@ async function main(): Promise<void> {
     if (full ? !fullModeAllows(mode,p.action) : (mode==='cycle'||p.action==='reprice'||!pilotModeAllows(mode,p.action))) continue;
     // Full-catalog dispatches may run for minutes. Refresh inventory and allocation
     // evidence at bounded write intervals; never use yesterday's dry-run results.
-    if(full && attempted++>0 && attempted%100===0){ latest=await freshOffers(); latestSold=await allocations(shop); }
+    if (full) {
+      attempted += 1;
+      if (attempted % 100 === 0) {
+        console.log(JSON.stringify({ stockWritesAttempted: attempted }));
+        latest = await freshOffers();
+        latestSold = await allocations(shop, conflict);
+      }
+    }
     if(latestSold.refs.has(p.ref)||latestSold.reports.has(p.expected)){
       if(p.product?.status==='ACTIVE'&&pilotReport(p.product)===p.expected){
         if((await shop.archiveProduct(p.product.id,'temporarily_unavailable')).length||
@@ -301,8 +318,12 @@ async function main(): Promise<void> {
   console.log(JSON.stringify({verifiedOnlineStore:active.size,whiteSearchRows:publishable.length}));
 }
 
-main().catch(()=>{
+main().catch((error: unknown)=>{
   // Network/client errors may embed signed URLs or source data; never print them to public Actions logs.
-  console.error('Stock v7 pilot stopped. Check private deployment configuration and readback.');
+  const message = error instanceof Error ? error.message : '';
+  const safe = /^(Stock |New lab |Invalid |Pilot |Full stock |Missing |Unexpected |Supplier |Catalog |Owned |Shopify feed |A pilot )/.test(message)
+    ? message.replace(/https?:\/\/\S+/g, '[url]').slice(0, 200)
+    : 'Stock v7 pilot stopped. Check private deployment configuration and readback.';
+  console.error(safe);
   process.exitCode=1;
 });

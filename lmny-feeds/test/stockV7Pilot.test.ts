@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, fullStockAction, fullModeAllows, repriceVariant, pilotDraft, pilotHandle, pilotModeAllows, type PilotCandidate, type PilotProduct } from '../src/stockV7Pilot.js';
+import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, fullStockAction, fullModeAllows, orderConflictCheck, repriceVariant, pilotDraft, pilotHandle, pilotModeAllows, type PilotCandidate, type PilotProduct } from '../src/stockV7Pilot.js';
 import { sourceHealthy } from '../src/labListingContinuity.js';
 import { missingChannelQuery } from '../src/channelCatchUp.js';
 import { ownsLgd } from '../src/lgd-color/catalog.mjs';
@@ -90,6 +90,13 @@ describe('full stock price maintenance and recurring intake',()=>{
     expect(repriceVariant(candidate,p)).toEqual({id:'variant',price:'563.00',inventoryItem:{cost:'250.00'}});
     expect(fullStockAction(candidate,product('ACTIVE',0),expected,supplier,false)).toBe('archive');
     expect(fullStockAction(candidate,p,expected,supplier,true)).toBe('archive');
+  });
+  it('skips order and draft-order conflict reads when those scopes are absent',()=>{
+    expect(orderConflictCheck(['read_orders','read_draft_orders'])).toBe('read');
+    expect(orderConflictCheck(['write_orders','write_draft_orders'])).toBe('read');
+    expect(orderConflictCheck(['read_products','write_products','read_inventory'])).toBe('skip');
+    expect(orderConflictCheck(['read_orders'])).toBe('skip');
+    expect(orderConflictCheck(['read_draft_orders'])).toBe('skip');
   });
   it('keeps draft intake separate until the verified full recurring flag is enabled',()=>{
     expect(fullModeAllows('maintain','draft')).toBe(false);

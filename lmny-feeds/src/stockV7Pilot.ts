@@ -115,6 +115,14 @@ export function repriceVariant(c:PilotCandidate,p:PilotProduct){
   return {id:p.variants.nodes[0]!.id,price:c.priced.retailUsd.toFixed(2),inventoryItem:{cost:c.item.costUsd.toFixed(2)}};
 }
 
+/** Merchant decision 2026-12-15: a missing order scope skips the conflict read.
+ * Inventory quantity still withdraws a stone that is no longer in stock. */
+export function orderConflictCheck(scopes: readonly string[]): 'read' | 'skip' {
+  const orders = scopes.includes('read_orders') || scopes.includes('write_orders');
+  const drafts = scopes.includes('read_draft_orders') || scopes.includes('write_draft_orders');
+  return orders && drafts ? 'read' : 'skip';
+}
+
 export type PilotMode = 'draft' | 'activate' | 'maintain';
 export type FullMode = PilotMode | 'cycle';
 export function fullModeAllows(mode:FullMode,action:StockAction):boolean{

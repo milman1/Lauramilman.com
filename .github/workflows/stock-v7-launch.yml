@@ -1,0 +1,59 @@
+# Read-only full-inventory check for the new loose lab feed.
+# Pushing this file to main runs it once. It does not write to Shopify and
+# does not change the other supplier feeds. Order and draft-order reads are
+# skipped when those scopes are absent. Inventory quantity still gates a
+# stone that is no longer in stock.
+name: Stock v7 launch
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/stock-v7-launch.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lmny-feed-sync
+  cancel-in-progress: false
+
+jobs:
+  launch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    defaults:
+      run:
+        working-directory: lmny-feeds
+    env:
+      SHOPIFY_STORE_DOMAIN: ${{ secrets.SHOPIFY_STORE_DOMAIN }}
+      SHOPIFY_ADMIN_TOKEN: ${{ secrets.SHOPIFY_ADMIN_TOKEN }}
+      SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+      SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+      STOCK_V7_API_URL: ${{ secrets.STOCK_V7_API_URL }}
+      STOCK_V7_API_TOKEN: ${{ secrets.STOCK_V7_API_TOKEN }}
+      STOCK_V7_MEDIA_HOSTS: ${{ secrets.STOCK_V7_MEDIA_HOSTS }}
+      STOCK_V7_SUPPLIER_LABEL: ${{ secrets.STOCK_V7_SUPPLIER_LABEL }}
+      STOCK_V7_PROTECTED_REPORTS: ${{ secrets.STOCK_V7_PROTECTED_REPORTS }}
+      STOCK_V7_PILOT_ENABLED: 'false'
+      STOCK_V7_PILOT_LIVE: 'false'
+      STOCK_V7_FULL_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: lmny-feeds/package-lock.json
+
+      - run: npm ci
+
+      - name: Test stock feed guards
+        run: npx vitest run test/stock-v7.test.ts test/stockV7Pilot.test.ts
+
+      - name: Dry run full inventory
+        run: node --import tsx scripts/sync-stock-v7-pilot.ts --full
