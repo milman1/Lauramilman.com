@@ -17,3 +17,34 @@ The existing LMNY feed workflow has a pilot-only mode, using the same app so pri
 3. Verify READY media on the drafts, then a separate live run with **stock_v7_activate** checked may activate only the same eligible report/SKU pairs. A fresh supplier read precedes writes; white search gets Shopify CDN images through the existing Supabase table and fancy uses the existing Shopify collection. Verify public product pages, white search and fancy collection, Online Store-only publication, sold/held withdrawal, and the next scheduled run. Never refill a sold pilot SKU or reactivate an archived pilot record automatically.
 
 Scheduled runs can maintain or withdraw existing pilot products, never draft or activate. Pilot maintenance still runs after an unrelated supplier failure if installation and the applicable tests succeeded. A missing allowlist fails an enabled pilot rather than silently skipping it.
+
+## 2026-12-15: merchant-approved full-source scope (pilot skipped)
+
+The merchant no longer wants the fixed sample or private stock-pair allowlist.
+The full-source mode uses the same parser, pricing, exact identity checks,
+private supplier ownership, Shopify product builders, and search integration
+as the guarded intake. It excludes missing/invalid reports, duplicates,
+unavailable or held stones, unpaid/allocated conflicts as defined above,
+and unverified images. It does not change the established supplier feeds
+or channel catch-up. Full mode and all live writes are off by default.
+
+- Independently verify the previously reported order/draft-order permissions
+  on the actual feed app and complete the bulk allocation reads.
+- Configure reviewed media hosts and protected reports via the existing
+  private secrets; for full mode only, the exact value `NONE` represents an
+  explicit merchant confirmation that there are no additional protected
+  reports outside the app's order window. Never silently assume this.
+- After review and successful CI, merge. Enable `STOCK_V7_FULL_ENABLED=true`
+  on main only; keep `STOCK_V7_FULL_LIVE` off and the pilot flags off.
+  Manual stock-only dry run checks every eligible image and reports counts.
+- After a verified dry run, enable full live and dispatch stock-only live
+  draft creation, then separately activate verified drafts. Larger batches
+  remain draft-first, never require hand-selection or substitute stones.
+  Full mode adds variant-only price/cost updates with fresh order, inventory
+  and publication verification; it never resets quantities. Scheduled runs
+  maintain/withdraw until the initial storefront publication is verified.
+  Only then set `STOCK_V7_FULL_RECURRING=true` to allow new scheduled drafts
+  and later-snapshot activation of verified drafts. Pilot scheduled behavior
+  remains maintain/withdraw only.
+- Deployment status: code review/CI pending; no new Shopify write, no new
+  publication, no main or production flag changes in this branch.

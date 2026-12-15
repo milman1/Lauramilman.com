@@ -36,11 +36,11 @@ on:
         type: boolean
         default: true
       stock_v7_only:
-        description: 'Run only the limited pilot; leave other suppliers untouched'
+        description: 'Run only the new stock feed; leave other suppliers untouched'
         type: boolean
         default: false
       stock_v7_activate:
-        description: 'Activate reviewed pilot drafts (requires pilot only and live run)'
+        description: 'Activate verified stock-feed drafts (requires stock only and live run)'
         type: boolean
         default: false
       scheduled:
@@ -143,10 +143,10 @@ jobs:
             npx tsx src/sync.ts --dry-run
           fi
 
-      - name: Run stock v7 pilot
+      - name: Run stock v7 feed
         if: >-
           ${{ !cancelled() && github.event_name != 'pull_request' &&
-              vars.STOCK_V7_PILOT_ENABLED == 'true' &&
+              (vars.STOCK_V7_PILOT_ENABLED == 'true' || vars.STOCK_V7_FULL_ENABLED == 'true') &&
               (steps.sync_tests.outcome == 'success' || steps.full_tests.outcome == 'success') }}
         env:
           SHOPIFY_STORE_DOMAIN: ${{ secrets.SHOPIFY_STORE_DOMAIN }}
@@ -162,6 +162,10 @@ jobs:
           STOCK_V7_SUPPLIER_LABEL: ${{ secrets.STOCK_V7_SUPPLIER_LABEL }}
           STOCK_V7_PROTECTED_REPORTS: ${{ secrets.STOCK_V7_PROTECTED_REPORTS }}
           STOCK_V7_PILOT_LIVE: ${{ vars.STOCK_V7_PILOT_LIVE }}
+          STOCK_V7_PILOT_ENABLED: ${{ vars.STOCK_V7_PILOT_ENABLED }}
+          STOCK_V7_FULL_ENABLED: ${{ vars.STOCK_V7_FULL_ENABLED }}
+          STOCK_V7_FULL_LIVE: ${{ vars.STOCK_V7_FULL_LIVE }}
+          STOCK_V7_FULL_RECURRING: ${{ vars.STOCK_V7_FULL_RECURRING }}
           PILOT_ONLY_INPUT: ${{ inputs.stock_v7_only }}
           PILOT_ACTIVATE_INPUT: ${{ inputs.stock_v7_activate }}
           EVENT: ${{ github.event_name }}
@@ -179,11 +183,14 @@ jobs:
               mode="--maintain"
             fi
           fi
-          if [ -n "$mode" ]; then
-            node --import tsx scripts/sync-stock-v7-pilot.ts "$mode"
-          else
-            node --import tsx scripts/sync-stock-v7-pilot.ts
+          args=()
+          if [ "$STOCK_V7_FULL_ENABLED" = "true" ]; then
+            if [ "$STOCK_V7_PILOT_ENABLED" = "true" ]; then echo "Conflicting stock feed modes"; exit 1; fi
+            args+=(--full)
+            if [ "$mode" = "--maintain" ] && [ "$STOCK_V7_FULL_RECURRING" = "true" ]; then mode="--cycle"; fi
           fi
+          if [ -n "$mode" ]; then args+=("$mode"); fi
+          node --import tsx scripts/sync-stock-v7-pilot.ts "${args[@]}"
 
       - name: Publish run summary
         if: always()

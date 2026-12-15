@@ -11,7 +11,7 @@ export type PilotProduct = {
   report: { value: string } | null;
   media: { nodes: { status: string; mediaContentType: string; image?: { url: string } | null }[] };
   variants: { nodes: { id: string; sku: string; inventoryPolicy: string; inventoryQuantity: number;
-    price: string; inventoryItem: { tracked: boolean } }[] };
+    price: string; inventoryItem: { tracked: boolean; unitCost?: {amount:string;currencyCode:string}|null } }[] };
 };
 
 export function pilotAllowlist(raw: string): Map<string, string> {
@@ -27,6 +27,36 @@ export function pilotAllowlist(raw: string): Map<string, string> {
   }
   if (result.size < 1 || result.size > STOCK_V7_PILOT_MAX) throw new Error('Pilot must name 1–16 exact stock/report pairs');
   return result;
+}
+
+/** Full intake uses the complete validated snapshot; retain owned identities even
+ * when absent, held, or changed at source so they can be withdrawn safely. */
+export function fullStockScope(candidates: readonly PilotCandidate[], current: readonly PilotProduct[]): Map<string,string> {
+  const target = new Map<string,string>();
+  for (const candidate of candidates) {
+    const ref = candidate.item.stockRef;
+    const report = certKey(candidate.item);
+    if (!isStockV7Ref(ref) || !report || target.has(ref)) throw new Error('Invalid or duplicate full stock identity');
+    target.set(ref, report);
+  }
+  const owned = new Set<string>();
+  for (const product of current) {
+    const ref = product.variants.nodes[0]?.sku;
+    const report = pilotReport(product);
+    if (!ref || !isStockV7Ref(ref) || !report || owned.has(ref)) throw new Error('Invalid or duplicate owned stock identity');
+    owned.add(ref);
+    target.set(ref, report);
+  }
+  return target;
+}
+
+/** In full mode require explicit acknowledgement even when exclusions are empty. */
+export function protectedReportKeys(raw: string, full: boolean): string[] {
+  if (full && raw.trim() === 'NONE') return [];
+  const keys = raw.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
+  if (full && !keys.length) throw new Error('Full stock protected reports not confirmed');
+  if (keys.some(key=>!/^(?:IGI|GIA):\d{7,12}$/.test(key))) throw new Error('Invalid protected report configuration');
+  return keys;
 }
 
 export const pilotHandle = (c: PilotCandidate) => c.collection === 'fancy'
@@ -66,7 +96,32 @@ export function pilotAction(c: PilotCandidate | undefined, p: PilotProduct | und
   return p.status === 'DRAFT' && valid ? 'activate' : 'hold';
 }
 
+export type StockAction = ReturnType<typeof pilotAction> | 'reprice';
+/** Cost and retail can change without changing the tracked unit or publication. */
+export function fullStockAction(c: PilotCandidate | undefined,p: PilotProduct | undefined,
+  expected:string,supplier:string,blocked:boolean):StockAction {
+  const action=pilotAction(c,p,expected,supplier,blocked);
+  if(!c||!p||blocked||!ownedPilot(p,supplier))return action;
+  const v=p.variants.nodes[0]!;
+  if(!['DRAFT','ACTIVE'].includes(p.status))return action;
+  const updated={...p,variants:{nodes:[{...v,price:String(c.priced.retailUsd)}]}};
+  const hypothetical=pilotAction(c,updated,expected,supplier,false);
+  const cost=v.inventoryItem.unitCost;
+  if((hypothetical==='activate'||hypothetical==='maintain')&&
+      (Number(v.price)!==c.priced.retailUsd || !cost || cost.currencyCode!=='USD' || Number(cost.amount)!==Number(c.item.costUsd.toFixed(2)))) return 'reprice';
+  return action;
+}
+export function repriceVariant(c:PilotCandidate,p:PilotProduct){
+  return {id:p.variants.nodes[0]!.id,price:c.priced.retailUsd.toFixed(2),inventoryItem:{cost:c.item.costUsd.toFixed(2)}};
+}
+
 export type PilotMode = 'draft' | 'activate' | 'maintain';
+export type FullMode = PilotMode | 'cycle';
+export function fullModeAllows(mode:FullMode,action:StockAction):boolean{
+  if(action==='reprice')return true;
+  if(mode==='cycle')return action!=='hold';
+  return pilotModeAllows(mode,action);
+}
 export function pilotModeAllows(mode: PilotMode, action: ReturnType<typeof pilotAction>): boolean {
   if (action === 'draft') return mode === 'draft';
   if (action === 'activate') return mode === 'activate';
