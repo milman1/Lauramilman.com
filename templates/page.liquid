@@ -1,4 +1,4 @@
-<section class="page-default">
+<section class="page-default{% if page.handle == 'elongated-cushion-natural-diamonds' %} cushion-guide{% endif %}">
   <div class="page-default__inner">
     <h1 class="page-default__title">{{ page.title }}</h1>
     <div class="page-default__content rte">
@@ -41,5 +41,22 @@
     color: var(--text-dark, #2C1810);
     margin-top: 2em;
     margin-bottom: 0.75em;
+  }
+  .cushion-guide .page-default__content {
+    color: #493b31;
+    font-weight: 400;
+    line-height: 1.65;
+  }
+  .cushion-guide .page-default__content a {
+    color: #412329;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+  .cushion-guide .page-default__content h2 {
+    margin-top: 1em;
+    font-size: clamp(1.35rem, 3vw, 1.8rem);
+  }
+  @media (max-width: 640px) {
+    .cushion-guide .page-default__title { font-size: 2rem; margin-bottom: 1rem; }
   }
 </style>
