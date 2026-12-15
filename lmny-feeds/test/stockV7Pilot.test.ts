@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest';
+import { pilotAction, pilotAllowlist, pilotDraft, pilotHandle, type PilotCandidate, type PilotProduct } from '../src/stockV7Pilot.js';
+import { sourceHealthy } from '../src/labListingContinuity.js';
+import { missingChannelQuery } from '../src/channelCatchUp.js';
+import { ownsLgd } from '../src/lgd-color/catalog.mjs';
+
+const supplier='Test Partner';
+const expected='IGI:123456789';
+const candidate:PilotCandidate = {
+  item:{kind:'lab',stockRef:'VA7-SAMPLE-1',shape:'Oval',carat:2,color:'E',clarity:'VS1',lab:'IGI',
+    certNumber:'LG123456789',costUsd:250,imageUrls:['https://example.com/stone.jpg'],videoUrls:[]},
+  priced:{retailUsd:563,marginPct:0.55},collection:'white',memo:true,
+};
+const product=(status='DRAFT',quantity=1):PilotProduct=>({
+  id:'fake-product',handle:'lg-va7-sample-1',status,tags:['stock-v7-pilot'],supplier:{value:supplier},
+  lab:{value:'IGI'},report:{value:'LG123456789'},media:{nodes:[{status:'READY',mediaContentType:'IMAGE'}]},
+  variants:{nodes:[{id:'variant',sku:'VA7-SAMPLE-1',inventoryPolicy:'DENY',inventoryQuantity:quantity,price:'563.00',inventoryItem:{tracked:true}}]},
+});
+
+describe('stock v7 storefront pilot',()=>{
+  it('binds draft and activation to an exact report and in-scope stock',()=>{
+    expect(pilotAllowlist('VA7-SAMPLE-1=IGI:123456789').get('VA7-SAMPLE-1')).toBe(expected);
+    expect(()=>pilotAllowlist('VA7-SAMPLE-1=IGI:123456789,VA7-SAMPLE-2=IGI:123456789')).toThrow();
+    expect(pilotAction(candidate,undefined,expected,supplier,false)).toBe('draft');
+    expect(pilotAction(candidate,product(),expected,supplier,false)).toBe('activate');
+    expect(pilotAction({...candidate,item:{...candidate.item,certNumber:'999999999'}},product(),expected,supplier,false)).toBe('hold');
+  });
+  it('starts unpublished with one tracked unit and the private supplier',()=>{
+    const input=pilotDraft(candidate,supplier,'location');
+    expect(input.status).toBe('DRAFT');
+    expect(input.variants).toMatchObject([{inventoryPolicy:'DENY',inventoryItem:{tracked:true},
+      inventoryQuantities:[{locationId:'location',name:'available',quantity:1}]}]);
+    expect(input.metafields).toEqual(expect.arrayContaining([expect.objectContaining({namespace:'$app',key:'supplier',value:supplier})]));
+    expect(JSON.stringify({...input,metafields:[]}).includes(supplier)).toBe(false);
+  });
+  it('never revives sold or archived units; paid and pickup both block',()=>{
+    expect(pilotAction(candidate,product('ACTIVE',0),expected,supplier,false)).toBe('archive');
+    expect(pilotAction(candidate,product('ARCHIVED'),expected,supplier,false)).toBe('hold');
+    expect(pilotAction(candidate,undefined,expected,supplier,true)).toBe('hold');
+    expect(pilotAction(candidate,product('ACTIVE'),expected,supplier,true)).toBe('archive');
+    expect(pilotAction(undefined,product('ACTIVE'),expected,supplier,false)).toBe('archive');
+    expect(pilotAction(candidate,product(),expected,'Other supplier',false)).toBe('hold');
+  });
+  it('requires READY image and keeps pilot ownership out of other jobs and channels',()=>{
+    const draft=product();
+    draft.media.nodes[0]!.status='PROCESSING';
+    expect(pilotAction(candidate,draft,expected,supplier,false)).toBe('hold');
+    const colored={...candidate,collection:'fancy' as const,item:{...candidate.item,color:'Fancy Pink',fancy:{hue:'Pink',intensity:'Fancy'}}};
+    expect(pilotHandle(colored)).toBe('lg-color-va7-sample-1');
+    expect(pilotDraft(colored,supplier,'location').tags).toContain('colored-stone-feed');
+    expect(ownsLgd({tags:['colored-stone-feed'],handle:pilotHandle(colored)})).toBe(false);
+    expect(sourceHealthy({handle:pilotHandle(candidate)},{lab:true,natural:true,lgd:true,srd:true})).toBe(false);
+    expect(missingChannelQuery('gid://shopify/Publication/123')).toContain("-tag:'stock-v7-pilot'");
+  });
+});
