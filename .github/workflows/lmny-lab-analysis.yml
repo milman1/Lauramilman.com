@@ -1,102 +1,74 @@
-# One-shot, read-only analysis of the Belgium Dia lab feed for the lab
-# go-live decision. Deliberately given no Shopify credentials — it cannot
-# write to the store, only fetch and report.
 name: LMNY lab feed analysis
-
 on:
   workflow_dispatch:
-  # The session's GitHub integration can't call the dispatch API, so pushes
-  # touching the analysis itself also run it. Read-only either way.
-  push:
-    branches: [main]
-    paths:
-      - 'lmny-feeds/src/lab-analysis.ts'
-      - '.github/workflows/lmny-lab-analysis.yml'
-      - 'lmny-feeds/cloudflare-worker/**'
-
 permissions:
   contents: read
-
 jobs:
   analyze:
     runs-on: ubuntu-latest
-    # A wedged runner shouldn't sit burning minutes for hours.
     timeout-minutes: 20
     defaults:
       run:
         working-directory: lmny-feeds
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: lmny-feeds/package-lock.json
-
       - run: npm ci
-
-      # Compares SHA-256 fingerprints (never the keys) of GitHub's copy and
-      # the one the worker is actually using. The worker adopts the key it is
-      # handed once that key proves out upstream, so this both triggers the
-      # adoption and confirms it. Page 2 is the cheap trigger: it passes the
-      # auth gate but the worker answers it from itself, spending nothing.
-      # Retries briefly while a fresh worker deploy propagates, but never
-      # holds up the analysis: this is a diagnostic, not a gate.
-      #
-      # CAVEAT: on the very push that changes the worker, this will report
-      # DIFFER — Cloudflare's git build takes minutes and this run starts in
-      # seconds, so it reads the OLD worker. A worker change is confirmed by
-      # the NEXT run, not its own.
-      - name: Verify feed cache key
-        continue-on-error: true
-        timeout-minutes: 3
+      - name: Read-only aggregate Belgium availability audit
         env:
           BELGIUMDIA_API_KEY: ${{ secrets.BELGIUMDIA_API_KEY }}
           BELGIUMDIA_API_URL: ${{ vars.BELGIUMDIA_API_URL }}
+          SHOPIFY_STORE_DOMAIN: ${{ secrets.SHOPIFY_STORE_DOMAIN }}
+          SHOPIFY_ADMIN_TOKEN: ${{ secrets.SHOPIFY_ADMIN_TOKEN }}
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
         run: |
-          gh_sha=$(printf %s "$BELGIUMDIA_API_KEY" | sha256sum | cut -c1-12)
-          echo "github-key-sha=$gh_sha"
-          if [ -z "$BELGIUMDIA_API_URL" ]; then
-            echo "No BELGIUMDIA_API_URL set — sync reads the supplier directly."
-            exit 0
-          fi
-          for attempt in 1 2 3; do
-            curl -s -o /dev/null --max-time 10 --connect-timeout 5 \
-              "$BELGIUMDIA_API_URL/api/developer-api/diamond?type=natural&page=2&key=$BELGIUMDIA_API_KEY" || true
-            wk_sha=$(curl -s --max-time 10 --connect-timeout 5 "$BELGIUMDIA_API_URL/__keyhash" | tr -d '\r\n' || true)
-            echo "attempt $attempt: worker-key-sha=${wk_sha:-<no answer>}"
-            if [ "$gh_sha" = "$wk_sha" ]; then
-              echo "VERDICT: keys MATCH — the cache is authorized to serve"
-              # Matching keys only prove the gate opens. Freshness per feed is
-              # what says the cache actually holds data the sync can read.
-              echo "--- cache contents (fetchedAt / bytes per feed) ---"
-              curl -s --max-time 15 --connect-timeout 5 \
-                "$BELGIUMDIA_API_URL/__status?key=$BELGIUMDIA_API_KEY" || true
-              exit 0
-            fi
-            [ "$attempt" = 3 ] || sleep 15
-          done
-          echo "VERDICT: keys still DIFFER."
-          echo "Either the Cloudflare API_KEY still holds a different value, or"
-          echo "the supplier key was rotated on one side only — if Cloudflare now"
-          echo "has a NEW key, the GitHub BELGIUMDIA_API_KEY secret needs it too."
-          echo "Not fatal: the sync falls back to the supplier directly."
-
-      - name: Analyze lab feed
-        env:
-          BELGIUMDIA_API_KEY: ${{ secrets.BELGIUMDIA_API_KEY }}
-          BELGIUMDIA_API_URL: ${{ vars.BELGIUMDIA_API_URL }}
-        run: npx tsx src/lab-analysis.ts
-
-      - name: Publish report
-        if: always()
-        run: cat out/lab-analysis.md >> "$GITHUB_STEP_SUMMARY" || echo "No report generated" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Upload report artifact
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: lmny-lab-analysis-${{ github.run_id }}
-          path: lmny-feeds/out/lab-analysis.md
-          if-no-files-found: ignore
+          node --import tsx --input-type=module <<'AUDIT'
+          import {fetchBelgiumDiaFeed,feedSnapshotInfo} from './src/feeds/belgiumdia.js';
+          import {availabilityCanon,classifyAvailability,isColoredRow} from './src/lgd-color/belgium.js';
+          import {handleForRef} from './src/product.js';
+          import {certNumberFromUrl} from './src/normalize.js';
+          import {certKey} from './src/certDedup.js';
+          import {ShopifyClient,exchangeClientCredentials,downloadJsonl} from './src/shopify.js';
+          const required=v=>{if(!v)throw Error('missing configuration');return v};
+          const pick=(r,keys)=>{const m=new Map(Object.entries(r).map(([k,v])=>[k.toLowerCase().replace(/[^a-z0-9]/g,''),v]));for(const k of keys){let v=m.get(k.replace(/[^a-z0-9]/g,''));if(v!==undefined&&v!==null&&String(v).trim()!=='')return v}};
+          const stock=r=>String(pick(r,['stock_ref','stockref','stock_no','stock_number','stock','stone_id','sku','ref','id'])??'').trim();
+          const status=r=>{const raw=pick(r,['availability','avail','available']);const v=availabilityCanon(raw??pick(r,['status']));if(!v)return 'blank';if(['hold','on hold','h'].includes(v))return 'hold';if(['memo','on memo','m'].includes(v))return 'memo';if(['sold','sold out','s'].includes(v))return 'sold';const c=classifyAvailability(v);return c==='available'?'available':c==='unavailable'?'otherUnavailable':'unknown'};
+          const categories=['natural','whiteLab','fancyLab','unclassifiedLab'];
+          const stats=Object.fromEntries(categories.map(c=>[c,{rows:0,available:0,hold:0,memo:0,sold:0,otherUnavailable:0,blank:0,unknown:0,missingStock:0,duplicateStock:0,activeExactHeld:0,activeCertOtherSupplier:0,heldWithoutExactIdentity:0}]));
+          const held=[];const snapshots={};let stage='supplier';
+          try{
+          for(const kind of ['natural','lab']){
+           const rows=await fetchBelgiumDiaFeed(kind);const info=feedSnapshotInfo[kind];const declared=Number(info?.declaredTotal);const complete=rows.length>0&&Number.isFinite(declared)&&rows.length===declared&&info?.end!=='unknown'&&Number(info?.pages)<500;
+           snapshots[kind]={received:rows.length,declared:Number.isFinite(declared)?declared:null,source:info?.source??'unknown',fetchedAt:info?.fetchedAt??null,complete};
+           const seen=new Set();
+           for(const r of rows){const c=kind==='natural'?'natural':!pick(r,['color','colour','color_grade'])?'unclassifiedLab':isColoredRow(r)?'fancyLab':'whiteLab';const row=stats[c];row.rows++;const st=status(r);row[st]++;const id=stock(r);if(!id)row.missingStock++;else{const key=id.toUpperCase();if(seen.has(key))row.duplicateStock++;seen.add(key)};if(st!=='hold')continue;
+           const cert=String(pick(r,['cert_number','certificate_number','cert_no','report_number','report_no','certificate'])??certNumberFromUrl(String(pick(r,['cert_url','certificate_url','report_url','cert_link','certificatelink'])??''))??'');
+           const key=certKey({lab:String(pick(r,['lab','cert_lab','certificate_lab','grading_lab','cert'])??''),certNumber:cert});
+           if(!id&&!key)row.heldWithoutExactIdentity++;
+           held.push({kind,c,id,cert:key,handle:id?(c==='fancyLab'?handleForRef('lab',id).replace(/^lg-/,'lg-color-bd-'):handleForRef(kind,id)):''});
+           }
+          }
+          console.log(JSON.stringify({audit:'supplier totals',snapshots,stats}));
+          if(!Object.values(snapshots).every(s=>s.complete)||Object.values(stats).some(s=>s.duplicateStock>0||s.missingStock>0))throw Error('incomplete or ambiguous supplier snapshot');
+          stage='Shopify auth';
+          const domain=required(process.env.SHOPIFY_STORE_DOMAIN);const token=process.env.SHOPIFY_ADMIN_TOKEN||(await exchangeClientCredentials(domain,required(process.env.SHOPIFY_CLIENT_ID),required(process.env.SHOPIFY_CLIENT_SECRET))).token;const shop=new ShopifyClient(domain,token);await shop.verifyAuth();
+          stage='Shopify bulk read';
+          const query=`{products(query:"status:active AND (product_type:'Lab-Grown Diamond' OR product_type:'Natural Diamond' OR tag:'colored-stone-feed')"){edges{node{id handle status productType supplier:metafield(namespace:"$app",key:"supplier"){value} stock:metafield(namespace:"lmny_feed",key:"stock_ref"){value} sourceStock:metafield(namespace:"$app",key:"source_stock_ref"){value} lab:metafield(namespace:"lmny_feed",key:"lab"){value} report:metafield(namespace:"lmny_feed",key:"cert_number"){value}}}}}`;
+          const resp=await shop.gql('mutation($query:String!){bulkOperationRunQuery(query:$query,groupObjects:false){bulkOperation{id}userErrors{code}}}',{query});const opId=resp.bulkOperationRunQuery.bulkOperation?.id;if(!opId||resp.bulkOperationRunQuery.userErrors.length)throw Error('bulk read did not start');
+          let products;for(let i=0;i<100;i++){let {bulkOperation:op}=await shop.gql('query($id:ID!){bulkOperation(id:$id){status url objectCount}}',{id:opId});if(op.status==='COMPLETED'){if(!op.url||!Number(op.objectCount))throw Error('no catalog data');products=await downloadJsonl(op.url);if(products.length!==Number(op.objectCount))throw Error('incomplete catalog data');break}if(!['CREATED','RUNNING'].includes(op.status))throw Error('bulk read failed');await new Promise(r=>setTimeout(r,5000))}
+          if(!products||!products.length||products.some(p=>p.status!=='ACTIVE'))throw Error('unverified catalog snapshot');
+          const normalize=s=>String(s??'').trim().toUpperCase();
+          const supplierOf=p=>normalize(p.supplier?.value)==='BELGIUM DIA';
+          const exactByHandle=new Map(products.map(p=>[p.handle,p]));
+          const exactByStock=new Map();const byCert=new Map();for(const p of products){const k=certKey({lab:p.lab?.value??'',certNumber:p.report?.value});if(k){const a=byCert.get(k)??[];a.push(p);byCert.set(k,a)}if(supplierOf(p)){for(const s of [p.stock?.value,p.sourceStock?.value]){if(!s)continue;const key=normalize(s);const a=exactByStock.get(key)??[];a.push(p);exactByStock.set(key,a)}}}
+          const exactProducts=new Set();const otherProducts=new Set();let ambiguousMatches=0;
+          for(const h of held){const s=stats[h.c];const certs=h.cert?byCert.get(h.cert)??[]:[];const hp=exactByHandle.get(h.handle);const exactCandidates=[...new Set([...(hp&&supplierOf(hp)?[hp]:[]),...(exactByStock.get(normalize(h.id))??[]),...certs.filter(supplierOf)])].filter(p=>h.kind==='natural'?p.productType==='Natural Diamond':p.productType==='Lab-Grown Diamond'||p.handle.startsWith('lg-'));if(exactCandidates.length>1)ambiguousMatches++;if(exactCandidates.length){s.activeExactHeld++;for(const p of exactCandidates)exactProducts.add(p.id)}const other=certs.filter(p=>!supplierOf(p));if(other.length){s.activeCertOtherSupplier++;for(const p of other)otherProducts.add(p.id)}}
+          console.log(JSON.stringify({audit:'complete',snapshots,stats,activeCatalog:products.length,activeHeldExactUniqueProducts:exactProducts.size,activeSameReportOtherOrUnknownSupplierUniqueProducts:otherProducts.size,ambiguousMatches,method:'supplier stock/handle/certificate with private supplier attribution; other or unknown supplier certificate matches separate; ACTIVE does not establish channel publication'}));
+          }catch{console.error('Audit stopped at '+stage+'; no catalog changes made.');process.exitCode=1}
+          
+          AUDIT
