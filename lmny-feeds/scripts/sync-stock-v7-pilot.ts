@@ -7,12 +7,14 @@ import { fetchStockV7Rows, planStockV7 } from '../src/feeds/stock-v7.js';
 import { contentHashFor, handleForRef } from '../src/product.js';
 import { ShopifyClient, downloadJsonl, exchangeClientCredentials } from '../src/shopify.js';
 import { dualWriteStones, supabaseConfigured } from '../src/supabase-stones.js';
-import { pilotAction, pilotAllowlist, pilotDraft, pilotHandle, pilotReport, ownedPilot, type PilotProduct } from '../src/stockV7Pilot.js';
+import { pilotAction, pilotAllowlist, pilotDraft, pilotHandle, pilotReport, ownedPilot, pilotModeAllows, type PilotMode, type PilotProduct } from '../src/stockV7Pilot.js';
 import { STOCK_V7_PILOT_TAG } from '../src/stockV7Ownership.js';
 
 const domain = process.env.SHOPIFY_STORE_DOMAIN ?? '';
 const supplier = process.env.STOCK_V7_SUPPLIER_LABEL ?? '';
-const approved = process.env.STOCK_V7_PILOT_LIVE === 'true' && process.argv.includes('--live');
+const modes = (['draft','activate','maintain'] as const).filter(mode=>process.argv.includes('--'+mode));
+const mode: PilotMode | undefined = modes.length === 1 ? modes[0] : undefined;
+const approved = process.env.STOCK_V7_PILOT_LIVE === 'true' && mode !== undefined;
 const scope = process.env.STOCK_V7_PILOT_ALLOWLIST ?? '';
 const mediaHosts = new Set((process.env.STOCK_V7_MEDIA_HOSTS ?? '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
 const fields = `id handle status tags
@@ -87,7 +89,7 @@ async function readProduct(shop: ShopifyClient,id:string):Promise<PilotProduct> 
 }
 
 async function main(): Promise<void> {
-  if (!scope) { console.log('Stock v7 pilot not configured; skipped.'); return; }
+  if (!scope) throw new Error('Stock v7 pilot is enabled but its exact allowlist is missing');
   if (!supplier || !mediaHosts.size) throw new Error('Pilot supplier label or reviewed media hosts not configured');
   const target = pilotAllowlist(scope);
   const rows = await fetchStockV7Rows();
@@ -123,8 +125,8 @@ async function main(): Promise<void> {
     return {ref,expected,offer,product,blocked,action:pilotAction(offer,product,expected,supplier,blocked)};
   });
   const counts = Object.fromEntries(['draft','activate','archive','maintain','hold'].map(a=>[a,plan.filter(p=>p.action===a).length]));
-  console.log(JSON.stringify({live:approved,supplierRows:rows.length,catalogRows:snapshot.length,plan:counts}));
-  if (!approved) return;
+  console.log(JSON.stringify({live:approved,mode:mode??'dry-run',supplierRows:rows.length,catalogRows:snapshot.length,plan:counts}));
+  if (!approved || !mode) return;
   await writeFile(join(tmpdir(),'stock-v7-plan.json'),JSON.stringify(plan.map(p=>({ref:p.ref,expected:p.expected,id:p.product?.id,action:p.action}))),{mode:0o600,flag:'wx'});
   const sb = supabaseConfigured();
   const online = (await shop.publicationIdsByName(['Online Store'])).ids.get('Online Store');
@@ -151,6 +153,7 @@ async function main(): Promise<void> {
     return url;
   }
   for(const p of plan){
+    if (!pilotModeAllows(mode,p.action)) continue;
     const postRead = latest.get(p.ref);
     if (p.offer && (!postRead || contentHashFor(p.offer.item,p.offer.priced)!==contentHashFor(postRead.item,postRead.priced))) {
       // Indeterminate drift never writes a draft or activates; immediately take a now-missing active SKU off sale.
