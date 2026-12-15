@@ -2,6 +2,9 @@
   <div class="page-default__inner">
     <h1 class="page-default__title">{{ page.title }}</h1>
     <div class="page-default__content rte">
+      {% if page.handle == 'elongated-cushion-natural-diamonds' %}
+        {% render 'cushion-selection' %}
+      {% endif %}
       {{ page.content }}
     </div>
   </div>

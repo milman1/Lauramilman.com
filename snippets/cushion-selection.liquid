@@ -1,0 +1,21 @@
+{% comment %}Curated examples. Recheck sale status, grading and dimensions on every request.{% endcomment %}
+{%- assign selection = 'nd-352144,nd-225591,nd-kd353082,nd-351309b,nd-222595,nd-b771342a' | split: ',' -%}
+{%- capture offers -%}
+  {%- for handle in selection -%}
+    {%- assign stone = all_products[handle] -%}
+    {%- assign weight = stone.metafields.custom.carat_weight.value | plus: 0.0 -%}
+    {%- if stone.available and stone.price > 0 and weight >= 3 and weight < 3.6 and stone.metafields.lmny_feed.lab.value == 'GIA' and stone.metafields.lmny_feed.cert_number.value != blank -%}
+      {%- capture aspect -%}{% render 'cushion-ratio', stone: stone %}{%- endcapture -%}
+      {%- if aspect != blank -%}
+        <li style="padding:1rem 0;border-bottom:1px solid #ded5cc">
+          <a href="{{ stone.url }}">{{ stone.title | escape }}</a><br>
+          {{ stone.metafields.lmny_feed.measurements.value | escape }} mm · Ratio {{ aspect }} · <strong>{{ stone.price | money_with_currency }}</strong>
+        </li>
+      {%- endif -%}
+    {%- endif -%}
+  {%- endfor -%}
+{%- endcapture -%}
+{% if offers != blank %}
+  <h2>Current prices for GIA-graded cushions</h2>
+  <ul style="list-style:none;padding:0">{{ offers }}</ul>
+{% endif %}

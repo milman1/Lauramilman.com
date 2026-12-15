@@ -479,6 +479,16 @@
         (state.page + 1) +
         '" aria-label="Next">›</button>';
     }
+    // Preserve builder state. Collection links also work with a new tab or a crawler.
+    if (!builderOn && window.location.pathname.indexOf('/collections/') !== -1) {
+      html = html.replace(/<button type="button" ([^>]*data-page="(\d+)"[^>]*)>([^<]*)<\/button>/g,
+        function (_, attributes, number, label) {
+          var url = new URL(window.location.href);
+          if (number === '1') url.searchParams.delete('page');
+          else url.searchParams.set('page', number);
+          return '<a href="' + escapeAttr(url.pathname + url.search) + '" ' + attributes + '>' + label + '</a>';
+        });
+    }
     pagerEl.innerHTML = '<nav class="lm-pagination" aria-label="Results pages">' + html + '</nav>';
   }
 
@@ -1079,7 +1089,8 @@
   if (pagerEl) {
     pagerEl.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-page]');
-      if (!btn) return;
+      if (!btn || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (btn.tagName === 'A') e.preventDefault();
       state.page = parseInt(btn.getAttribute('data-page'), 10) || 1;
       load();
       root.scrollIntoView({ behavior: 'smooth', block: 'start' });

@@ -28,6 +28,10 @@
       {%- assign origin_current = section.settings.origin_tab | default: 'colored' -%}
       {%- render 'diamond-origin-tabs', current: origin_current -%}
     </header>
+    <p hidden data-color-unavailable role="status">
+      That diamond is currently unavailable. Explore other colored diamonds or
+      <a href="/pages/private-clients">ask Laura to find a similar stone</a>.
+    </p>
     <form class="lm-dfilter__form" data-colored-form>
       <div class="lm-dfilter__grid">
         <div class="lm-dfilter__group lm-dfilter__group--wide">

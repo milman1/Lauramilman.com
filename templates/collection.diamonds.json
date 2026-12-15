@@ -13,7 +13,7 @@
       "type": "diamond-filter",
       "settings": {
         "heading": "Natural Diamonds",
-        "subheading": "Every stone GIA-certified and priced against the live market. Filter the way a gemologist would — shape, carat, colour, clarity and cut — and see exactly what we hold today.",
+        "subheading": "Compare natural diamonds by shape, carat, colour, clarity and price. Each listing identifies the grading laboratory for that stone.",
         "products_per_page": 24,
         "navy_mode": false,
         "api_base_url": "https://smwdrjpmuvwosepphufj.supabase.co/functions/v1/diamonds",

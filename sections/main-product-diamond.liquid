@@ -146,6 +146,12 @@
       <div class="dpdp__detail">
         <h1 class="dpdp__title">{{ product.title }}</h1>
         {%- if section.settings.show_store_reviews -%}{% render 'store-reviews', mode: 'line' %}{%- endif -%}
+        {%- capture cushion_ratio -%}{% render 'cushion-ratio', stone: product %}{%- endcapture -%}
+        {% if cushion_ratio != blank %}
+          <p>Elongated cushion · Length-to-width ratio {{ cushion_ratio }}
+            <a href="/pages/elongated-cushion-natural-diamonds">Compare 3 and 3.5 ct natural cushions</a>
+          </p>
+        {% endif %}
         <p class="dpdp__stock">Stock #{{ m.stock_ref | default: v.sku }}</p>
 
         <div class="dpdp__pricing">

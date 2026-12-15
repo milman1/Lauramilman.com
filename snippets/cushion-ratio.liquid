@@ -1,0 +1,30 @@
+{% comment %}Face-up aspect only. Require three positive measurements and a natural cushion.{% endcomment %}
+{%- if stone.type == 'Natural Diamond' and stone.metafields.custom.diamond_shape.value == 'Cushion' -%}
+  {%- liquid
+    assign raw = stone.metafields.lmny_feed.measurements.value | downcase | replace: '×', 'x' | remove: 'mm' | strip
+    assign dims = raw | split: 'x'
+    assign valid = true
+    for dim in dims
+      assign number = dim | strip
+      assign n = number | plus: 0.0
+      assign residue = number | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9'
+      if n <= 0 or n > 50
+        assign valid = false
+      endif
+      unless residue == blank or residue == '.'
+        assign valid = false
+      endunless
+    endfor
+    if valid and dims.size == 3
+      assign a = dims[0] | strip | plus: 0.0
+      assign b = dims[1] | strip | plus: 0.0
+      assign depth = dims[2] | strip | plus: 0.0
+      assign width = a | at_most: b
+      assign length = a | at_least: b
+      assign ratio = length | divided_by: width
+      if depth < width and ratio >= 1.2 and ratio <= 2
+        echo ratio | round: 2
+      endif
+    endif
+  -%}
+{%- endif -%}

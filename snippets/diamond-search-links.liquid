@@ -1,4 +1,9 @@
 <nav class="lm-collection__desc" aria-label="Diamond collections">
+  {% if collection.handle == 'natural-diamonds' %}
+    <a href="/pages/elongated-cushion-natural-diamonds">3 and 3.5 ct elongated natural cushions</a> ·
+    <a href="{{ collection.url }}?shape=Oval">Natural oval diamonds</a> ·
+    <a href="{{ collection.url }}?shape=Round">Natural round diamonds</a> ·
+  {% endif %}
   <a href="{{ routes.collections_url }}/lab-grown-diamonds">All lab-grown diamonds</a>
   {%- assign oval_landing = collections['2-carat-oval-lab-grown-diamonds'] -%}
   {%- if oval_landing != blank -%}

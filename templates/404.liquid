@@ -15,6 +15,7 @@
     if (!m) return;
     var handle = m[1].toLowerCase();
     var target = handle.indexOf('nd-') === 0 ? '/collections/natural-diamonds' : '/collections/lab-grown-diamonds';
+    if (handle.indexOf('lg-color-') === 0) target = '/collections/colored-lab-grown-diamonds';
     window.location.replace(target + '?lmny_redirect=' + encodeURIComponent(handle));
   })();
 </script>
