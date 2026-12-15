@@ -28,43 +28,15 @@ jobs:
           SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
         run: |
           node --import tsx --input-type=module <<'AUDIT'
-          import {fetchStockV7Rows,planStockV7} from './src/feeds/stock-v7.js';
-          import {certKey} from './src/certDedup.js';
-          import {ShopifyClient,exchangeClientCredentials,downloadJsonl} from './src/shopify.js';
-          import {pilotHandle} from './src/stockV7Pilot.js';
-          const required=v=>{if(!v)throw Error('missing config');return v};
-          let stage='supplier authentication';
-          const normalize=v=>String(v??'').trim().toUpperCase();
-          const status=v=>{const k=normalize(v);return ['AVAILABLE','MEMO','ON MEMO','HOLD','ON HOLD','SOLD'].includes(k)?k:'OTHER_OR_BLANK'};
-          const reports='lab:metafield(namespace:"lmny_feed",key:"lab"){value} report:metafield(namespace:"lmny_feed",key:"cert_number"){value}';
-          const reportOf=p=>({lab:p?.lab?.value??'',certNumber:p?.report?.value??''});
-          const validReport=p=>!!certKey(p);
-          const summarize=p=>({white:p.candidates.filter(x=>x.collection==='white').length,fancy:p.candidates.filter(x=>x.collection==='fancy').length,memo:p.candidates.filter(x=>x.memo).length,holds:Object.fromEntries([...new Set(p.holds.map(h=>h.reason))].map(reason=>[reason,p.holds.filter(h=>h.reason===reason).length]))});
-          async function bulk(shop,q){
-           const {bulkOperationRunQuery:r}=await shop.gql('mutation($query:String!){bulkOperationRunQuery(query:$query,groupObjects:false){bulkOperation{id}userErrors{code}}}',{query:q});const id=r.bulkOperation?.id;if(!id||r.userErrors.length)throw Error('cannot start bulk');
-           for(let i=0;i<72;i++){const {bulkOperation:o}=await shop.gql('query($id:ID!){bulkOperation(id:$id){status url objectCount}}',{id});if(!o)throw Error('no bulk status');if(o.status==='COMPLETED'){if(!o.url){if(Number(o.objectCount)===0)return [];throw Error('bulk data missing')}const rows=await downloadJsonl(o.url);if(rows.length!==Number(o.objectCount))throw Error('incomplete data');return rows}if(!['RUNNING','CREATED'].includes(o.status))throw Error('bulk failed');await new Promise(r=>setTimeout(r,5000))}throw Error('bulk timeout')
-          }
+          import {ShopifyClient,exchangeClientCredentials} from './src/shopify.js';
           try{
-           const rows=await fetchStockV7Rows();const counts={};const provisionalHosts=new Set();
-           for(const r of rows){const s=status(r.StockStatus);counts[s]=(counts[s]??0)+1;try{const u=new URL(String(r.Stone_Img_url??''));if(u.protocol==='https:'&&!u.username&&!u.password&&!u.search&&!u.hash&&/\.(jpg|jpeg|png|webp)$/i.test(u.pathname))provisionalHosts.add(u.hostname)}catch{}}
-           console.log(JSON.stringify({audit:'supplier',rows:rows.length,meetsPilotCompletenessFloor:rows.length>=4700,statusCounts:counts,observedCandidateMediaHostCount:provisionalHosts.size}));
-           if(rows.length<4700||!provisionalHosts.size)throw Error('incomplete supplier or missing media');
-           stage='Shopify authentication';
-           const domain=required(process.env.SHOPIFY_STORE_DOMAIN);const token=process.env.SHOPIFY_ADMIN_TOKEN||(await exchangeClientCredentials(domain,required(process.env.SHOPIFY_CLIENT_ID),required(process.env.SHOPIFY_CLIENT_SECRET))).token;const shop=new ShopifyClient(domain,token);await shop.verifyAuth();
-           stage='catalog reads';
-           const state=await shop.gql('{products(first:50,query:"tag:stock-v7-pilot"){nodes{id status}pageInfo{hasNextPage}}}');
-           if(state.products.pageInfo.hasNextPage)throw Error('unexpected pilot size');
-           const catalogRows=await bulk(shop,`{products(query:"product_type:'Lab-Grown Diamond' OR tag:'colored-stone-feed'"){edges{node{handle ${reports}}}}}`);
-           if(catalogRows.length<50000)throw Error('catalog below pilot floor');
-           const catalog=catalogRows.map(reportOf).filter(validReport);const handles=new Set(catalogRows.map(p=>p.handle));
-           console.log(JSON.stringify({audit:'catalog',catalogRows:catalogRows.length,validReportRows:catalog.length,pilotRows:state.products.nodes.length,provisional:summarize(planStockV7(rows,catalog,[],provisionalHosts))}));
-           stage='orders and reservations';
-           const orders=await bulk(shop,`{orders(query:"financial_status:paid OR financial_status:partially_paid OR financial_status:authorized OR financial_status:partially_refunded OR financial_status:refunded"){edges{node{id lineItems{edges{node{sku product{${reports}}}}}}}}}`);
-           const drafts=await bulk(shop,`{draftOrders(query:"status:open OR status:invoice_sent"){edges{node{id lineItems{edges{node{sku product{${reports}}}}}}}}}`);
-           const allocRows=[...orders,...drafts];const protectedReports=allocRows.map(p=>reportOf(p.product)).filter(validReport);const protectedRefs=new Set(allocRows.map(r=>normalize(r.sku)).filter(Boolean));
-           const plan=planStockV7(rows,catalog,protectedReports,provisionalHosts);
-           const prechecked=plan.candidates.filter(c=>!protectedRefs.has(normalize(c.item.stockRef))&&!handles.has(pilotHandle(c)));
-           console.log(JSON.stringify({audit:'complete provisional',supplierRows:rows.length,catalogRows:catalogRows.length,reportRows:catalog.length,paidAndReservedReportRows:protectedReports.length,orderAndDraftRows:allocRows.length,excludedSKUOrHandle:plan.candidates.length-prechecked.length,candidates:summarize({...plan,candidates:prechecked}),limitations:'Observed media hosts are not approved. External/older protected-report exclusions not supplied. Individual image bytes not tested. No candidates cleared for publication.'}));
-          }catch{console.error('Preflight stopped at '+stage+'; no product or feed changes made.');process.exitCode=1}
+           const domain=process.env.SHOPIFY_STORE_DOMAIN;const token=process.env.SHOPIFY_ADMIN_TOKEN||(await exchangeClientCredentials(domain,process.env.SHOPIFY_CLIENT_ID,process.env.SHOPIFY_CLIENT_SECRET)).token;const shop=new ShopifyClient(domain,token);
+           const scopes=await shop.grantedScopes();console.log(JSON.stringify({diagnostic:'scopes',orders:scopes.includes('read_orders')||scopes.includes('write_orders'),allOrders:scopes.includes('read_all_orders'),drafts:scopes.includes('read_draft_orders')||scopes.includes('write_draft_orders')}));
+           const safe=e=>/access denied|permission|scope|unauthorized/i.test(String(e?.message))?'ACCESS_DENIED':/syntax|parse|unexpected/i.test(String(e?.message))?'QUERY_SYNTAX':/bulk|connection/i.test(String(e?.message))?'BULK_OR_CONNECTION':/field|doesn.t exist/i.test(String(e?.message))?'SCHEMA':'OTHER';
+           for(const type of ['orders','draftOrders']){
+             const query=`{${type}(first:1){nodes{id lineItems(first:1){nodes{sku product{lab:metafield(namespace:"lmny_feed",key:"lab"){value} report:metafield(namespace:"lmny_feed",key:"cert_number"){value}}}}}}}`;
+             try{await shop.gql(query);console.log(JSON.stringify({diagnostic:type,smallRead:'SUCCESS'}))}catch(e){console.log(JSON.stringify({diagnostic:type,smallRead:safe(e)}))}
+           }
+          }catch{console.error('Diagnostic auth failed');process.exitCode=1}
           
           AUDIT
