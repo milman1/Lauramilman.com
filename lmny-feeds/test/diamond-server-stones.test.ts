@@ -45,6 +45,12 @@ describe('server-rendered stones for crawlers', () => {
     expect(liquid).toContain('section.settings.ring_builder_mode != true -%}\n        <div data-server-stones>');
   });
 
+  it('offers ordinary links to adjacent Shopify result pages before JavaScript loads', () => {
+    expect(liquid).toContain('paginate collection.products by 24');
+    expect(liquid).toContain('<a href="{{ paginate.next.url | escape }}">Next diamonds</a>');
+    expect(liquid).toContain('<a href="{{ paginate.previous.url | escape }}">Previous diamonds</a>');
+  });
+
   it('keeps them on screen until live results replace them on an unfiltered visit', async () => {
     let answer: (r: Response) => void = () => {};
     const fetch = vi.fn(() => new Promise<Response>((resolve) => { answer = resolve; }));

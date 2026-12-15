@@ -23,10 +23,15 @@ function redirectFor(pathname: string): string | null {
 }
 
 describe('sold diamond pages that no longer exist', () => {
-  it('sends lab stones, including colored lab, to lab-grown search', () => {
+  it('keeps lab diamonds in their respective white or colored search', () => {
     expect(redirectFor('/products/lg-892696')).toBe('/collections/lab-grown-diamonds?lmny_redirect=lg-892696');
-    expect(redirectFor('/products/lg-color-bd-12345')).toBe('/collections/lab-grown-diamonds?lmny_redirect=lg-color-bd-12345');
+    expect(redirectFor('/products/lg-color-bd-12345')).toBe('/collections/colored-lab-grown-diamonds?lmny_redirect=lg-color-bd-12345');
     expect(redirectFor('/products/LG-892696/')).toBe('/collections/lab-grown-diamonds?lmny_redirect=lg-892696');
+  });
+
+  it('preserves the colored origin for a mixed-case link and shows a notice', () => {
+    expect(redirectFor('/products/LG-COLOR-1021570/')).toBe('/collections/colored-lab-grown-diamonds?lmny_redirect=lg-color-1021570');
+    expect(themeFile('sections/colored-diamond-filter.liquid')).toContain('data-color-unavailable');
   });
 
   it('sends natural stones to natural search', () => {

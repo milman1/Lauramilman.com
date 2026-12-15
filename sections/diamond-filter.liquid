@@ -198,8 +198,8 @@
         replaces them with the live search; crawlers and no-JS visitors keep them.
       {%- endcomment -%}
       {%- if collection.products.size > 0 and section.settings.ring_builder_mode != true -%}
-        {%- paginate collection.products by 24 -%}
         <div data-server-stones>
+        {%- paginate collection.products by 24 -%}
         <ul class="lm-dfilter__static">
           {%- for stone in collection.products limit: 24 -%}
             {%- assign stone_cut = stone.metafields.custom.cut.value -%}
@@ -220,8 +220,8 @@
             {% if paginate.next %}<a href="{{ paginate.next.url | escape }}">Next diamonds</a>{% endif %}
           </nav>
         {%- endif -%}
-        </div>
         {%- endpaginate -%}
+        </div>
       {%- else -%}
         <p>Loading diamonds matching your selection…</p>
       {%- endif -%}
