@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pilotAction, pilotAllowlist, pilotDraft, pilotHandle, pilotModeAllows, type PilotCandidate, type PilotProduct } from '../src/stockV7Pilot.js';
+import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, pilotDraft, pilotHandle, pilotModeAllows, type PilotCandidate, type PilotProduct } from '../src/stockV7Pilot.js';
 import { sourceHealthy } from '../src/labListingContinuity.js';
 import { missingChannelQuery } from '../src/channelCatchUp.js';
 import { ownsLgd } from '../src/lgd-color/catalog.mjs';
@@ -59,5 +59,26 @@ describe('stock v7 storefront pilot',()=>{
     expect(ownsLgd({tags:['colored-stone-feed'],handle:pilotHandle(colored)})).toBe(false);
     expect(sourceHealthy({handle:pilotHandle(candidate)},{lab:true,natural:true,lgd:true,srd:true})).toBe(false);
     expect(missingChannelQuery('gid://shopify/Publication/123')).toContain("-tag:'stock-v7-pilot'");
+  });
+});
+
+describe('full stock v7 intake',()=>{
+  it('uses every verified candidate without an allowlist or 16-stone ceiling',()=>{
+    const candidates=Array.from({length:40},(_,i)=>({...candidate,item:{...candidate.item,stockRef:'VA7-SAMPLE-'+(i+2),certNumber:String(123456790+i)}}));
+    const target=fullStockScope(candidates,[product('ACTIVE')]);
+    expect(target.size).toBe(41);
+    expect(target.get('VA7-SAMPLE-1')).toBe(expected);
+  });
+  it('retains the owned report even if a supplier stock reference changes report',()=>{
+    const changed={...candidate,item:{...candidate.item,certNumber:'999999999'}};
+    const prior=product('ACTIVE');
+    expect(fullStockScope([changed],[prior]).get(candidate.item.stockRef)).toBe(expected);
+    expect(pilotAction(changed,prior,expected,supplier,false)).toBe('archive');
+  });
+  it('requires explicit protected-report confirmation for full intake',()=>{
+    expect(()=>protectedReportKeys('',true)).toThrow();
+    expect(protectedReportKeys('NONE',true)).toEqual([]);
+    expect(protectedReportKeys(expected,true)).toEqual([expected]);
+    expect(()=>protectedReportKeys('NONE,'+expected,true)).toThrow();
   });
 });

@@ -7,14 +7,15 @@ import { fetchStockV7Rows, planStockV7 } from '../src/feeds/stock-v7.js';
 import { contentHashFor, handleForRef } from '../src/product.js';
 import { ShopifyClient, downloadJsonl, exchangeClientCredentials } from '../src/shopify.js';
 import { dualWriteStones, supabaseConfigured } from '../src/supabase-stones.js';
-import { pilotAction, pilotAllowlist, pilotDraft, pilotHandle, pilotReport, ownedPilot, pilotModeAllows, type PilotMode, type PilotProduct } from '../src/stockV7Pilot.js';
+import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, pilotDraft, pilotHandle, pilotReport, ownedPilot, pilotModeAllows, type PilotMode, type PilotProduct } from '../src/stockV7Pilot.js';
 import { STOCK_V7_PILOT_TAG } from '../src/stockV7Ownership.js';
 
 const domain = process.env.SHOPIFY_STORE_DOMAIN ?? '';
 const supplier = process.env.STOCK_V7_SUPPLIER_LABEL ?? '';
 const modes = (['draft','activate','maintain'] as const).filter(mode=>process.argv.includes('--'+mode));
 const mode: PilotMode | undefined = modes.length === 1 ? modes[0] : undefined;
-const approved = process.env.STOCK_V7_PILOT_LIVE === 'true' && mode !== undefined;
+const full = process.argv.includes('--full');
+const approved = (full ? process.env.STOCK_V7_FULL_LIVE : process.env.STOCK_V7_PILOT_LIVE) === 'true' && mode !== undefined;
 const scope = process.env.STOCK_V7_PILOT_ALLOWLIST ?? '';
 const mediaHosts = new Set((process.env.STOCK_V7_MEDIA_HOSTS ?? '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
 const fields = `id handle status tags
@@ -68,18 +69,22 @@ async function allocations(shop: ShopifyClient): Promise<Allocations> {
     const key = row.product && reportOf(row.product);
     if (key) protectedSet.reports.add(key);
   }
-  for (const key of (process.env.STOCK_V7_PROTECTED_REPORTS ?? '').split(/[,\n]/).map(x=>x.trim()).filter(Boolean)) {
-    if (!/^(?:IGI|GIA):\d{7,12}$/.test(key)) throw new Error('Invalid protected report configuration');
-    protectedSet.reports.add(key);
-  }
+  for (const key of protectedReportKeys(process.env.STOCK_V7_PROTECTED_REPORTS ?? '',full)) protectedSet.reports.add(key);
   return protectedSet;
 }
 
 async function state(shop: ShopifyClient): Promise<PilotProduct[]> {
-  const p = await shop.gql<{products:{nodes:PilotProduct[];pageInfo:{hasNextPage:boolean}}}>(
-    `{ products(first:50,query:"tag:'${STOCK_V7_PILOT_TAG}'"){nodes{${fields}}pageInfo{hasNextPage}} }`);
-  if (p.products.pageInfo.hasNextPage) throw new Error('Unexpected pilot catalog size');
-  return p.products.nodes;
+  const all: PilotProduct[] = [];
+  let cursor: string | null = null;
+  for (;;) {
+    const p: {products:{nodes:PilotProduct[];pageInfo:{hasNextPage:boolean;endCursor:string|null}}} = await shop.gql(
+      `query($cursor:String){ products(first:50,after:$cursor,query:"tag:'${STOCK_V7_PILOT_TAG}'"){nodes{${fields}}pageInfo{hasNextPage endCursor}} }`,{cursor});
+    all.push(...p.products.nodes);
+    if (!p.products.pageInfo.hasNextPage) return all;
+    const next = p.products.pageInfo.endCursor;
+    if (!full || !next || next === cursor) throw new Error('Unexpected stock catalog pagination');
+    cursor = next;
+  }
 }
 
 async function readProduct(shop: ShopifyClient,id:string):Promise<PilotProduct> {
@@ -88,10 +93,29 @@ async function readProduct(shop: ShopifyClient,id:string):Promise<PilotProduct> 
   return product;
 }
 
+/** Check the approved HTTPS image itself; do not follow redirects or disclose the URL. */
+async function imageReadable(url: string | undefined): Promise<boolean> {
+  if (!url) return false;
+  try {
+    const response = await fetch(url,{redirect:'error',headers:{Range:'bytes=0-63'},signal:AbortSignal.timeout(12000)});
+    if (!response.ok || !response.body || !/^image\/(?:jpeg|png|webp)(?:;|$)/i.test(response.headers.get('content-type')??'')) {
+      await response.body?.cancel();
+      return false;
+    }
+    const reader=response.body.getReader();
+    const {value}=await reader.read();
+    await reader.cancel();
+    if (!value || value.length<12) return false;
+    return (value[0]===0xff&&value[1]===0xd8&&value[2]===0xff) ||
+      (value[0]===0x89&&value[1]===0x50&&value[2]===0x4e&&value[3]===0x47) ||
+      (String.fromCharCode(...value.slice(0,4))==='RIFF'&&String.fromCharCode(...value.slice(8,12))==='WEBP');
+  } catch { return false; }
+}
+
 async function main(): Promise<void> {
-  if (!scope) throw new Error('Stock v7 pilot is enabled but its exact allowlist is missing');
-  if (!supplier || !mediaHosts.size) throw new Error('Pilot supplier label or reviewed media hosts not configured');
-  const target = pilotAllowlist(scope);
+  if (!full && !scope) throw new Error('Stock v7 pilot is enabled but its exact allowlist is missing');
+  if (!supplier || !mediaHosts.size) throw new Error('Stock supplier label or reviewed media hosts not configured');
+  protectedReportKeys(process.env.STOCK_V7_PROTECTED_REPORTS ?? '',full);
   const rows = await fetchStockV7Rows();
   if (rows.length < 4700) throw new Error('Supplier snapshot falls below pilot completeness floor; no writes');
   const planned = planStockV7(rows,[],[],mediaHosts);
@@ -99,8 +123,13 @@ async function main(): Promise<void> {
   const token = process.env.SHOPIFY_ADMIN_TOKEN || (await exchangeClientCredentials(required(domain),
     required(process.env.SHOPIFY_CLIENT_ID), required(process.env.SHOPIFY_CLIENT_SECRET))).token;
   const shop = new ShopifyClient(required(domain),token);
+  const scopes = await shop.grantedScopes();
+  if (!scopes.includes('read_orders') && !scopes.includes('write_orders') ||
+      !scopes.includes('read_draft_orders') && !scopes.includes('write_draft_orders')) throw new Error('Order or draft order read missing');
   const current = await state(shop);
-  if (current.some(p=>!ownedPilot(p,supplier) || !target.has(p.variants.nodes[0]!.sku))) throw new Error('Unexpected pilot product ownership');
+  if (current.some(p=>!ownedPilot(p,supplier))) throw new Error('Unexpected stock product ownership');
+  const target = full ? fullStockScope(planned.candidates,current) : pilotAllowlist(scope);
+  if (current.some(p=>!target.has(p.variants.nodes[0]!.sku))) throw new Error('Unexpected pilot product scope');
   const own = new Map(current.map(p=>[p.variants.nodes[0]!.sku,p]));
   if (own.size !== current.length) throw new Error('Duplicate pilot product identity');
 
@@ -124,9 +153,24 @@ async function main(): Promise<void> {
     const blocked = duplicates || handleCollision || sold.refs.has(ref) || sold.reports.has(expected);
     return {ref,expected,offer,product,blocked,action:pilotAction(offer,product,expected,supplier,blocked)};
   });
+  // A full dry run validates each new/reviewed image, not just its URL suffix.
+  let imageHolds=0;
+  if (full) {
+    const mediaPlan=plan.filter(p=>p.action==='draft'||p.action==='activate');
+    for(let i=0;i<mediaPlan.length;i+=12){
+      await Promise.all(mediaPlan.slice(i,i+12).map(async p=>{
+        if (!await imageReadable(p.offer?.item.imageUrls[0])) { p.action='hold'; imageHolds++; }
+      }));
+    }
+  }
   const counts = Object.fromEntries(['draft','activate','archive','maintain','hold'].map(a=>[a,plan.filter(p=>p.action===a).length]));
-  console.log(JSON.stringify({live:approved,mode:mode??'dry-run',supplierRows:rows.length,catalogRows:snapshot.length,plan:counts}));
+  console.log(JSON.stringify({full,live:approved,mode:mode??'dry-run',supplierRows:rows.length,catalogRows:snapshot.length,
+    orderAndDraftReads:true,whiteCandidates:planned.candidates.filter(c=>c.collection==='white').length,
+    fancyCandidates:planned.candidates.filter(c=>c.collection==='fancy').length,
+    sourceHolds:planned.holds.length,imageHolds,plan:counts}));
   if (!approved || !mode) return;
+  if (full && counts.archive > Math.max(25,Math.floor(current.filter(p=>p.status==='ACTIVE').length * 0.20)))
+    throw new Error('Full stock withdrawal exceeds safety cap; no writes');
   await writeFile(join(tmpdir(),'stock-v7-plan.json'),JSON.stringify(plan.map(p=>({ref:p.ref,expected:p.expected,id:p.product?.id,action:p.action}))),{mode:0o600,flag:'wx'});
   const sb = supabaseConfigured();
   const online = (await shop.publicationIdsByName(['Online Store'])).ids.get('Online Store');
@@ -134,11 +178,21 @@ async function main(): Promise<void> {
   if (!online || !location || !sb) throw new Error('Pilot requires Online Store, inventory location and live search configuration');
   const active = new Map<string, string>();
   // Bulk reads may take minutes; don't activate off the earlier snapshot.
-  const latestRows = await fetchStockV7Rows();
-  if (latestRows.length < 4700) throw new Error('Supplier changed during pilot preflight; no writes');
-  const latest = new Map(planStockV7(latestRows,[],[],mediaHosts).candidates.map(row=>[row.item.stockRef,row]));
+  async function freshOffers(){
+    const latestRows = await fetchStockV7Rows();
+    if (latestRows.length < 4700) throw new Error('Supplier changed during stock preflight; no writes');
+    return new Map(planStockV7(latestRows,[],[],mediaHosts).candidates.map(row=>[row.item.stockRef,row]));
+  }
+  let latest=await freshOffers();
+  let latestSold=await allocations(shop);
+  let attempted=0;
   const findPublication = `query($id:ID!){product(id:$id){status onlineStoreUrl
     resourcePublicationsV2(first:35,onlyPublished:true){nodes{publication{id}}pageInfo{hasNextPage}}}}`;
+  async function verifyUnpublished(id:string):Promise<boolean>{
+    const r=await shop.gql<{product:{status:string;resourcePublicationsV2:{nodes:unknown[];pageInfo:{hasNextPage:boolean}}}|null}>(findPublication,{id});
+    return r.product?.status==='DRAFT' && r.product.resourcePublicationsV2.pageInfo.hasNextPage===false &&
+      r.product.resourcePublicationsV2.nodes.length===0;
+  }
   async function verifyPublication(id:string):Promise<boolean>{
     const r=await shop.gql<{product:{status:string;onlineStoreUrl:string|null;resourcePublicationsV2:{
       nodes:{publication:{id:string}}[];pageInfo:{hasNextPage:boolean}}}|null}>(findPublication,{id});
@@ -154,6 +208,16 @@ async function main(): Promise<void> {
   }
   for(const p of plan){
     if (!pilotModeAllows(mode,p.action)) continue;
+    // Full-catalog dispatches may run for minutes. Refresh inventory and allocation
+    // evidence at bounded write intervals; never use yesterday's dry-run results.
+    if(full && attempted++>0 && attempted%100===0){ latest=await freshOffers(); latestSold=await allocations(shop); }
+    if(latestSold.refs.has(p.ref)||latestSold.reports.has(p.expected)){
+      if(p.product?.status==='ACTIVE'&&pilotReport(p.product)===p.expected){
+        if((await shop.archiveProduct(p.product.id,'temporarily_unavailable')).length||
+          (await readProduct(shop,p.product.id)).status!=='ARCHIVED')throw new Error('Stock allocation withdrawal not verified');
+      }
+      continue;
+    }
     const postRead = latest.get(p.ref);
     if (p.offer && (!postRead || contentHashFor(p.offer.item,p.offer.priced)!==contentHashFor(postRead.item,postRead.priced))) {
       // Indeterminate drift never writes a draft or activates; immediately take a now-missing active SKU off sale.
@@ -163,16 +227,20 @@ async function main(): Promise<void> {
       }
       continue;
     }
+    if(full && (p.action==='draft'||p.action==='activate') && !await imageReadable(postRead?.item.imageUrls[0])) continue;
     if(p.action==='draft'&&p.offer){
       const write=await shop.productSet(pilotDraft(p.offer,supplier,location));
       if(write.errors.length||!write.id) throw new Error('Pilot draft write failed');
       const fresh=await readProduct(shop,write.id);
-      if(fresh.status!=='DRAFT'||!ownedPilot(fresh,supplier)||pilotReport(fresh)!==p.expected) throw new Error('Pilot draft readback failed');
+      const variant=fresh.variants.nodes[0];
+      if(fresh.status!=='DRAFT'||!ownedPilot(fresh,supplier)||pilotReport(fresh)!==p.expected||
+          !variant?.inventoryItem.tracked||variant.inventoryPolicy!=='DENY'||variant.inventoryQuantity!==1||
+          Number(variant.price)!==p.offer.priced.retailUsd||!await verifyUnpublished(write.id)) throw new Error('Stock draft readback failed');
     }else if(p.action==='activate'&&p.offer&&p.product){
       const id=p.product.id;
       // Re-read exact inventory and ownership before status-only activation. Never replenish an existing pilot SKU.
       const fresh=await readProduct(shop,id);
-      if(pilotAction(p.offer,fresh,p.expected,supplier,p.blocked)!=='activate') throw new Error('Pilot draft changed before activation');
+      if(pilotAction(p.offer,fresh,p.expected,supplier,p.blocked)!=='activate'||!await verifyUnpublished(id)) throw new Error('Stock draft changed before activation');
       const activation=await shop.gql<{productUpdate:{userErrors:unknown[]}}>(
         'mutation($input:ProductUpdateInput!){productUpdate(product:$input){userErrors{field message}}}',{input:{id,status:'ACTIVE'}});
       if(activation.productUpdate.userErrors.length) throw new Error('Pilot activation failed');
@@ -195,7 +263,7 @@ async function main(): Promise<void> {
   const publishable = plan.flatMap(p=>active.has(p.ref)&&p.offer?.collection==='white'?[{item:{...p.offer.item,supplier,imageUrls:[active.get(p.ref)!]},priced:p.offer.priced}]:[]);
   const status=new Map(publishable.map(p=>[handleForRef('lab',p.item.stockRef),'ACTIVE']));
   await dualWriteStones(publishable,new Map(publishable.map(p=>[p.item.stockRef, contentHashFor(p.item,p.priced)])),new Date().toISOString(), {...sb,shopifyStatusByHandle:status});
-  for(const ref of target.keys()){
+  for(const ref of (full ? own.keys() : target.keys())){
     if(status.has(handleForRef('lab',ref)))continue;
     const body=await fetch(`${sb.url}/rest/v1/stones?stock_ref=eq.${encodeURIComponent(ref)}`,{
       method:'PATCH',headers:{apikey:sb.key,Authorization:`Bearer ${sb.key}`,'Content-Type':'application/json'},

@@ -29,6 +29,36 @@ export function pilotAllowlist(raw: string): Map<string, string> {
   return result;
 }
 
+/** Full intake uses the complete validated snapshot; retain owned identities even
+ * when absent, held, or changed at source so they can be withdrawn safely. */
+export function fullStockScope(candidates: readonly PilotCandidate[], current: readonly PilotProduct[]): Map<string,string> {
+  const target = new Map<string,string>();
+  for (const candidate of candidates) {
+    const ref = candidate.item.stockRef;
+    const report = certKey(candidate.item);
+    if (!isStockV7Ref(ref) || !report || target.has(ref)) throw new Error('Invalid or duplicate full stock identity');
+    target.set(ref, report);
+  }
+  const owned = new Set<string>();
+  for (const product of current) {
+    const ref = product.variants.nodes[0]?.sku;
+    const report = pilotReport(product);
+    if (!ref || !isStockV7Ref(ref) || !report || owned.has(ref)) throw new Error('Invalid or duplicate owned stock identity');
+    owned.add(ref);
+    target.set(ref, report);
+  }
+  return target;
+}
+
+/** In full mode require explicit acknowledgement even when exclusions are empty. */
+export function protectedReportKeys(raw: string, full: boolean): string[] {
+  if (full && raw.trim() === 'NONE') return [];
+  const keys = raw.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
+  if (full && !keys.length) throw new Error('Full stock protected reports not confirmed');
+  if (keys.some(key=>!/^(?:IGI|GIA):\d{7,12}$/.test(key))) throw new Error('Invalid protected report configuration');
+  return keys;
+}
+
 export const pilotHandle = (c: PilotCandidate) => c.collection === 'fancy'
   ? handleFor(c.item).replace(/^lg-/, 'lg-color-') : handleFor(c.item);
 export const pilotReport = (p: PilotProduct) => certKey({ lab: p.lab?.value ?? '', certNumber: p.report?.value });
