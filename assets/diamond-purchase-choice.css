@@ -102,6 +102,6 @@ a.dpdp-service__tile { border-color: #ae8339; }
 .dpdp-service__meet #PdpInquire { scroll-margin-top: 8rem; }
 .dpdp-service a:focus-visible { outline: 2px solid #49172b; outline-offset: 2px; }
 @media (max-width: 600px) {
-  .dpdp-service__meet { grid-template-columns: 1fr; row-gap: .45rem; }
+  .dpdp-service__meet { grid-template-columns: minmax(0, 1fr); row-gap: .45rem; }
 }
 

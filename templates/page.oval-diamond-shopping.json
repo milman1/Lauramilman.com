@@ -95,7 +95,7 @@
         "actions": {
           "type": "button",
           "settings": {
-            "button_label": "Book a Viewing: In Person or FaceTime",
+            "button_label": "Book an Appointment: In Person or Virtual",
             "button_link": "/pages/private-clients",
             "button_label_2": "Build an Oval Ring",
             "button_link_2": "/pages/ring-builder?start=diamond&shape=Oval",

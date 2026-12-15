@@ -123,7 +123,7 @@
     if booking_url == blank
       assign booking_url = 'https://calendly.com/hello-lauramilman/virtual-meeting'
     endif
-    assign booking_label = section.settings.booking_label | default: 'Book a Viewing: In Person or FaceTime'
+    assign booking_label = section.settings.booking_label | default: 'Book an Appointment: In Person or Virtual'
     assign booking_note = section.settings.booking_note
   -%}
   {%- if booking_label != blank and booking_url != blank -%}
@@ -319,13 +319,13 @@
       "type": "text",
       "id": "booking_label",
       "label": "Booking button",
-      "default": "Book a Viewing: In Person or FaceTime"
+      "default": "Book an Appointment: In Person or Virtual"
     },
     {
       "type": "url",
       "id": "booking_url",
       "label": "Private viewing link",
-      "info": "Opens in a new tab. The client chooses in person in New York City or FaceTime. https://calendly.com/hello-lauramilman/virtual-meeting"
+      "info": "Opens in a new tab. The client chooses in person in New York City or virtually. https://calendly.com/hello-lauramilman/virtual-meeting"
     },
     {
       "type": "product_list",

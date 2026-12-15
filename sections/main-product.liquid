@@ -1244,7 +1244,7 @@
   .pdp-client-actions :is(a, button):focus-visible { outline: 2px solid #805f30; outline-offset: 2px; }
   .pdp-client-actions .pdp-offer { grid-column: 1 / -1; }
   @media (max-width: 749px) {
-    .pdp-client-actions { grid-template-columns: 1fr; }
+    .pdp-client-actions { grid-template-columns: minmax(0, 1fr); }
   }
   .product-info--compact-purchase .product-specs { display: block; border: 0; }
   .product-info--compact-purchase .product-spec {

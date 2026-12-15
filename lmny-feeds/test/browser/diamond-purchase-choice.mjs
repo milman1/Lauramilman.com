@@ -83,7 +83,7 @@ for(const width of [1440,390,320]) {
   text: link.innerText.replace(/\s+/g, ' ').trim(),
   overflows: link.scrollWidth > link.clientWidth + 1
  }));
- assert.equal(bookingFit.text, 'Book a Viewing: In Person or FaceTime');
+ assert.equal(bookingFit.text, 'Book an Appointment: In Person or Virtual');
  assert.equal(bookingFit.overflows, false, 'booking label is clipped at ' + width);
  assert.equal(await bookingLinks.evaluate(link => link.origin + link.pathname), 'https://calendly.com/hello-lauramilman/virtual-meeting');
  assert.equal((await p.locator('.dpdp-service__meet > p').innerText()).trim(), 'See this diamond up close.');
