@@ -19,8 +19,8 @@
   <p class="dpdp-service__note">Free insured U.S. delivery. Estimates are in business days. A ring built for you takes about a week.</p>
   <div class="dpdp-service__meet" id="MeetLaura-{{ section.id }}">
     <h3>Meet Laura</h3>
-    <p>See this diamond up close in New York City or by FaceTime.</p>
-    {%- render 'product-appointment-links', section_id: section.id, product: product, hide_note: true -%}
+    <p>See this diamond up close.</p>
+    {%- render 'product-appointment-links', section_id: section.id, product: product -%}
     {%- assign question_label = 'product_appointments.ask_about_diamond' | t -%}
     <div id="PdpInquire">
       {%- render 'product-inquiry', product: product, compact: true, question_label: question_label, show_comparison_prompt: true -%}

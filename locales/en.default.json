@@ -9,9 +9,9 @@
  */
 {
   "product_appointments": {
-    "book_appointment": "Book a Private Viewing",
-    "private_viewing": "Book a Private Viewing",
-    "viewing_note": "In person in New York City or by FaceTime",
+    "book_appointment": "Book a Viewing: In Person or FaceTime",
+    "private_viewing_lead": "Book a Viewing:",
+    "private_viewing_mode": "In Person or FaceTime",
     "ask_about_diamond": "Ask about this diamond",
     "email_about_piece": "Email us about this piece",
     "email_about_stone": "Ask about this stone",
@@ -995,8 +995,7 @@
     "ask_stone": "Ask about this stone",
     "ask_setting": "Ask about this setting",
     "book_viewing": "Book a consultation",
-    "book_private_viewing": "Book a Private Viewing",
-    "meeting_note": "In person in New York City or by FaceTime.",
+    "book_private_viewing": "Book a Viewing: In Person or FaceTime",
     "band_match": "Matches your {{ metal }} setting",
     "band_other": "Other metals",
     "size_guide": "Ring size guide",

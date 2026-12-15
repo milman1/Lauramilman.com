@@ -75,9 +75,12 @@ a.dpdp-service__tile { border-color: #ae8339; }
   display: flex;
   align-items: center;
   justify-content: center;
+  min-width: 0;
   min-height: 44px;
+  height: auto;
   margin: 0;
   padding: .35rem;
+  white-space: normal;
   border: 1px solid currentColor;
   border-radius: 0;
   background: transparent;

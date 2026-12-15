@@ -123,14 +123,14 @@
     if booking_url == blank
       assign booking_url = 'https://calendly.com/hello-lauramilman/virtual-meeting'
     endif
-    assign booking_label = section.settings.booking_label | default: 'Book a Private Viewing'
-    assign booking_note = section.settings.booking_note | default: 'In person in New York City or by FaceTime.'
+    assign booking_label = section.settings.booking_label | default: 'Book a Viewing: In Person or FaceTime'
+    assign booking_note = section.settings.booking_note
   -%}
   {%- if booking_label != blank and booking_url != blank -%}
     <div class="hrg__booking">
       {%- if booking_note != blank -%}<p>{{ booking_note | escape }}</p>{%- endif -%}
       <div class="hrg__booking-actions">
-        <a class="hrg__button hrg__button--primary" href="{{ booking_url }}" target="_blank" rel="noopener">{{ booking_label | escape }}<span class="sr-only"> (opens in a new tab)</span></a>
+        <a class="hrg__button hrg__button--primary" href="{{ booking_url }}" target="_blank" rel="noopener">{%- assign booking_parts = booking_label | split: ': ' -%}{%- if booking_parts.size > 1 -%}{{ booking_parts.first | escape }}: <span class="hrg__booking-mode">{{ booking_parts.last | escape }}</span>{%- else -%}{{ booking_label | escape }}{%- endif -%}<span class="sr-only"> (opens in a new tab)</span></a>
       </div>
     </div>
   {%- endif -%}
@@ -174,7 +174,8 @@
   .hrg__booking { display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 720px; margin: 36px auto 0; text-align: center; }
   .hrg__booking p { margin: 0; font-size: 14px; line-height: 1.5; }
   .hrg__booking-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; width: 100%; }
-  .hrg__booking .hrg__button { flex: 1 1 240px; max-width: 340px; }
+  .hrg__booking .hrg__button { flex: 0 1 auto; max-width: 28rem; height: auto; white-space: normal; }
+  .hrg__booking-mode { white-space: nowrap; }
   .hrg__scroll { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 10px; }
   .hrg__scroll button { appearance: none; border: 0; background: transparent; color: inherit; font-size: 22px; width: 44px; height: 44px; cursor: pointer; }
   .hrg__scroll button:disabled { opacity: .3; cursor: default; }
@@ -312,13 +313,13 @@
       "type": "text",
       "id": "booking_note",
       "label": "Booking note",
-      "default": "In person in New York City or by FaceTime."
+      "default": ""
     },
     {
       "type": "text",
       "id": "booking_label",
       "label": "Booking button",
-      "default": "Book a Private Viewing"
+      "default": "Book a Viewing: In Person or FaceTime"
     },
     {
       "type": "url",

@@ -89,13 +89,13 @@
         "details": {
           "type": "text",
           "settings": {
-            "text": "<p>Share your budget and any stones or settings you like. On a private viewing, in person in New York City or by FaceTime, you can ask about the oval’s proportions, how it looks in motion, and which settings fit. If you’re buying for a particular date, ask about sizing and timing before you order.</p><p>U.S. orders ship free, insured, and tracked with a signature required. <a href=\"/pages/shipping-returns\">See delivery and return details</a>.</p>"
+            "text": "<p>Share your budget and any stones or settings you like. On a private viewing, you can ask about the oval’s proportions, how it looks in motion, and which settings fit. If you’re buying for a particular date, ask about sizing and timing before you order.</p><p>U.S. orders ship free, insured, and tracked with a signature required. <a href=\"/pages/shipping-returns\">See delivery and return details</a>.</p>"
           }
         },
         "actions": {
           "type": "button",
           "settings": {
-            "button_label": "Book a Private Viewing",
+            "button_label": "Book a Viewing: In Person or FaceTime",
             "button_link": "/pages/private-clients",
             "button_label_2": "Build an Oval Ring",
             "button_link_2": "/pages/ring-builder?start=diamond&shape=Oval",
