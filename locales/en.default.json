@@ -9,11 +9,9 @@
  */
 {
   "product_appointments": {
-    "book_appointment": "Book an appointment",
-    "in_person": "Book a New York Visit",
-    "virtual": "Book a Video Consultation",
-    "in_person_short": "New York visit",
-    "virtual_short": "Video consultation",
+    "book_appointment": "Book a Private Viewing",
+    "private_viewing": "Book a Private Viewing",
+    "viewing_note": "In person in New York City or by FaceTime",
     "ask_about_diamond": "Ask about this diamond",
     "email_about_piece": "Email us about this piece",
     "email_about_stone": "Ask about this stone",
@@ -997,9 +995,8 @@
     "ask_stone": "Ask about this stone",
     "ask_setting": "Ask about this setting",
     "book_viewing": "Book a consultation",
-    "book_in_person": "Book a New York Visit",
-    "book_virtual": "Book a Video Consultation",
-    "meeting_note": "Compare diamonds and ring options by video. In-person appointments are available in New York City.",
+    "book_private_viewing": "Book a Private Viewing",
+    "meeting_note": "In person in New York City or by FaceTime.",
     "band_match": "Matches your {{ metal }} setting",
     "band_other": "Other metals",
     "size_guide": "Ring size guide",
@@ -1108,7 +1105,7 @@
     "ring_interest": "An engagement ring or wedding bands",
     "consult_success": "Thank you — your request has been received. We’ll contact you to arrange your consultation.",
     "build_attached": "Your ring build is attached to this request.",
-    "consult_ring_intro": "Compare natural or lab-grown diamonds, settings and wedding bands with Laura, in New York or by video. Your saved build gives us a place to start.",
+    "consult_ring_intro": "Compare natural or lab-grown diamonds, settings and wedding bands with Laura, in person in New York City or by FaceTime. Your saved build gives us a place to start.",
     "consult_ring_title": "Plan your ring with Laura"
   },
   "navigation_simple": {

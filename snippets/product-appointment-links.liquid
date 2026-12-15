@@ -1,9 +1,10 @@
 {% doc %}
-  Displays the in-person and virtual booking links on product pages.
+  Books a private viewing on the product page. The client chooses in person
+  in New York City or FaceTime on the Calendly event.
   @param {string} section_id - The containing section ID.
   @param {product} product - The product the shopper is viewing.
   @param {string} [product_title] - The title displayed on the page.
-  @param {boolean} [short_labels] - Use shorter booking labels in the diamond service card.
+  @param {boolean} [hide_note] - Hide the location line when the parent already states it.
 {% enddoc %}
 
 {%- assign booking_dialog_id = 'PdpBooking-' | append: section_id -%}
@@ -12,17 +13,11 @@
 {{ shop.url }}{{ product.url }}
 {%- endcapture -%}
 {%- assign encoded_booking_note = booking_note | url_encode -%}
-{%- liquid
-  assign in_person_key = 'product_appointments.in_person'
-  assign virtual_key = 'product_appointments.virtual'
-  if short_labels
-    assign in_person_key = 'product_appointments.in_person_short'
-    assign virtual_key = 'product_appointments.virtual_short'
-  endif
--%}
+{%- unless hide_note -%}
+  <p class="product-appointment__note">{{ 'product_appointments.viewing_note' | t }}</p>
+{%- endunless -%}
 <div class="product-appointment-links">
-  <a href="https://calendly.com/hello-lauramilman/virtual-meeting?a1={{ encoded_booking_note }}" data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="{{ booking_dialog_id }}">{{ virtual_key | t }}</a>
-  <a href="https://calendly.com/hello-lauramilman/30min?a1={{ encoded_booking_note }}" data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="{{ booking_dialog_id }}">{{ in_person_key | t }}</a>
+  <a href="https://calendly.com/hello-lauramilman/virtual-meeting?a1={{ encoded_booking_note }}" data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="{{ booking_dialog_id }}">{{ 'product_appointments.private_viewing' | t }}</a>
 </div>
 
 <dialog class="pdp-dialog pdp-dialog--booking" id="{{ booking_dialog_id }}" aria-labelledby="{{ booking_dialog_id }}-title">
@@ -34,10 +29,14 @@
 </dialog>
 
 {% stylesheet %}
+  .product-appointment__note {
+    margin: 0.75rem 0 0.45rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+
   .product-appointment-links {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.4rem 0.75rem;
     margin-block: 0.75rem;
   }
 
@@ -45,10 +44,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    width: 100%;
+    max-width: 28rem;
     min-height: 44px;
-    padding: 0.35rem 0.75rem;
-    border: 1px solid currentColor;
-    color: var(--wine, #49172b);
+    padding: 0.55rem 0.9rem;
+    border: 1px solid var(--wine, #49172b);
+    background: var(--wine, #49172b);
+    color: #fff9ef;
     font-size: 0.875rem;
     line-height: 1.35;
     text-align: center;

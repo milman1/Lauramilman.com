@@ -78,19 +78,21 @@ for(const width of [1440,390,320]) {
  assert.equal(await p.locator('[data-diamond-build]').isVisible(),false);
  assert.equal(await p.locator('[data-diamond-settings]').isVisible(),true,'matching settings stay on show');
  const bookingLinks = p.locator('.product-appointment-links a');
- assert.deepEqual(await bookingLinks.evaluateAll(links => links.map(link => link.origin + link.pathname)), [
-  'https://calendly.com/hello-lauramilman/virtual-meeting',
-  'https://calendly.com/hello-lauramilman/30min'
- ]);
- for (const link of await bookingLinks.all()) assert.equal(await link.isVisible(), true);
- assert.equal(new Set(await bookingLinks.evaluateAll(links => links.map(link => link.getBoundingClientRect().top))).size, 1);
+ assert.equal(await bookingLinks.count(), 1);
+ assert.equal((await bookingLinks.innerText()).trim(), 'Book a Private Viewing');
+ assert.equal(await bookingLinks.evaluate(link => link.origin + link.pathname), 'https://calendly.com/hello-lauramilman/virtual-meeting');
+ assert.match(await p.locator('.dpdp-service__meet > p').innerText(), /in New York City or by FaceTime/);
+ const askBox = await p.locator('.dpdp-service__meet').getByRole('link', { name: 'Ask about this diamond' }).boundingBox();
+ const bookingBox = await bookingLinks.boundingBox();
+ if (width >= 600) assert.ok(Math.abs(bookingBox.y - askBox.y) < 2, 'booking and question sit on one row');
+ else assert.ok(askBox.y > bookingBox.y + 20, 'booking and question stack on a narrow screen');
  assert.equal(await p.locator('.dsp__card').count(),3);
  const first=p.locator('.dsp__card').first();assert.match(await first.innerText(),/Setting from \$1,200/);assert.match(await first.innerText(),/With this diamond from \$1,417/);
  for(const link of await p.locator('.dsp__link, .dsp__all, [data-diamond-build] a').evaluateAll(links=>links.map(a=>a.href))) {const u=new URL(link);assert.equal(u.pathname,'/pages/ring-builder');assert.equal(u.searchParams.get('diamond'),'lg-test');}
  const cardURL=new URL(await first.locator('a').getAttribute('href'),'https://lmny.test');assert.equal(cardURL.searchParams.get('setting'),'setting-2');
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  const tops=await p.locator('.dpdp__stat').evaluateAll(els=>els.map(e=>e.getBoundingClientRect().top));assert.equal(new Set(tops).size,1);
- if(process.env.LMNY_DIAMOND_PREVIEW && width!==320){await p.locator('.dsp').scrollIntoViewIfNeeded();await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:process.env.LMNY_DIAMOND_PREVIEW+'/build-'+width+'.png',fullPage:true});}
+ if(process.env.LMNY_DIAMOND_PREVIEW && width!==320){await p.locator('.dsp').scrollIntoViewIfNeeded();await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:process.env.LMNY_DIAMOND_PREVIEW+'/build-'+width+'.png',fullPage:true});await p.locator('.dpdp-service__meet').screenshot({path:process.env.LMNY_DIAMOND_PREVIEW+'/viewing-'+width+'.png'});}
  await p.locator('[data-diamond-choice] input[value="diamond"]').focus();await p.keyboard.press('ArrowRight');
  assert.equal(await p.locator('[data-diamond-build]').isVisible(),true);assert.equal(await p.locator('[data-diamond-buy]').isVisible(),false);
  await p.keyboard.press('ArrowLeft');
@@ -135,6 +137,7 @@ console.log('PASS unavailable/no-matching-setting fallback, native Buy now check
   assert.equal(bookingUrl.searchParams.get('a1'), productNote);
   assert.equal(bookingUrl.searchParams.get('embed_domain'), 'lmny.test');
   await frame.contentFrame().getByRole('heading', { name: 'Calendly booking' }).waitFor();
+  if (process.env.LMNY_DIAMOND_PREVIEW) await booking.screenshot({ path: process.env.LMNY_DIAMOND_PREVIEW + '/booking-dialog.png' });
   assert.equal(p.url(), 'https://lmny.test/products/lg-test');
   await booking.getByRole('button', { name: 'Close' }).click();
   assert.equal(await booking.isVisible(), false);

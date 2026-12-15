@@ -53,10 +53,10 @@ a.dpdp-service__tile { border-color: #ae8339; }
 .dpdp-service__value { font-family: var(--font-heading, Georgia, serif); font-size: clamp(1rem, 3.8vw, 1.35rem); line-height: 1.1; }
 .dpdp-service__label { font-size: .68rem; letter-spacing: .08em; line-height: 1.35; text-transform: uppercase; color: #695d50; }
 .dpdp-service__note { margin: .45rem 0 1rem; color: #695d50; font-size: .82rem; line-height: 1.5; }
-/* "Meet Laura": video, New York and the question form share one row of equal boxes. */
+/* "Meet Laura": the private viewing and the question form share one row. */
 .dpdp-service__meet {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: .45rem;
   background: #f5f0e8;
   padding: .8rem .95rem;
@@ -91,6 +91,14 @@ a.dpdp-service__tile { border-color: #ae8339; }
   text-transform: none;
   text-decoration: none;
 }
+.dpdp-service__meet .product-appointment-links a {
+  background: #481729;
+  border-color: #481729;
+  color: #fff9ef;
+}
 .dpdp-service__meet #PdpInquire { scroll-margin-top: 8rem; }
 .dpdp-service a:focus-visible { outline: 2px solid #49172b; outline-offset: 2px; }
+@media (max-width: 600px) {
+  .dpdp-service__meet { grid-template-columns: 1fr; row-gap: .45rem; }
+}
 

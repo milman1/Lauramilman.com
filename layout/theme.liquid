@@ -30,7 +30,7 @@
       if request.page_type == 'index'
         assign seo_page_title = 'Lab-Grown & Natural Diamonds | Laura Milman New York'
         assign seo_social_title = seo_page_title
-        assign seo_meta_description = 'Explore lab-grown and natural diamonds, custom engagement rings, and diamond jewelry. Work with your personal jeweler in New York or by video.'
+        assign seo_meta_description = 'Explore lab-grown and natural diamonds, custom engagement rings, and diamond jewelry. Work with your personal jeweler in New York City or by FaceTime.'
       elsif request.page_type == 'collection' and seo_meta_description == blank
         capture seo_meta_description
           echo 'Explore '
@@ -222,7 +222,7 @@
       {%- if org_logo != blank -%}
       "logo": {{ org_logo | image_url: width: 600 | prepend: 'https:' | json }},
       {%- endif -%}
-      "description": "Laura Milman New York is a jeweler in New York's Diamond District with more than 30 years in the trade: lab-grown and natural diamonds you can see in person or by video, custom engagement rings, signed estate jewelry, 14K gold chains and pre-owned watches.",
+      "description": "Laura Milman New York is a jeweler in New York's Diamond District with more than 30 years in the trade: lab-grown and natural diamonds you can see in person or by FaceTime, custom engagement rings, signed estate jewelry, 14K gold chains and pre-owned watches.",
       "slogan": "Your personal jeweler in New York's Diamond District.",
       "founder": {
         "@type": "Person",
