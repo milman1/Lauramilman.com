@@ -916,3 +916,11 @@ dialog.lm-compare {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
+
+.lm-compare button[data-review-picks] {
+  width: 100%;
+  margin-top: .75rem;
+  background: #432e24;
+  color: #fffaf4;
+  text-decoration: none;
+}

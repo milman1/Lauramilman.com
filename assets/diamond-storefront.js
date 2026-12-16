@@ -237,7 +237,7 @@
     var handle = productHandle(stone);
     var checked = picks.has(handle);
     var specs = [stone.kind || cfg.kind, stone.carat, stone.shape, stone.color,
-      stone.clarity, stone.cut, stone.measurements, stone.lab, stone.cert_number];
+      stone.clarity, stone.cut, stone.measurements, stone.lab, stone.cert_number, stone.stock_ref];
     return '<label class="lm-pick"><input type="checkbox" data-pick="' + escapeAttr(handle) +
       '" data-specs="' + escapeAttr(JSON.stringify(specs)) + '" aria-label="Compare ' +
       escapeAttr(title + ', ' + handle) + '"' + (checked ? ' checked' : picks.size >= 3 ? ' disabled' : '') +
@@ -326,6 +326,18 @@
       };
       remove.insertCell().append(button);
     });
+    var review = comparison.querySelector('[data-review-picks]');
+    review.hidden = !document.querySelector('#DiamondReserveDialog [data-reserve-product]');
+    review.dataset.reserveTitle = handles.length + ' selected diamonds';
+    review.dataset.reserveStock = handles.map(function (handle) { return picks.get(handle)[9]; }).join(', ');
+    review.dataset.reserveUrl = handles.map(function (handle) {
+      return location.origin + '/products/' + handle;
+    }).join('\n');
+    review.dataset.reviewPicks = handles.map(function (handle, i) {
+      var s = picks.get(handle);
+      return [String.fromCharCode(65 + i), s[0] === 'lab' ? 'Lab-grown' : 'Natural',
+        s[1] + ' ct', s[2], s[3], s[4], s[7], s[8], handle].filter(Boolean).join(' · ');
+    }).join('\n');
     comparison.showModal();
   }
 
@@ -339,7 +351,9 @@
     comparison.className = 'lm-compare';
     comparison.setAttribute('aria-label', 'Compare diamonds');
     comparison.innerHTML = '<form method="dialog"><h2>Compare diamonds</h2><button autofocus>Close</button></form>' +
-      '<table aria-label="Selected diamonds"></table>';
+      '<table aria-label="Selected diamonds"></table>' +
+      '<button type="button" data-reserve-stone data-review-picks aria-haspopup="dialog">Ask Laura to review these diamonds</button>';
+    comparison.querySelector('[data-review-picks]').onclick = function () { comparison.close(); };
     document.body.append(comparison);
     compareBar.querySelector('[data-compare]').onclick = showComparison;
     compareBar.querySelector('[data-clear]').onclick = function () {

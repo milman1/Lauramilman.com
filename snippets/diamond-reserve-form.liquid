@@ -18,6 +18,7 @@
         <p class="lm-reserve__status lm-reserve__status--error" role="alert" data-reserve-result>Your question did not send. Please check your email address and try again.</p>
       {%- endif -%}
       <p class="lm-reserve__intro">Ask about <strong data-reserve-label>this stone</strong>. We will reply by email.</p>
+      <ol data-reserve-picks hidden></ol>
       <input type="hidden" name="contact[request_type]" value="Diamond question">
       <input type="hidden" name="contact[product]" value="" data-reserve-product>
       <input type="hidden" name="contact[product_url]" value="" data-reserve-url-field>
@@ -113,6 +114,7 @@
     cursor: pointer;
     color: #2C1810;
   }
+  [data-reserve-picks] { padding-left: 1.5rem; font-size: .875rem; overflow-wrap: anywhere; }
   .lm-reserve__intro,
   .lm-reserve__status {
     margin: 0 0 0.85rem;
@@ -182,12 +184,29 @@
       var title = btn.getAttribute('data-reserve-title') || 'this stone';
       var label = dialog.querySelector('[data-reserve-label]');
       if (label) label.textContent = title;
+      var review = btn.hasAttribute('data-review-picks');
+      var list = field('picks');
+      if (list) {
+        list.replaceChildren();
+        list.hidden = !review;
+        if (review) btn.dataset.reviewPicks.split('\n').forEach(function (summary) {
+          var item = document.createElement('li');
+          item.textContent = summary;
+          list.append(item);
+        });
+        dialog.querySelector('#DiamondReserveTitle').textContent = review ? 'Ask Laura to review your diamonds' : 'Ask about this stone';
+        dialog.querySelector('[name="contact[request_type]"]').value = review ? 'Diamond comparison' : 'Diamond question';
+        dialog.querySelector('[type="submit"]').textContent = review ? 'Request a review' : 'Send question';
+        var body = dialog.querySelector('#DiamondReserve-body');
+        if (!body.dataset.singleHint) body.dataset.singleHint = body.placeholder;
+        body.placeholder = review ? 'Tell Laura your budget and what matters most to you.' : body.dataset.singleHint;
+      }
       var product = field('product');
       var url = field('url-field');
       var stock = field('stock-field');
       var price = field('price-field');
-      if (product) product.value = title;
-      if (url) url.value = absoluteUrl(btn.getAttribute('data-reserve-url') || '');
+      if (product) product.value = review ? btn.dataset.reviewPicks : title;
+      if (url) url.value = review ? btn.dataset.reserveUrl : absoluteUrl(btn.getAttribute('data-reserve-url') || '');
       if (stock) stock.value = btn.getAttribute('data-reserve-stock') || '';
       if (price) price.value = btn.getAttribute('data-reserve-price') || '';
       if (typeof dialog.showModal === 'function') dialog.showModal();

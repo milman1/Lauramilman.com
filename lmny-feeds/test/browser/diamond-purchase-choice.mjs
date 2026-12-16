@@ -214,6 +214,7 @@ for (const width of [390, 1440]) {
   kind, shape, stock_ref:String(i+1), carat:2+i/10, color:'F', clarity:'VS1',
   cut:'Excellent', lab:'IGI', cert_number:'12345678900'+i, retail_usd:900, image_urls:[],
  }));
+ const reserve = await liquid.parseAndRender(read('snippets/diamond-reserve-form.liquid'), {form:{}});
  const checks = [];
  await page.route('**/*', async route => {
   const path = new URL(route.request().url()).pathname;
@@ -230,7 +231,7 @@ for (const width of [390, 1440]) {
    <meta name="viewport" content="width=device-width, initial-scale=1">
    <div class="lm-dfilter" id="lm-diamond-api" data-kind="${kind}" data-api-base="https://lmny.test/inventory">
     <form id="DiamondFilterForm"><button type="submit">Search</button></form>
-    <div id="lm-diamond-results" class="lm-dfilter__results-host"></div>
+    <div id="lm-diamond-results" class="lm-dfilter__results-host"></div>${reserve}
    </div>`});
  });
  await page.goto('https://lmny.test/collections/diamonds');
@@ -260,6 +261,21 @@ for (const width of [390, 1440]) {
  assert.ok(await boxes.nth(3).isEnabled());
  await open.click();
  assert.equal(await dialog.locator('thead th').count(),3);
+ await dialog.locator('[data-review-picks]').click();
+ const inquiry = page.locator('#DiamondReserveDialog');
+ await inquiry.waitFor();
+ assert.equal(await inquiry.locator('li').count(),2);
+ assert.equal(await inquiry.locator('[data-reserve-url-field]').inputValue(),
+  [1,2].map(i=>'https://lmny.test/products/'+prefix+i).join('\n'));
+ assert.equal(await inquiry.locator('[data-reserve-stock-field]').inputValue(),'1, 2');
+ assert.equal(await inquiry.locator('[name="contact[request_type]"]').inputValue(),'Diamond comparison');
+ await inquiry.locator('[data-reserve-close]').click();
+ await page.locator('.lm-stone-card__reserve').first().click();
+ assert.equal(await inquiry.locator('li').count(),0);
+ assert.equal(await inquiry.locator('[name="contact[request_type]"]').inputValue(),'Diamond question');
+ await page.keyboard.press('Escape');
+ await inquiry.waitFor({state:'hidden'});
+ await open.click();
  await page.keyboard.press('Escape');
  await dialog.waitFor({state:'hidden'});
  await page.locator('[data-clear]').click();
