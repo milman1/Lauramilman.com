@@ -841,6 +841,13 @@
     background: var(--cream, #FAF6F0);
   }
 
+  /* Desktop: a full-column square pushed the photo past the fold and made
+     the piece look blown up. Size the stage to the screen height so the
+     whole photo or video shows, between 420 and 540px. */
+  @media (min-width: 993px) {
+    .product-gallery__main { max-width: clamp(420px, calc(100vh - 360px), 540px); }
+  }
+
   .pdp-media__placeholder {
     width: 100%;
     height: 100%;
