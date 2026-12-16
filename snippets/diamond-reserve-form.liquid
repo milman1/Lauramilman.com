@@ -82,6 +82,9 @@
   }
   .lm-reserve__dialog {
     width: min(440px, calc(100vw - 2rem));
+    margin: auto;
+    max-height: 90dvh;
+    overflow: auto;
     padding: 0;
     border: 1px solid #DDD5C5;
     border-radius: 6px;
@@ -124,7 +127,7 @@
   .lm-reserve__status--error { color: #9B2C2C; }
   .lm-reserve__row {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.6rem;
   }
   .lm-reserve__field {

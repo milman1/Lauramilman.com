@@ -25,7 +25,7 @@ liquid.registerTag('form', {
   const stream=this.liquid.parser.parseStream(tokens).on('tag:endform',()=>stream.stop()).on('template',t=>this.templates.push(t));stream.start();
  },
  *render(ctx,emitter) {
-  emitter.write(this.product ? '<form id="diamond-form-test" action="/cart/add" method="post" data-product-form>' : '<form id="'+this.formId+'" action="/contact" method="post">');
+  emitter.write(this.product ? '<form id="diamond-form-test" action="/cart/add" method="post" data-product-form>' : '<form id="'+this.formId+'" class="'+(this.formId === "DiamondReserveForm" ? "lm-reserve__form" : "")+'" action="/contact" method="post">');
   yield this.liquid.renderer.renderTemplates(this.templates,ctx,emitter);emitter.write('</form>');
  }
 });
@@ -300,6 +300,10 @@ for (const width of [390, 1440]) {
  await dialog.locator('[data-review-picks]').click();
  const inquiry = page.locator('#DiamondReserveDialog');
  await inquiry.waitFor();
+ const bounds = await inquiry.boundingBox();
+ assert.ok(Math.abs(bounds.x + bounds.width/2 - width/2) <= 1);
+ assert.ok(Math.abs(bounds.y + bounds.height/2 - 420) <= 1);
+ assert.ok(await inquiry.evaluate(el=>el.scrollWidth <= el.clientWidth));
  assert.equal(await inquiry.locator('li').count(),2);
  assert.equal(await inquiry.locator('[data-reserve-url-field]').inputValue(),
   [1,2].map(i=>'https://lmny.test/products/'+prefix+i).join('\n'));

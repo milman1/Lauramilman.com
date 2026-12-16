@@ -308,7 +308,7 @@
       });
     });
     var prices = row('Price');
-    var remove = row('Selection');
+    var remove = row('Edit');
     handles.forEach(function (handle, i) {
       var cell = prices.insertCell();
       cell.setAttribute('aria-live', 'polite');
