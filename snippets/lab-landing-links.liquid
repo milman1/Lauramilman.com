@@ -1,11 +1,16 @@
 {%- comment -%}
-  "Popular searches" links to the lab-grown shape and size pages, so
+  "Popular searches" links to the diamond shape and size pages, so
   visitors and crawlers can reach them. A link shows only when its collection
   exists and has stones, so nothing points at a page that is not live yet.
 {%- endcomment -%}
 {%- liquid
-  assign handles = '2-carat-round-lab-grown-diamonds,1-5-carat-round-lab-grown-diamonds,1-carat-round-lab-grown-diamonds,2-carat-oval-lab-grown-diamonds,3-carat-round-lab-grown-diamonds,1-5-carat-oval-lab-grown-diamonds,3-carat-oval-lab-grown-diamonds,3-carat-radiant-lab-grown-diamonds,4-carat-round-lab-grown-diamonds,4-carat-oval-lab-grown-diamonds,5-carat-and-up-round-lab-grown-diamonds,5-carat-and-up-oval-lab-grown-diamonds' | split: ','
-  if quick
+  assign handles = '2-carat-round-lab-grown-diamonds,1-5-carat-round-lab-grown-diamonds,1-carat-round-lab-grown-diamonds,2-carat-oval-lab-grown-diamonds,3-carat-round-lab-grown-diamonds,1-5-carat-oval-lab-grown-diamonds,3-carat-oval-lab-grown-diamonds,3-carat-radiant-lab-grown-diamonds,4-carat-round-lab-grown-diamonds,4-carat-oval-lab-grown-diamonds,5-carat-and-up-round-lab-grown-diamonds,5-carat-and-up-oval-lab-grown-diamonds,2-carat-emerald-lab-grown-diamonds,3-carat-emerald-lab-grown-diamonds,2-carat-radiant-lab-grown-diamonds,2-carat-pear-lab-grown-diamonds' | split: ','
+  assign origin_label = 'lab-grown'
+  if collection.handle == 'natural-diamonds'
+    assign origin_label = 'natural'
+    assign handles = '1-carat-oval-natural-diamonds,1-carat-round-natural-diamonds,2-carat-oval-natural-diamonds,2-carat-round-natural-diamonds' | split: ','
+    assign labels = '1 ct Oval,1 ct Round,2 ct Oval,2 ct Round' | split: ','
+  elsif quick
     assign handles = '2-carat-oval-lab-grown-diamonds,3-carat-oval-lab-grown-diamonds,2-carat-round-lab-grown-diamonds,3-carat-radiant-lab-grown-diamonds' | split: ','
     assign labels = '2 ct Oval,3 ct Oval,2 ct Round,3 ct Radiant' | split: ','
   endif
@@ -21,8 +26,8 @@
   {%- endfor -%}
 {%- endcapture -%}
 {%- if shown > 0 -%}
-  <nav class="lm-popular{% if quick %} lm-popular--quick{% endif %}" aria-label="Popular lab-grown searches">
-    {%- unless quick -%}<h2 class="lm-popular__title">Popular lab-grown searches</h2>{%- endunless -%}
+  <nav class="lm-popular{% if quick %} lm-popular--quick{% endif %}" aria-label="Popular {{ origin_label }} searches">
+    {%- unless quick -%}<h2 class="lm-popular__title">Popular {{ origin_label }} searches</h2>{%- endunless -%}
     <ul class="lm-popular__list" role="list">{{ links }}</ul>
   </nav>
   <style>
