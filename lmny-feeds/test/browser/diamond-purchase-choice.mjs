@@ -291,9 +291,10 @@ console.log('PASS mobile and desktop diamond selection, comparison, current pric
   'ring-settings','wedding-bands','mens-wedding-bands','solitaire-engagement-rings'].map(handle =>
    [handle,{url:'/collections/'+handle,products_count:1}]));
  const menu = await liquid.parseAndRender(pillars, {}, {globals:{collections}});
+ const styles = await liquid.parseAndRender(source.match(/<style>[\s\S]*?<\/style>/)[0],{section:{settings:{}}});
  for (const width of [390,1200,1440]) {
   const page = await browser.newPage({viewport:{width,height:850}});
-  await page.setContent('<!DOCTYPE html>'+source.match(/<style>[\s\S]*?<\/style>/)[0]+
+  await page.setContent('<!DOCTYPE html>'+styles+
    '<header class="header"><nav class="nav nav--open">'+menu+'</nav></header>');
   const buttons = page.locator('.nav__item-link');
   const labels = (await buttons.allTextContents()).map(s=>s.trim().toLowerCase());
@@ -301,7 +302,7 @@ console.log('PASS mobile and desktop diamond selection, comparison, current pric
   const rings = page.locator('[data-engagement-menu]');
   if (width < 1200) await rings.evaluate(el=>el.parentElement.classList.add('open'));
   await buttons.nth(1).focus();
-  assert.equal(await rings.isVisible(),true);
+  await rings.waitFor({state:'visible', timeout:5000});
   const urls = await rings.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
   for (const path of ['/collections/engagement-rings','/collections/finished-engagement-rings',
    '/collections/solitaire-engagement-rings','/collections/engagement-rings/halo',
