@@ -68,7 +68,7 @@
 {%- if can_compare -%}
   <script src="{{ 'diamond-comparison.js' | asset_url }}" defer></script>
 {%- endif -%}
-<section class="dpdp{% if is_lab %} dpdp--navy{% endif %}" data-diamond-purchase data-diamond-handle="{{ product.handle | escape }}" data-diamond-origin="{% if is_lab %}lab{% else %}natural{% endif %}">
+<section class="dpdp{% if is_lab %} dpdp--navy{% endif %}" data-diamond-purchase data-diamond-handle="{{ product.handle | escape }}" data-diamond-origin="{% if is_lab %}lab{% else %}natural{% endif %}"{% if product.featured_media %} data-matte-src="{{ product.featured_media | image_url: width: 40 }}"{% endif %}>
   <div class="dpdp__container">
 
     <nav class="dpdp__crumbs" aria-label="Breadcrumb">
@@ -454,6 +454,36 @@
      to the screen height so the whole frame shows, between 420 and 540px. */
   @media (min-width: 901px) {
     .dpdp__stage { max-width: clamp(420px, calc(100vh - 360px), 540px); }
+  }
+
+  /* Supplier stills and videos are cropped tight, so the stone touched the
+     frame edges and looked blown up. Inset the media in a matte and feather
+     its edges into it, so the stone reads as zoomed out rather than boxed.
+     The photo's matte is sampled from the photo itself by the script below;
+     the video's matches the Belgium Dia studio grey of its 360 videos.
+     The supplier's framed 360 viewers keep their own framing. */
+  .dpdp__stage:not(:has(iframe)) {
+    background: var(--dpdp-matte, rgb(201, 203, 204));
+    padding: 4%;
+  }
+  .dpdp__stage[data-pane-body="video"]:not(:has(iframe)) {
+    background: rgb(201, 203, 204);
+  }
+  .dpdp__stage:not(:has(iframe)) img,
+  .dpdp__stage:not(:has(iframe)) video {
+    object-fit: contain;
+    background: transparent;
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
+      linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to right, transparent, #000 14%, #000 86%, transparent),
+      linear-gradient(to bottom, transparent, #000 14%, #000 86%, transparent);
+    mask-composite: intersect;
+  }
+  @media (min-width: 901px) {
+    .dpdp__stage:not(:has(iframe)) { padding: 7%; }
   }
 
   .dpdp__nomedia {
@@ -862,6 +892,31 @@
        if the supplier link is dead. */
     var videoDefault = root.querySelector('.dpdp__tab[data-video-default]');
     if (videoDefault) videoDefault.click();
+
+    /* Match the matte around the stone to the photo's backdrop: average
+       the corner pixels of a small copy of the featured image (Shopify
+       CDN, same origin, so the canvas can read it). */
+    var matteSrc = root.dataset.matteSrc;
+    if (matteSrc && window.HTMLCanvasElement) {
+      var probe = new Image();
+      probe.onload = function () {
+        try {
+          var c = document.createElement('canvas');
+          var w = c.width = probe.naturalWidth;
+          var h = c.height = probe.naturalHeight;
+          var ctx = c.getContext('2d');
+          ctx.drawImage(probe, 0, 0);
+          var pts = [[1, 1], [w - 2, 1], [1, h - 2], [w - 2, h - 2]];
+          var r = 0, g = 0, b = 0;
+          pts.forEach(function (pt) {
+            var d = ctx.getImageData(pt[0], pt[1], 1, 1).data;
+            r += d[0]; g += d[1]; b += d[2];
+          });
+          root.style.setProperty('--dpdp-matte', 'rgb(' + Math.round(r / 4) + ',' + Math.round(g / 4) + ',' + Math.round(b / 4) + ')');
+        } catch (err) {}
+      };
+      probe.src = matteSrc;
+    }
 
     /* Thumbnails swap the main image, and bring the photo forward if the
        video is showing. */
