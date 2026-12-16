@@ -968,7 +968,7 @@ dialog.lm-compare {
   #lm-diamond-api .lm-dfilter__toolbar { flex-direction: row; align-items: center; }
   #lm-diamond-api .lm-dfilter__count { width: 100%; }
   #lm-diamond-api .lm-dfilter__sort { margin-left: 0; min-width: 0; width: auto; flex: 1; }
-  #lm-diamond-api .lm-dfilter__sort label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  #lm-diamond-api .lm-dfilter__sort label { display: block; position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   #lm-diamond-api .lm-dfilter__sort select { min-width: 0; width: 100%; min-height: 44px; }
   .lm-views button { min-width: 44px; }
   .lm-priorities button { flex: 1; padding: .45rem .2rem; }

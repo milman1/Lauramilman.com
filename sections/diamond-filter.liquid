@@ -179,7 +179,7 @@
     {% render 'diamond-api-filter-form', form_url: form_url, carat_floor: carat_floor, carat_ceil: carat_ceil, price_floor: price_floor, price_ceil: price_ceil, shape_order: shape_order, clarity_order: clarity_order, color_order: color_order, cut_order: cut_order, fold_shapes: true %}
 
   {%- unless search_only -%}
-    <div class="lm-priorities" data-priorities hidden>
+    <div class="lm-priorities" id="lm-diamond-priorities" data-priorities hidden>
       <div role="group" aria-label="Shopping priority">
         <button type="button" data-priority="value" aria-pressed="false">Best value</button>
         <button type="button" data-priority="size" aria-pressed="false">Maximum size</button>

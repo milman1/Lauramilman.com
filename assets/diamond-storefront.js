@@ -998,7 +998,7 @@
   /* ── Grade scale / shape / range paint (same UX as facet version) ── */
   // Presets use server-side filters and ordering across the entire result set.
   function wireSearchTools() {
-    var tools = root.querySelector('[data-priorities]');
+    var tools = document.getElementById('lm-diamond-priorities');
     var views = root.querySelector('.lm-views');
     if (!tools || !views || !resultsEl || !sortEl || !form || searchOnly) return;
     var presets = {
