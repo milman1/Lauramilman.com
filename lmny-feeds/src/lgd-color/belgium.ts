@@ -25,8 +25,9 @@
  *
  * Availability is a trade status code, not the word "available". Belgium Dia's
  * published sample (the same Stock_No D3632 shape as the schema fixture) sends
- * `"Availability": "G"` for guaranteed. Memo, hold, sold, and not-available
- * stay excluded. A blank field is not treated as a refusal: the feed itself
+ * `"Availability": "G"` for guaranteed. Memo counts as available for this
+ * source (merchant decision 2026-12-16); hold, sold, and not-available stay
+ * excluded. A blank field is not treated as a refusal: the feed itself
  * is the in-stock list, matching the white sync.
  */
 import { pathToFileURL } from 'node:url';
@@ -79,12 +80,13 @@ const AVAILABLE_VALUES = new Set([
   '1',
   'stps',
   'subject to prior sale',
-]);
-/** Memo, hold, sold, and explicit not-available. Checked before the available set. */
-const UNAVAILABLE_VALUES = new Set([
+  // Memo stones are listed (merchant decision 2026-12-16, Belgium Dia colored only).
   'memo',
   'on memo',
   'm',
+]);
+/** Hold, sold, and explicit not-available. Checked before the available set. */
+const UNAVAILABLE_VALUES = new Set([
   'hold',
   'on hold',
   'h',
@@ -328,7 +330,7 @@ export const BELGIUM_SOURCE = {
   normalize: normalizeBelgiumFeed,
   owns: ownsBelgium,
   reportPath: 'out/belgium-color-report.json',
-  // A complete feed whose colored rows are all memo, hold, sold, or not
+  // A complete feed whose colored rows are all hold, sold, or not
   // available is a real empty catalog. Warn and write nothing. An unrecognized
   // code still fails the run so the histogram can be diagnosed.
   emptyEligible: 'warn' as const,
