@@ -1,4 +1,5 @@
 # Publishes verified loose-lab drafts to the Online Store only.
+# A publication read that lags is retried before the product is put back to draft.
 # Shares the feed-sync lock so it does not overlap the hourly cycle.
 name: Stock v7 activate
 

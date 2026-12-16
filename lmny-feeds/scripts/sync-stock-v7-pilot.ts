@@ -298,11 +298,28 @@ async function main(): Promise<void> {
         'mutation($input:ProductUpdateInput!){productUpdate(product:$input){userErrors{field message}}}',{input:{id,status:'ACTIVE'}});
       if(activation.productUpdate.userErrors.length) throw new Error('Pilot activation failed');
       try{
-        if((await shop.publishToChannels(id,[online])).length||!await verifyPublication(id)) throw new Error('Pilot Online Store publication not verified');
-        active.set(p.ref,await activePhoto(id));
-      }catch{
+        let published = false;
+        for (let attempt = 0; attempt < 3 && !published; attempt++) {
+          if ((await shop.publishToChannels(id,[online])).length) throw new Error('Pilot Online Store publication not verified');
+          published = await verifyPublication(id);
+          if (!published) await new Promise(resolve => setTimeout(resolve, 2000));
+        }
+        if (!published) throw new Error('Pilot Online Store publication not verified');
+        let photo = '';
+        for (let attempt = 0; attempt < 3 && !photo; attempt++) {
+          try { photo = await activePhoto(id); }
+          catch (error) {
+            if (attempt === 2) throw error;
+            await new Promise(resolve => setTimeout(resolve, 2000));
+          }
+        }
+        active.set(p.ref, photo);
+      }catch(error){
+        const reason = error instanceof Error && /^Pilot |^Stock /.test(error.message)
+          ? error.message.replace(/https?:\/\/\S+/g, '[url]')
+          : 'Pilot activation check failed';
         if((await shop.draftProduct(id)).length) throw new Error('Pilot publication and rollback failed: inspect the product now');
-        throw new Error('Pilot publication could not be verified; reverted to draft');
+        throw new Error(`${reason}; reverted to draft`);
       }
     }else if(p.action==='reprice'&&p.product&&p.offer){
       const id=p.product.id;
