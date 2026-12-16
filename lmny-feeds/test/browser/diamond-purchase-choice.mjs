@@ -283,5 +283,35 @@ for (const width of [390, 1440]) {
  await page.close();
 }
 console.log('PASS mobile and desktop diamond selection, comparison, current prices and unavailable offers.');
+// Render the actual header menu markup, including Shopify's global collections.
+{
+ const source = read('sections/header.liquid');
+ const pillars = source.slice(source.indexOf('{%- capture caret'),source.indexOf('<div class="lmhh__mextra">'));
+ const collections = Object.fromEntries(['engagement-rings','lab-grown-engagement-rings','finished-engagement-rings',
+  'ring-settings','wedding-bands','mens-wedding-bands','solitaire-engagement-rings'].map(handle =>
+   [handle,{url:'/collections/'+handle,products_count:1}]));
+ const menu = await liquid.parseAndRender(pillars, {}, {globals:{collections}});
+ for (const width of [390,1200,1440]) {
+  const page = await browser.newPage({viewport:{width,height:850}});
+  await page.setContent('<!DOCTYPE html>'+source.match(/<style>[\s\S]*?<\/style>/)[0]+
+   '<header class="header"><nav class="nav nav--open">'+menu+'</nav></header>');
+  const buttons = page.locator('.nav__item-link');
+  const labels = (await buttons.allTextContents()).map(s=>s.trim().toLowerCase());
+  assert.deepEqual(labels.slice(0,3),['loose diamonds','engagement rings','wedding']);
+  const rings = page.locator('[data-engagement-menu]');
+  if (width < 1200) await rings.evaluate(el=>el.parentElement.classList.add('open'));
+  await buttons.nth(1).focus();
+  assert.equal(await rings.isVisible(),true);
+  const urls = await rings.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
+  for (const path of ['/collections/engagement-rings','/collections/finished-engagement-rings',
+   '/collections/solitaire-engagement-rings','/collections/engagement-rings/halo',
+   '/pages/ring-builder?start=diamond','/pages/ring-builder?start=setting']) assert.ok(urls.includes(path),path);
+  assert.ok(urls.every(url=>url && !url.includes('wedding-bands')));
+  assert.equal(await page.locator('[data-wedding-menu] a[href="/collections/wedding-bands"]').count(),1);
+  assert.ok(await buttons.evaluateAll(items=>items.every(el=>el.getBoundingClientRect().left>=0 && el.getBoundingClientRect().right<=innerWidth)));
+  await page.close();
+ }
+}
+console.log('PASS separate engagement and wedding navigation on mobile and desktop.');
 await browser.close();
 

@@ -2,7 +2,7 @@
   Laura Milman New York - Header
   Built from the approved preview: an espresso announcement line, then a
   cream bar with appointment links at left, the centered wordmark and the
-  icons at right, and the four pillars on a second row. Each pillar opens a
+  icons at right, and the six pillars on a second row. Each pillar opens a
   full-width panel. Below 1200px the bar is burger / wordmark / icons and
   the pillars live in a full-screen cream drawer.
 
@@ -503,7 +503,11 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
   .header--nav-open .nav__icons,
   .header--nav-open .mobile-toggle { visibility: hidden; }
 }
+@media (max-width: 1199px) {
+  .header [data-engagement-menu] .nav__group:last-child { grid-column: 1 / -1; }
+}
 @media (min-width: 1200px) {
+  .header .nav__dropdown--simple[data-wedding-menu] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .header .nav__dropdown--simple {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     padding: 28px max(40px, calc((100vw - 1080px) / 2));
@@ -632,6 +636,13 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
           {%- endif -%}
           <a href="/pages/buying-guide" class="nav__dropdown-link">{{ 'navigation_simple.diamond_buying_guide' | t }}</a>
         </div>
+      </div>
+    </div>
+
+    <div class="nav__item">
+      <button type="button" aria-expanded="false" class="nav__item-link">{{ 'navigation_simple.engagement_rings' | t }} {{ caret }}</button>
+      <div class="nav__dropdown nav__dropdown--simple" data-engagement-menu>
+        {%- render 'wedding-subnav', part: 'engagement-menu' -%}
       </div>
     </div>
 
