@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fetchStockV7Rows, parseStockV7Snapshot, planStockV7, stockV7AvailabilityCounts, stockV7CertificateUrl, stockV7ImageHostnames, stockV7VideoUrl, stockV7ViewerMedia } from '../src/feeds/stock-v7.js';
+import { fetchStockV7Rows, parseStockV7Snapshot, planStockV7, stockV7AvailabilityCounts, stockV7CertificateUrl, stockV7DirectMp4, stockV7GalleryVideo, stockV7ImageHostnames, stockV7VideoUrl } from '../src/feeds/stock-v7.js';
 const planParin = (
   rows: Parameters<typeof planStockV7>[0], catalog: Parameters<typeof planStockV7>[1],
   protectedReports: Parameters<typeof planStockV7>[2],
@@ -69,12 +69,15 @@ describe('new loose lab feed preflight', () => {
     expect(stockV7VideoUrl('http://view.example.com/360.html?d=1')).toBe('https://view.example.com/360.html?d=1');
     expect(stockV7CertificateUrl('http://certs.example.com/report.pdf')).toBe('https://certs.example.com/report.pdf');
     expect(stockV7CertificateUrl('https://videos.example.com/stone.mp4')).toBeUndefined();
-    expect(stockV7ViewerMedia(
-      '<video src="https://cdn.example.com/viewer3/imaged/1/video.mp4"></video><a href="https://api.igi.org/viewpdf.php?r=1">report</a>',
-    )).toEqual({
-      videoMp4: 'https://cdn.example.com/viewer3/imaged/1/video.mp4',
-      certificate: 'https://api.igi.org/viewpdf.php?r=1',
-    });
+    expect(stockV7GalleryVideo('41504', 'https://videos.example.com/41504'))
+      .toBe('https://plg.blob.core.windows.net/plg/www/viewer3/imaged/41504/video.mp4');
+    expect(stockV7GalleryVideo('41504', 'https://view.example.com/gem360.html?d=1'))
+      .toBe('https://view.example.com/gem360.html?d=1');
+    expect(stockV7DirectMp4('ABC')).toBeUndefined();
+    expect(planParin([stone({ Video_url: 'https://videos.example.com/SAMPLE-1' })], [], []).candidates[0]?.item.videoUrls)
+      .toEqual(['https://videos.example.com/SAMPLE-1']);
+    expect(planParin([stone({ Stone_NO: '41504', Video_url: 'https://videos.example.com/41504' })], [], []).candidates[0]?.item.videoUrls)
+      .toEqual(['https://plg.blob.core.windows.net/plg/www/viewer3/imaged/41504/video.mp4']);
     expect(stockV7VideoUrl('https://user:secret@videos.example.com/a.mp4')).toBeUndefined();
   });
 

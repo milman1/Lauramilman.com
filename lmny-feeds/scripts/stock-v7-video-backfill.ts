@@ -1,12 +1,10 @@
 /**
- * Sets lmny_feed.video_url from the supplier Video_url on stones already
- * created by the launch. Does not create, activate, or archive products.
- * The wrapped mp4 inside the viewer page does not play in Chrome, so the
- * gallery keeps the https 360 viewer. The certificate link is what the
- * diamond template needs for the Certificate tab.
+ * Points loose-lab stones at the direct mp4 when that file exists, so the
+ * diamond gallery uses the native video element. Stones with no file keep
+ * their https viewer. Does not create, activate, or archive products.
  * Logs counts only. Never prints a URL, stock number, or credential.
  */
-import { fetchStockV7Rows, stockV7CertificateUrl, stockV7VideoUrl } from '../src/feeds/stock-v7.js';
+import { fetchStockV7Rows, stockV7CertificateUrl, stockV7DirectMp4, stockV7VideoUrl } from '../src/feeds/stock-v7.js';
 import { METAFIELD_NAMESPACE } from '../src/product.js';
 import { ShopifyClient, exchangeClientCredentials } from '../src/shopify.js';
 
@@ -24,6 +22,27 @@ function shapeOf(url: string): string {
   return 'other';
 }
 
+async function mp4Exists(url: string): Promise<boolean> {
+  try {
+    const response = await fetch(url, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(12000) });
+    const type = response.headers.get('content-type') ?? '';
+    return response.ok && /video\/|octet-stream/i.test(type);
+  } catch {
+    return false;
+  }
+}
+
+async function mapLimit<T>(items: readonly T[], limit: number, run: (item: T) => Promise<void>): Promise<void> {
+  let index = 0;
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (index < items.length) {
+      const current = items[index];
+      index += 1;
+      if (current !== undefined) await run(current);
+    }
+  });
+  await Promise.all(workers);
+}
 async function main(): Promise<void> {
   const rows = await fetchStockV7Rows();
   if (rows.length < 4700) throw new Error('Supplier snapshot falls below completeness floor; no writes');
@@ -110,24 +129,19 @@ async function main(): Promise<void> {
   } while (cursor);
 
   const pending: Array<{ ownerId: string; namespace: string; key: string; type: string; value: string }> = [];
-  const counts = { viewerRestored: 0, certificate: 0, unchanged: 0 };
-  for (const product of products) {
-    const feedVideo = bySku.get(product.sku) || '';
-    const viewer = feedVideo && !/\.mp4(?:\?|#|$)/i.test(feedVideo) ? feedVideo : '';
-    const brokenFile = /\.mp4(?:\?|#|$)/i.test(product.video);
-    if (brokenFile && viewer && viewer !== product.video) {
-      pending.push(
-        { ownerId: product.id, namespace: METAFIELD_NAMESPACE, key: 'video_url', type: 'url', value: viewer },
-        { ownerId: product.id, namespace: METAFIELD_NAMESPACE, key: 'video_urls', type: 'list.url', value: JSON.stringify([viewer]) },
-      );
-      counts.viewerRestored += 1;
-    } else counts.unchanged += 1;
-    const certificate = certBySku.get(product.sku) || '';
-    if (certificate && certificate !== product.cert) {
-      pending.push({ ownerId: product.id, namespace: METAFIELD_NAMESPACE, key: 'cert_url', type: 'url', value: certificate });
-      counts.certificate += 1;
-    }
-  }
+  const counts = { mp4: 0, already: 0, noFile: 0 };
+  await mapLimit(products, 20, async product => {
+    const stock = product.sku.replace(/^VA7-/i, '');
+    const direct = stockV7DirectMp4(stock);
+    if (!direct) { counts.noFile += 1; return; }
+    if (product.video === direct) { counts.already += 1; return; }
+    if (!await mp4Exists(direct)) { counts.noFile += 1; return; }
+    pending.push(
+      { ownerId: product.id, namespace: METAFIELD_NAMESPACE, key: 'video_url', type: 'url', value: direct },
+      { ownerId: product.id, namespace: METAFIELD_NAMESPACE, key: 'video_urls', type: 'list.url', value: JSON.stringify([direct]) },
+    );
+    counts.mp4 += 1;
+  });
   console.log(JSON.stringify({ products: products.length, ...counts, writes: pending.length }));
   for (let i = 0; i < pending.length; i += 24) {
     const errors = await shop.setMetafields(pending.slice(i, i + 24));
