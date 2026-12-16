@@ -124,23 +124,24 @@ export function stockV7CertificateUrl(value: string): string | undefined {
   if (parsed.hostname.endsWith('gia.edu') && /report/i.test(parsed.pathname + parsed.search)) return url;
 }
 
+/** Direct H.264 file for the native gallery player. Not every viewer page has one. */
+export function stockV7DirectMp4(stockNo: string): string | undefined {
+  if (!/^\d{1,12}$/.test(stockNo)) return;
+  return `https://plg.blob.core.windows.net/plg/www/viewer3/imaged/${stockNo}/video.mp4`;
+}
+
 /**
- * The supplier viewer page wraps one mp4 and a certificate link.
- * The diamond gallery plays an mp4 in a video element, the same as the
- * other loose-diamond pages. An https page with no mp4 stays a 360 iframe.
+ * The short viewer page (a path that is only the stock id) has a direct mp4.
+ * Other https viewers, such as an html 360 page, stay as they are.
  */
-export function stockV7ViewerMedia(html: string): { videoMp4?: string; certificate?: string } {
-  const found = html.match(/https?:\/\/[^"'\\\s<>]+/g) ?? [];
-  let videoMp4: string | undefined;
-  let certificate: string | undefined;
-  for (const raw of found) {
-    const url = stockV7VideoUrl(raw);
-    if (!url) continue;
-    if (!videoMp4 && /\.mp4(?:\?|#|$)/i.test(url)) videoMp4 = url;
-    if (!certificate) certificate = stockV7CertificateUrl(url);
-    if (videoMp4 && certificate) break;
-  }
-  return { videoMp4, certificate };
+export function stockV7GalleryVideo(stockNo: string, viewer: string | undefined): string | undefined {
+  const direct = stockV7DirectMp4(stockNo);
+  if (!viewer) return direct;
+  let path = '';
+  try { path = new URL(viewer).pathname; } catch { return viewer; }
+  if (/\.mp4$/i.test(path)) return viewer;
+  if (direct && path === `/${stockNo}`) return direct;
+  return viewer;
 }
 
 /** No network writes. Existing, paid and reserved reports must be provided independently. */
@@ -197,7 +198,7 @@ export function planStockV7(
     const item = normalized.items[0] as StoneItem;
     item.pricePerCaratUsd = rate;
     item.imageUrls = [image];
-    const video = stockV7VideoUrl(read(row, 'Video_url'));
+    const video = stockV7GalleryVideo(stock, stockV7VideoUrl(read(row, 'Video_url')));
     if (video) item.videoUrls = [video];
     const certificate = stockV7CertificateUrl(read(row, 'Certificate_file_url'))
       ?? stockV7CertificateUrl(read(row, 'LabLink'));
