@@ -204,10 +204,6 @@ for (const [selector,entryPoint] of [['[data-diamond-buy] .atc-btn','add_to_cart
  await p.close();
 }
 console.log('PASS choice tracking, successful/failed cart, builder entry points, consent grant/revocation and no action replay.');
-async function preview(p,name,width){
- const b=await p.screenshot({type:'jpeg',quality:34});
- for (let i=0;i<b.length;i+=6000) console.log('LMRENDER'+name+width+' '+b.subarray(i,i+6000).toString('base64'));
-}
 // Use synthetic search results and Shopify responses. Never touch a real cart.
 for (const width of [390, 1440]) {
  const page = await browser.newPage({viewport:{width,height:840}});
@@ -271,7 +267,6 @@ for (const width of [390, 1440]) {
  assert.equal(requests.at(-1).get('colors'),'H,G');
  assert.ok(await page.locator('#lm-diamond-results').evaluate(el=>el.classList.contains('lm-list-mode')));
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
- await preview(page,'list',width);
  const best = await choose('quality');
  assert.equal(best.get('colors'),'F,E,D');
  assert.equal(best.get('clarities'),'VVS2,VVS1,IF,FL');
@@ -295,7 +290,6 @@ for (const width of [390, 1440]) {
  await dialog.getByText('Unavailable',{exact:true}).waitFor();
  await dialog.getByText('Unable to verify',{exact:true}).waitFor();
  await dialog.locator('td').filter({hasText:'$1,123.45'}).waitFor();
- await preview(page,'compare',width);
  assert.equal(await dialog.locator('a').count(),1);
  assert.equal(await dialog.locator('a').getAttribute('href'),'/products/'+prefix+'1?variant=123');
  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().width <= innerWidth));
@@ -306,7 +300,6 @@ for (const width of [390, 1440]) {
  await dialog.locator('[data-review-picks]').click();
  const inquiry = page.locator('#DiamondReserveDialog');
  await inquiry.waitFor();
- await preview(page,'review',width);
  assert.equal(await inquiry.locator('li').count(),2);
  assert.equal(await inquiry.locator('[data-reserve-url-field]').inputValue(),
   [1,2].map(i=>'https://lmny.test/products/'+prefix+i).join('\n'));
@@ -346,7 +339,6 @@ console.log('PASS mobile and desktop diamond selection, comparison, current pric
   if (width < 1200) await rings.evaluate(el=>el.parentElement.classList.add('open'));
   await buttons.nth(1).focus();
   await rings.waitFor({state:'visible', timeout:5000});
-  await page.waitForTimeout(300); if(width!==1200) await preview(page,'menu',width);
   const urls = await rings.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
   for (const path of ['/collections/engagement-rings','/collections/finished-engagement-rings',
    '/collections/solitaire-engagement-rings','/collections/engagement-rings/halo',
