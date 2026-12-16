@@ -21,6 +21,13 @@
         {%- if section.settings.title_emphasis != blank %} <em>{{ section.settings.title_emphasis | escape }}</em>{% endif -%}
       </h2>
       {%- if section.settings.text != blank -%}<p class="lmh-lede">{{ section.settings.text | escape }}</p>{%- endif -%}
+      {%- if section.settings.holiday_bridal_offer != blank -%}
+        {%- comment -%}Shopify automatic bridal discount, Dec 9–31, 2026 (Eastern).{%- endcomment -%}
+        {%- assign offer_now = 'now' | date: '%s' | plus: 0 -%}
+        {%- if offer_now >= 1796799497 and offer_now < 1798779540 -%}
+          <p class="lmh-lede">{{ section.settings.holiday_bridal_offer | escape }}</p>
+        {%- endif -%}
+      {%- endif -%}
     </div>
     {%- if featured_layout and section.settings.link_text != blank and section.settings.link_url != blank -%}
       <a class="lmh-carousel__link" href="{{ section.settings.link_url }}">{{ section.settings.link_text | escape }}</a>
@@ -115,6 +122,7 @@
     { "type": "text", "id": "title", "label": "Heading", "default": "Chains and bands," },
     { "type": "text", "id": "title_emphasis", "label": "Heading, italic end" },
     { "type": "textarea", "id": "text", "label": "Text" },
+    { "type": "textarea", "id": "holiday_bridal_offer", "label": "Bridal offer through December 31, 2026" },
     { "type": "checkbox", "id": "featured_layout", "label": "Show a featured row with the collection link above", "default": false },
     { "type": "collection", "id": "collection", "label": "Collection", "info": "Every product in this collection, in its own order. Shopify returns at most 50." },
     { "type": "collection", "id": "collection_2", "label": "Second collection", "info": "Added after the first. A product already shown is skipped." },
