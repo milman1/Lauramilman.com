@@ -252,7 +252,7 @@ for (const width of [390, 1440]) {
  await open.click();
  await dialog.getByText('Unavailable',{exact:true}).waitFor();
  await dialog.getByText('Unable to verify',{exact:true}).waitFor();
- await dialog.getByText('$1,123.45',{exact:true}).waitFor();
+ await dialog.locator('td').filter({hasText:'$1,123.45'}).waitFor();
  assert.equal(await dialog.locator('a').count(),1);
  assert.equal(await dialog.locator('a').getAttribute('href'),'/products/'+prefix+'1?variant=123');
  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().width <= innerWidth));
