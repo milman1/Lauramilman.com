@@ -138,7 +138,7 @@ async function main(): Promise<void> {
   if (full && protectedRaw === '') {
     console.log(JSON.stringify({
       protectedReports: 'not configured',
-      reason: 'No extra certificate exclusions are stored. Catalog dedupe still applies. Order and draft-order conflict checks are skipped when those scopes are absent.',
+      reason: 'No extra certificate exclusions are stored. Catalog dedupe still applies.',
     }));
   } else {
     extraProtectedReports();
@@ -199,10 +199,15 @@ async function main(): Promise<void> {
     }
   }
   const counts = Object.fromEntries(['draft','activate','archive','maintain','hold','reprice'].map(a=>[a,plan.filter(p=>p.action===a).length]));
+  const holdReasons: Record<string, number> = {};
+  for (const hold of planned.holds) holdReasons[hold.reason] = (holdReasons[hold.reason] ?? 0) + 1;
+  const ready = plan.filter(p => p.action === 'draft' || p.action === 'activate');
   console.log(JSON.stringify({full,live:approved,mode:mode??'dry-run',supplierRows:rows.length,catalogRows:snapshot.length,
     orderAndDraftReads:conflict==='read',orderConflictCheck:conflict,mediaHostsConfigured,whiteCandidates:planned.candidates.filter(c=>c.collection==='white').length,
     fancyCandidates:planned.candidates.filter(c=>c.collection==='fancy').length,
-    sourceHolds:planned.holds.length,imageHolds,plan:counts}));
+    whiteReady:ready.filter(p=>p.offer?.collection==='white').length,
+    fancyReady:ready.filter(p=>p.offer?.collection==='fancy').length,
+    sourceHolds:planned.holds.length,sourceHoldReasons:holdReasons,imageHolds,plan:counts}));
   if (!approved || !mode) return;
   if (full && counts.archive > Math.max(25,Math.floor(current.filter(p=>p.status==='ACTIVE').length * 0.20)))
     throw new Error('Full stock withdrawal exceeds safety cap; no writes');
