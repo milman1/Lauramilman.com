@@ -9,7 +9,7 @@
   Empty styles are omitted. A dedicated collection the store does not have
   yet contributes no link.
 
-  @param {string} part - menu, chips, heading, intro, title, or description
+  @param {string} part - engagement-menu, menu, chips, heading, intro, title, or description
 {% enddoc %}
 
 {%- liquid
@@ -171,21 +171,29 @@
   endif
 -%}
 
-{%- if part == 'menu' -%}
+{%- if part == 'engagement-menu' -%}
   <div class="nav__group">
     <span class="nav__dropdown-label">Engagement rings</span>
     <a href="{{ er_all }}" class="nav__dropdown-link">All engagement rings</a>
     {%- if er_finished != blank -%}
       <a href="{{ er_finished }}" class="nav__dropdown-link">Finished engagement rings</a>
     {%- endif -%}
+    <a href="{{ er_lab }}" class="nav__dropdown-link">Lab-grown engagement rings</a>
+  </div>
+  <div class="nav__group">
+    <span class="nav__dropdown-label">Shop by style</span>
     <a href="{{ er_solitaire }}" class="nav__dropdown-link">Solitaire</a>
     <a href="{{ er_halo }}" class="nav__dropdown-link">Halo</a>
     <a href="{{ er_hidden }}" class="nav__dropdown-link">Hidden halo</a>
     <a href="{{ er_three }}" class="nav__dropdown-link">Three-stone</a>
-    <a href="{{ er_lab }}" class="nav__dropdown-link">Lab-grown engagement rings</a>
-    <a href="{{ er_settings }}" class="nav__dropdown-link">Ring settings</a>
-    <a href="/pages/ring-builder?start=diamond" class="nav__dropdown-link">Build a ring</a>
   </div>
+  <div class="nav__group">
+    <span class="nav__dropdown-label">{{ 'navigation_simple.create_your_ring' | t }}</span>
+    <a href="/pages/ring-builder?start=diamond" class="nav__dropdown-link">Start with a diamond</a>
+    <a href="/pages/ring-builder?start=setting" class="nav__dropdown-link">{{ 'navigation_simple.start_with_a_setting' | t }}</a>
+    <a href="{{ er_settings }}" class="nav__dropdown-link">Ring settings</a>
+  </div>
+{%- elsif part == 'menu' -%}
   <div class="nav__group">
     <span class="nav__dropdown-label">Wedding bands</span>
     <a href="{{ band_women }}" class="nav__dropdown-link">Women's wedding bands</a>

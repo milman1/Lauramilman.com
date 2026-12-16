@@ -229,6 +229,149 @@
     return prefix + '-' + ref;
   }
 
+  // Keep the shopper's picks across result redraws, but never cache a sale price.
+  var picks = new Map();
+  var compareBar, comparison;
+
+  function compareControl(stone, title) {
+    var handle = productHandle(stone);
+    var checked = picks.has(handle);
+    var specs = [stone.kind || cfg.kind, stone.carat, stone.shape, stone.color,
+      stone.clarity, stone.cut, stone.measurements, stone.lab, stone.cert_number, stone.stock_ref];
+    return '<label class="lm-pick"><input type="checkbox" data-pick="' + escapeAttr(handle) +
+      '" data-specs="' + escapeAttr(JSON.stringify(specs)) + '" aria-label="Compare ' +
+      escapeAttr(title + ', ' + handle) + '"' + (checked ? ' checked' : picks.size >= 3 ? ' disabled' : '') +
+      '> Compare</label>';
+  }
+
+  function syncPicks() {
+    resultsEl.querySelectorAll('[data-pick]').forEach(function (box) {
+      box.checked = picks.has(box.dataset.pick);
+      box.disabled = !box.checked && picks.size >= 3;
+    });
+    compareBar.hidden = !picks.size;
+    compareBar.querySelector('span').textContent = picks.size === 1 ? 'Select one more' :
+      picks.size === 3 ? '3 of 3 selected' : '2 of 3 selected';
+    compareBar.querySelector('[data-compare]').disabled = picks.size < 2;
+  }
+
+  async function checkPick(handle, cell) {
+    try {
+      var res = await fetch('/products/' + handle + '.js', {
+        cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
+      });
+      if (res.status === 404) { cell.textContent = 'Unavailable'; return; }
+      if (!res.ok) throw new Error();
+      var product = await res.json();
+      if (product.handle !== handle || !Array.isArray(product.variants)) throw new Error();
+      var variant = product.variants.find(function (v) { return v.available === true; });
+      if (!variant) { cell.textContent = 'Unavailable'; return; }
+      if (!Number.isFinite(variant.price) || variant.price <= 0 || !Number.isSafeInteger(variant.id)) throw new Error();
+      var link = document.createElement('a');
+      link.href = '/products/' + handle + '?variant=' + variant.id;
+      link.textContent = 'View diamond';
+      link.setAttribute('aria-label', 'View diamond ' + handle);
+      cell.textContent = money(variant.price / 100, window.Shopify?.currency?.active || cfg.currency);
+      cell.append(document.createElement('br'), link);
+    } catch (_) {
+      cell.textContent = 'Unable to verify';
+    }
+  }
+
+  function showComparison() {
+    var handles = Array.from(picks.keys());
+    var table = comparison.querySelector('table');
+    table.replaceChildren();
+    var head = table.createTHead().insertRow();
+    head.innerHTML = '<th scope="col">Diamond</th>';
+    handles.forEach(function (handle, i) {
+      var header = document.createElement('th');
+      header.scope = 'col';
+      header.textContent = String.fromCharCode(65 + i);
+      head.append(header);
+    });
+    var body = table.createTBody();
+    function row(label) {
+      var tr = body.insertRow();
+      var th = document.createElement('th');
+      th.scope = 'row';
+      th.textContent = label;
+      tr.append(th);
+      return tr;
+    }
+    ['Origin', 'Carat', 'Shape', 'Color', 'Clarity', 'Cut', 'Size (mm)', 'Lab', 'Report no.'].forEach(function (label, i) {
+      var values = handles.map(function (handle) { return picks.get(handle)[i]; });
+      if (!values.some(Boolean)) return;
+      var tr = row(label);
+      values.forEach(function (value) {
+        tr.insertCell().textContent = i === 0 ? ({ lab: 'Lab-grown', natural: 'Natural' }[value] || '—') : value || '—';
+      });
+    });
+    var prices = row('Price');
+    var remove = row('Edit');
+    handles.forEach(function (handle, i) {
+      var cell = prices.insertCell();
+      cell.setAttribute('aria-live', 'polite');
+      cell.textContent = 'Checking…';
+      checkPick(handle, cell);
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = 'Remove';
+      button.setAttribute('aria-label', 'Remove diamond ' + String.fromCharCode(65 + i));
+      button.onclick = function () {
+        picks.delete(handle);
+        comparison.close();
+        syncPicks();
+        compareBar.querySelector('[data-clear]').focus({ preventScroll: true });
+      };
+      remove.insertCell().append(button);
+    });
+    var review = comparison.querySelector('[data-review-picks]');
+    review.hidden = !document.querySelector('#DiamondReserveDialog [data-reserve-product]');
+    review.dataset.reserveTitle = handles.length + ' selected diamonds';
+    review.dataset.reserveStock = handles.map(function (handle) { return picks.get(handle)[9]; }).join(', ');
+    review.dataset.reserveUrl = handles.map(function (handle) {
+      return location.origin + '/products/' + handle;
+    }).join('\n');
+    review.dataset.reviewPicks = handles.map(function (handle, i) {
+      var s = picks.get(handle);
+      return [String.fromCharCode(65 + i), s[0] === 'lab' ? 'Lab-grown' : 'Natural',
+        s[1] + ' ct', s[2], s[3], s[4], s[7], s[8], handle].filter(Boolean).join(' · ');
+    }).join('\n');
+    comparison.showModal();
+  }
+
+  function initComparison() {
+    compareBar = document.createElement('div');
+    compareBar.className = 'lm-picks';
+    compareBar.innerHTML = '<span role="status"></span><button type="button" data-compare>Compare</button>' +
+      '<button type="button" data-clear>Clear</button>';
+    resultsEl.after(compareBar);
+    comparison = document.createElement('dialog');
+    comparison.className = 'lm-compare';
+    comparison.setAttribute('aria-label', 'Compare diamonds');
+    comparison.innerHTML = '<form method="dialog"><h2>Compare diamonds</h2><button autofocus>Close</button></form>' +
+      '<table aria-label="Selected diamonds"></table>' +
+      '<button type="button" data-reserve-stone data-review-picks aria-haspopup="dialog">Ask Laura to review these diamonds</button>';
+    comparison.querySelector('[data-review-picks]').onclick = function () { comparison.close(); };
+    document.body.append(comparison);
+    compareBar.querySelector('[data-compare]').onclick = showComparison;
+    compareBar.querySelector('[data-clear]').onclick = function () {
+      picks.clear();
+      syncPicks();
+      resultsEl.querySelector('[data-pick]')?.focus({ preventScroll: true });
+    };
+  }
+
+  if (resultsEl) resultsEl.addEventListener('change', function (event) {
+    var box = event.target.closest('[data-pick]');
+    if (!box) return;
+    if (!compareBar) initComparison();
+    if (!box.checked) picks.delete(box.dataset.pick);
+    else if (picks.size < 3) picks.set(box.dataset.pick, JSON.parse(box.dataset.specs));
+    syncPicks();
+  });
+
   function cardHtml(stone, extraHtml, viewOnly, currency) {
     var img = (stone.image_urls && stone.image_urls[0]) || '';
     var img2 = (stone.image_urls && stone.image_urls[1]) || '';
@@ -290,6 +433,7 @@
         [stone.shape, stone.color, stone.clarity, stone.cut].filter(Boolean).join(' · '),
       ) +
       '</span></div>' +
+      (viewOnly ? '' : compareControl(stone, title)) +
       (typeof extraHtml === 'string' ? extraHtml : '') +
       (viewOnly ? '' : builder ? builderActions(stone, href.replace('/products/', '')) :
       '<div class="lm-stone-card__actions">' +
@@ -852,6 +996,80 @@
   }
 
   /* ── Grade scale / shape / range paint (same UX as facet version) ── */
+  // Presets use server-side filters and ordering across the entire result set.
+  function wireSearchTools() {
+    var tools = document.getElementById('lm-diamond-priorities');
+    var views = root.querySelector('.lm-views');
+    if (!tools || !views || !resultsEl || !sortEl || !form || searchOnly) return;
+    var presets = {
+      value: { colors: ['G', 'H'], clarities: ['VS1', 'VS2'], sort: 'price_asc',
+        note: 'G–H color and VS1–VS2 clarity, lowest price first.' },
+      size: { sort: 'carat_desc', note: 'Highest carat weight first. Actual dimensions vary by shape and cut.' },
+      quality: { colors: ['D', 'E', 'F'], clarities: ['FL', 'IF', 'VVS1', 'VVS2'], sort: 'price_asc',
+        note: 'D–F color and VVS2 or higher clarity, lowest price first. Your cut filter stays in place.' },
+    };
+    var note = tools.querySelector('[data-priority-note]');
+    var hint = note.textContent;
+    var original = null;
+    var active = '';
+    function mark(key) {
+      active = key;
+      note.textContent = key ? presets[key].note + ' Select again to undo.' : hint;
+      tools.querySelectorAll('[data-priority]').forEach(function (button) {
+        button.setAttribute('aria-pressed', String(button.dataset.priority === key));
+      });
+    }
+    function custom() {
+      original = null;
+      mark('');
+    }
+    function grades(name, values) {
+      var scale = form.querySelector('[data-scale="' + name + '"]');
+      if (!scale) return;
+      scale.querySelectorAll('input').forEach(function (box) { box.checked = values.includes(box.value); });
+      if (scale.lmPaint) scale.lmPaint();
+    }
+    tools.querySelectorAll('[data-priority]').forEach(function (button) {
+      button.onclick = function () {
+        if (!form.reportValidity()) return;
+        var key = button.dataset.priority === active ? '' : button.dataset.priority;
+        if (!original) original = { colors: selectedGrades('color'), clarities: selectedGrades('clarity'), sort: state.sort };
+        var preset = presets[key] || original;
+        grades('color', preset.colors || original.colors);
+        grades('clarity', preset.clarities || original.clarities);
+        state.sort = sortEl.value = preset.sort;
+        mark(key);
+        if (!key) original = null;
+        state.page = 1;
+        load();
+      };
+    });
+    form.addEventListener('click', function (event) {
+      if (event.target.closest('[data-scale="color"], [data-scale="clarity"]')) custom();
+    });
+    form.addEventListener('reset', function () {
+      custom();
+      state.sort = sortEl.value = 'price_asc';
+    });
+    sortEl.addEventListener('change', custom);
+
+    function layout(mode) {
+      resultsEl.classList.toggle('lm-list-mode', mode === 'list');
+      views.querySelectorAll('[data-layout]').forEach(function (button) {
+        button.setAttribute('aria-pressed', String(button.dataset.layout === mode));
+      });
+    }
+    var storageKey = 'lmny.diamonds.layout';
+    try { if (localStorage.getItem(storageKey) === 'list') layout('list'); } catch (_) {}
+    views.querySelectorAll('[data-layout]').forEach(function (button) {
+      button.onclick = function () {
+        layout(button.dataset.layout);
+        try { localStorage.setItem(storageKey, button.dataset.layout); } catch (_) {}
+      };
+    });
+    tools.hidden = views.hidden = false;
+  }
+
   function wireScales() {
     form.querySelectorAll('[data-scale]').forEach(function (scale) {
       /* Reset calls this again; repaint instead of adding a second click
@@ -1073,6 +1291,7 @@
       });
     }
     hydrateShapesFromURL();
+    if (!searchOnly && resultsEl && sortEl && root.querySelector) wireSearchTools();
     wireScales();
     wireShapes();
     wireRanges();

@@ -179,6 +179,14 @@
     {% render 'diamond-api-filter-form', form_url: form_url, carat_floor: carat_floor, carat_ceil: carat_ceil, price_floor: price_floor, price_ceil: price_ceil, shape_order: shape_order, clarity_order: clarity_order, color_order: color_order, cut_order: cut_order, fold_shapes: true %}
 
   {%- unless search_only -%}
+    <div class="lm-priorities" id="lm-diamond-priorities" data-priorities hidden>
+      <div role="group" aria-label="Shopping priority">
+        <button type="button" data-priority="value" aria-pressed="false">Best value</button>
+        <button type="button" data-priority="size" aria-pressed="false">Maximum size</button>
+        <button type="button" data-priority="quality" aria-pressed="false">High quality</button>
+      </div>
+      <p role="status" data-priority-note>Choose a starting point within your filters. Select it again to undo.</p>
+    </div>
     <div class="lm-dfilter__toolbar">
       <span class="lm-dfilter__count" id="lm-diamond-count" role="status">Loading diamonds…</span>
       <div class="lm-dfilter__sort">
@@ -189,6 +197,10 @@
           <option value="carat_asc">Carat: Low to High</option>
           <option value="carat_desc">Carat: High to Low</option>
         </select>
+      </div>
+      <div class="lm-views" role="group" aria-label="Results layout" hidden>
+        <button type="button" data-layout="grid" aria-pressed="true">Grid</button>
+        <button type="button" data-layout="list" aria-pressed="false">List</button>
       </div>
     </div>
 
