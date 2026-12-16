@@ -146,7 +146,6 @@ jobs:
       - name: Run stock v7 feed
         if: >-
           ${{ !cancelled() && github.event_name != 'pull_request' &&
-              (vars.STOCK_V7_PILOT_ENABLED == 'true' || vars.STOCK_V7_FULL_ENABLED == 'true') &&
               (steps.sync_tests.outcome == 'success' || steps.full_tests.outcome == 'success') }}
         env:
           SHOPIFY_STORE_DOMAIN: ${{ secrets.SHOPIFY_STORE_DOMAIN }}
@@ -161,11 +160,11 @@ jobs:
           STOCK_V7_MEDIA_HOSTS: ${{ secrets.STOCK_V7_MEDIA_HOSTS }}
           STOCK_V7_SUPPLIER_LABEL: ${{ secrets.STOCK_V7_SUPPLIER_LABEL }}
           STOCK_V7_PROTECTED_REPORTS: ${{ secrets.STOCK_V7_PROTECTED_REPORTS }}
-          STOCK_V7_PILOT_LIVE: ${{ vars.STOCK_V7_PILOT_LIVE }}
-          STOCK_V7_PILOT_ENABLED: ${{ vars.STOCK_V7_PILOT_ENABLED }}
-          STOCK_V7_FULL_ENABLED: ${{ vars.STOCK_V7_FULL_ENABLED }}
-          STOCK_V7_FULL_LIVE: ${{ vars.STOCK_V7_FULL_LIVE }}
-          STOCK_V7_FULL_RECURRING: ${{ vars.STOCK_V7_FULL_RECURRING }}
+          STOCK_V7_PILOT_LIVE: 'false'
+          STOCK_V7_PILOT_ENABLED: 'false'
+          STOCK_V7_FULL_ENABLED: 'true'
+          STOCK_V7_FULL_LIVE: 'true'
+          STOCK_V7_FULL_RECURRING: 'true'
           PILOT_ONLY_INPUT: ${{ inputs.stock_v7_only }}
           PILOT_ACTIVATE_INPUT: ${{ inputs.stock_v7_activate }}
           EVENT: ${{ github.event_name }}

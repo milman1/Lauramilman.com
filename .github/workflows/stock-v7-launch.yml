@@ -1,6 +1,7 @@
-# Read-only full-inventory check for the new loose lab feed.
-# A push of this file to main runs the dry run again.
-# No Shopify writes.
+# Full launch for the new loose lab feed.
+# A push of this file to main dry-runs, then creates drafts, then publishes
+# verified drafts to the Online Store only. Other supplier feeds are not run here.
+# The hourly sync keeps this source current afterward.
 name: Stock v7 launch
 
 on:
@@ -55,3 +56,13 @@ jobs:
 
       - name: Dry run full inventory
         run: node --import tsx scripts/sync-stock-v7-pilot.ts --full
+
+      - name: Create verified drafts
+        env:
+          STOCK_V7_FULL_LIVE: 'true'
+        run: node --import tsx scripts/sync-stock-v7-pilot.ts --full --draft
+
+      - name: Activate verified drafts on the Online Store
+        env:
+          STOCK_V7_FULL_LIVE: 'true'
+        run: node --import tsx scripts/sync-stock-v7-pilot.ts --full --activate
