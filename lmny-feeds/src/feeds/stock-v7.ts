@@ -91,6 +91,27 @@ function photo(value: string, imageHosts: ReadonlySet<string>): string | undefin
       /\.(?:jpe?g|png|webp)$/i.test(url.pathname)) return url.href;
 }
 
+/**
+ * The supplier's Video_url is the 360 viewer or mp4. Loose diamonds play it
+ * from lmny_feed.video_url; they are not uploaded as Shopify video files.
+ * A missing link does not hold the stone.
+ */
+export function stockV7VideoUrl(value: string): string | undefined {
+  const text = value.trim();
+  if (!text || /^(?:0|n\/?a|null|none|-)$/i.test(text)) return;
+  const file = shopifyFileUrl(text);
+  let parsed: URL;
+  try {
+    parsed = new URL(file ?? (text.startsWith('//') ? `https:${text}` : text));
+  } catch {
+    return;
+  }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return;
+  if (!parsed.hostname.includes('.') || parsed.hostname === 'localhost') return;
+  if ((!parsed.pathname || parsed.pathname === '/') && !parsed.search) return;
+  return parsed.href;
+}
+
 /** No network writes. Existing, paid and reserved reports must be provided independently. */
 export function planStockV7(
   rows: Raw[], catalog: readonly Report[], protectedReports: readonly Report[],
@@ -145,6 +166,8 @@ export function planStockV7(
     const item = normalized.items[0] as StoneItem;
     item.pricePerCaratUsd = rate;
     item.imageUrls = [image];
+    const video = stockV7VideoUrl(read(row, 'Video_url'));
+    if (video) item.videoUrls = [video];
     if (isFancy) {
       item.fancy = {
         hue: displayWords(hue), intensity: displayWords(intensity),

@@ -1,0 +1,39 @@
+# Writes the supplier video link onto existing stock-v7 products.
+# Separate from the launch lock so it can run while drafts are still being created.
+name: Stock v7 video backfill
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/stock-v7-video-backfill.yml'
+      - 'lmny-feeds/scripts/stock-v7-video-backfill.ts'
+
+permissions:
+  contents: read
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    defaults:
+      run:
+        working-directory: lmny-feeds
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: lmny-feeds/package-lock.json
+      - run: npm ci
+      - name: Carry video links onto stock products
+        env:
+          SHOPIFY_STORE_DOMAIN: ${{ secrets.SHOPIFY_STORE_DOMAIN }}
+          SHOPIFY_ADMIN_TOKEN: ${{ secrets.SHOPIFY_ADMIN_TOKEN }}
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+          STOCK_V7_API_URL: ${{ secrets.STOCK_V7_API_URL }}
+          STOCK_V7_API_TOKEN: ${{ secrets.STOCK_V7_API_TOKEN }}
+        run: node --import tsx scripts/stock-v7-video-backfill.ts
