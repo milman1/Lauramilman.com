@@ -91,21 +91,22 @@ describe('Belgium Dia colored lab stones', () => {
     expect(reason({ Report_No: '', CertificateLink: '' })).toBe('grading_or_certificate');
     expect(reason({ VideoLink: 'https://v360.example.com/viewer/BX100' })).toBe('photo_or_video');
     expect(reason({ ImageLink: 'http://cdn.example.com/stone.jpg' })).toBe('photo_or_video');
-    expect(reason({ Availability: 'Memo' })).toBe('unavailable');
+    expect(reason({ Availability: 'Hold' })).toBe('unavailable');
     expect(reason({ Buy_Price: '' })).toBe('cost_mismatch');
   });
 
   it('accepts Belgium Dia availability codes and documented synonyms', () => {
     const reason = (over: Record<string, unknown>) => normalizeBelgiumRow(row(over)).reason;
-    for (const value of ['G', ' g ', 'G.', 'GA', 'Guaranteed', 'Guaranteed Available', 'Available', 'AVAILABLE', 'in stock', 'In-Stock', true, 1, 'yes', 'STPS', 'A']) {
+    for (const value of ['G', ' g ', 'G.', 'GA', 'Guaranteed', 'Guaranteed Available', 'Available', 'AVAILABLE', 'in stock', 'In-Stock', true, 1, 'yes', 'STPS', 'A', 'Memo', 'M', 'On Memo', 'ON_MEMO']) {
       expect(reason({ Availability: value }), JSON.stringify(value)).toBeUndefined();
     }
-    for (const value of ['Memo', 'M', 'On Memo', 'ON_MEMO', 'Hold', 'On-Hold', 'H', 'Sold', 'S', 'NA', 'N/A', 'Unavailable', 'not available', false, 0]) {
+    for (const value of ['Hold', 'On-Hold', 'H', 'Sold', 'S', 'NA', 'N/A', 'Unavailable', 'not available', false, 0]) {
       expect(reason({ Availability: value }), JSON.stringify(value)).toBe('unavailable');
     }
     expect(reason({ Availability: 'CALL' })).toBe('unknown_availability');
     expect(reason({ Avail: 'G' })).toBeUndefined();
-    expect(reason({ Status: 'M' })).toBe('unavailable');
+    expect(reason({ Status: 'M' })).toBeUndefined();
+    expect(reason({ Status: 'H' })).toBe('unavailable');
     // An unrelated Status is not an availability signal.
     expect(reason({ Status: 'shipped from ny' })).toBeUndefined();
     expect(classifyAvailability('   ')).toBe('blank');
@@ -123,8 +124,8 @@ describe('Belgium Dia colored lab stones', () => {
     ]);
     expect(feed.colored).toBe(4);
     expect(feed.availability).toEqual({ G: 2, MEMO: 1, CALL: 1 });
-    expect(feed.stones).toHaveLength(2);
-    expect(feed.holds).toEqual({ unavailable: 1, unknown_availability: 1 });
+    expect(feed.stones).toHaveLength(3);
+    expect(feed.holds).toEqual({ unknown_availability: 1 });
   });
 
   it('warns without writes only when every colored row is recognized unavailable', () => {
@@ -137,13 +138,13 @@ describe('Belgium Dia colored lab stones', () => {
     expect(emptySnapshotAction(BELGIUM_SOURCE, { stones: [{}], holds: {}, colored: 1 })).toBe('continue');
   });
 
-  it('exits cleanly with no Shopify access when the colored feed is all memo or sold', async () => {
+  it('exits cleanly with no Shopify access when the colored feed is all hold or sold', async () => {
     const reportPath = 'out/belgium-color-empty-snapshot.test.json';
     await rm(reportPath, { force: true });
     await main(['--dry-run'], {
       ...BELGIUM_SOURCE,
       fetchRows: async () => [
-        row({ Availability: 'Memo' }),
+        row({ Availability: 'Hold' }),
         row({ Stock_No: 'BX101', Report_No: 'LG700000001', Availability: 'Sold' }),
       ],
       reportPath,
@@ -155,7 +156,7 @@ describe('Belgium Dia colored lab stones', () => {
       writes: [],
       withdrawals: [],
       holds: { unavailable: 2 },
-      availability: { MEMO: 1, SOLD: 1 },
+      availability: { HOLD: 1, SOLD: 1 },
     });
     expect(report.warning).toMatch(/availability writes skipped/);
     await rm(reportPath, { force: true });
