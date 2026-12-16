@@ -204,6 +204,10 @@ for (const [selector,entryPoint] of [['[data-diamond-buy] .atc-btn','add_to_cart
  await p.close();
 }
 console.log('PASS choice tracking, successful/failed cart, builder entry points, consent grant/revocation and no action replay.');
+async function preview(p,name,width){
+ const b=await p.screenshot({type:'jpeg',quality:34});
+ for (let i=0;i<b.length;i+=6000) console.log('LMRENDER'+name+width+' '+b.subarray(i,i+6000).toString('base64'));
+}
 // Use synthetic search results and Shopify responses. Never touch a real cart.
 for (const width of [390, 1440]) {
  const page = await browser.newPage({viewport:{width,height:840}});
@@ -215,9 +219,15 @@ for (const width of [390, 1440]) {
   cut:'Excellent', lab:'IGI', cert_number:'12345678900'+i, retail_usd:900, image_urls:[],
  }));
  const reserve = await liquid.parseAndRender(read('snippets/diamond-reserve-form.liquid'), {form:{}});
+ const section = read('sections/diamond-filter.liquid');
+ const tools = section.slice(section.indexOf('<div class="lm-priorities"'),section.indexOf('<div id="lm-diamond-results"'));
+ const scales = await Promise.all(['color','clarity'].map(name=>liquid.parseAndRender(
+  read('snippets/diamond-api-scale.liquid'),{name,title:name,order:name==='color'?['I','H','G','F','E','D']:['SI1','VS2','VS1','VVS2','VVS1','IF','FL']})));
+ const requests = [];
  const checks = [];
  await page.route('**/*', async route => {
   const path = new URL(route.request().url()).pathname;
+  if (path === '/inventory') requests.push(new URL(route.request().url()).searchParams);
   if (path === '/inventory') return route.fulfill({json:{total:4,total_pages:1,stones}});
   if (path.startsWith('/products/')) {
    const handle = path.split('/').pop().replace(/\.js$/, '');
@@ -230,11 +240,12 @@ for (const width of [390, 1440]) {
   return route.fulfill({contentType:'text/html',body:`
    <meta name="viewport" content="width=device-width, initial-scale=1">
    <div class="lm-dfilter" id="lm-diamond-api" data-kind="${kind}" data-api-base="https://lmny.test/inventory">
-    <form id="DiamondFilterForm"><button type="submit">Search</button></form>
+    <form id="DiamondFilterForm"><div hidden><label class="lm-shape"><input type="checkbox" value="Oval" checked></label><div data-range-key="price"><input data-range-min value="0"><input data-range-max value="2500"></div>${scales.join("")}</div><button type="submit">Search</button></form>${tools}
     <div id="lm-diamond-results" class="lm-dfilter__results-host"></div>${reserve}
    </div>`});
  });
- await page.goto('https://lmny.test/collections/diamonds');
+ await page.goto('https://lmny.test/collections/diamonds?colors=I');
+ await page.addStyleTag({content:read('assets/theme.css')});
  await page.addStyleTag({content:read('assets/diamond-filter.css')});
  await page.addScriptTag({content:read('assets/diamond-storefront.js')});
  const boxes = page.locator('[data-pick]');
@@ -242,6 +253,36 @@ for (const width of [390, 1440]) {
  const dialog = page.locator('dialog.lm-compare');
  await boxes.nth(0).check();
  assert.ok(await open.isDisabled());
+ const choose = async key => {
+  await page.locator('[data-priority="'+key+'"]').click();
+  await page.waitForSelector('[data-pick]:checked',{state:'attached'});
+  return new URL(page.url()).searchParams;
+ };
+ const count = requests.length;
+ await page.locator('[data-layout="list"]').click();
+ assert.equal(requests.length,count);
+ assert.ok(await boxes.first().isChecked());
+ const value = await choose('value');
+ assert.equal(value.get('colors'),'H,G');
+ assert.equal(value.get('clarities'),'VS2,VS1');
+ assert.equal(value.get('max_price'),'2500');
+ assert.equal(value.get('shapes'),'Oval');
+ assert.equal(requests.at(-1).get('sort'),'price_asc');
+ assert.equal(requests.at(-1).get('colors'),'H,G');
+ assert.ok(await page.locator('#lm-diamond-results').evaluate(el=>el.classList.contains('lm-list-mode')));
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await preview(page,'list',width);
+ const best = await choose('quality');
+ assert.equal(best.get('colors'),'F,E,D');
+ assert.equal(best.get('clarities'),'VVS2,VVS1,IF,FL');
+ const largest = await choose('size');
+ assert.equal(largest.get('sort'),'carat_desc');
+ assert.equal(largest.get('colors'),'I');
+ assert.equal(largest.get('max_price'),'2500');
+ assert.equal((await choose('size')).get('sort'),null);
+ await page.locator('[data-layout="grid"]').click();
+ assert.ok(await boxes.first().isChecked());
+ assert.equal(await page.evaluate(()=>localStorage.getItem('lmny.diamonds.layout')),'grid');
  const old = await boxes.first().elementHandle();
  await page.getByText('Search',{exact:true}).click();
  await page.waitForFunction(el => !el.isConnected, old);
@@ -254,6 +295,7 @@ for (const width of [390, 1440]) {
  await dialog.getByText('Unavailable',{exact:true}).waitFor();
  await dialog.getByText('Unable to verify',{exact:true}).waitFor();
  await dialog.locator('td').filter({hasText:'$1,123.45'}).waitFor();
+ await preview(page,'compare',width);
  assert.equal(await dialog.locator('a').count(),1);
  assert.equal(await dialog.locator('a').getAttribute('href'),'/products/'+prefix+'1?variant=123');
  assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().width <= innerWidth));
@@ -264,6 +306,7 @@ for (const width of [390, 1440]) {
  await dialog.locator('[data-review-picks]').click();
  const inquiry = page.locator('#DiamondReserveDialog');
  await inquiry.waitFor();
+ await preview(page,'review',width);
  assert.equal(await inquiry.locator('li').count(),2);
  assert.equal(await inquiry.locator('[data-reserve-url-field]').inputValue(),
   [1,2].map(i=>'https://lmny.test/products/'+prefix+i).join('\n'));
@@ -303,6 +346,7 @@ console.log('PASS mobile and desktop diamond selection, comparison, current pric
   if (width < 1200) await rings.evaluate(el=>el.parentElement.classList.add('open'));
   await buttons.nth(1).focus();
   await rings.waitFor({state:'visible', timeout:5000});
+  await page.waitForTimeout(300); if(width!==1200) await preview(page,'menu',width);
   const urls = await rings.locator('a').evaluateAll(links=>links.map(a=>a.getAttribute('href')));
   for (const path of ['/collections/engagement-rings','/collections/finished-engagement-rings',
    '/collections/solitaire-engagement-rings','/collections/engagement-rings/halo',

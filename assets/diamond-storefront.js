@@ -996,6 +996,80 @@
   }
 
   /* ── Grade scale / shape / range paint (same UX as facet version) ── */
+  // Presets use server-side filters and ordering across the entire result set.
+  function wireSearchTools() {
+    var tools = root.querySelector('[data-priorities]');
+    var views = root.querySelector('.lm-views');
+    if (!tools || !views || !resultsEl || !sortEl || !form || searchOnly) return;
+    var presets = {
+      value: { colors: ['G', 'H'], clarities: ['VS1', 'VS2'], sort: 'price_asc',
+        note: 'G–H color and VS1–VS2 clarity, lowest price first.' },
+      size: { sort: 'carat_desc', note: 'Highest carat weight first. Actual dimensions vary by shape and cut.' },
+      quality: { colors: ['D', 'E', 'F'], clarities: ['FL', 'IF', 'VVS1', 'VVS2'], sort: 'price_asc',
+        note: 'D–F color and VVS2 or higher clarity, lowest price first. Your cut filter stays in place.' },
+    };
+    var note = tools.querySelector('[data-priority-note]');
+    var hint = note.textContent;
+    var original = null;
+    var active = '';
+    function mark(key) {
+      active = key;
+      note.textContent = key ? presets[key].note + ' Select again to undo.' : hint;
+      tools.querySelectorAll('[data-priority]').forEach(function (button) {
+        button.setAttribute('aria-pressed', String(button.dataset.priority === key));
+      });
+    }
+    function custom() {
+      original = null;
+      mark('');
+    }
+    function grades(name, values) {
+      var scale = form.querySelector('[data-scale="' + name + '"]');
+      if (!scale) return;
+      scale.querySelectorAll('input').forEach(function (box) { box.checked = values.includes(box.value); });
+      if (scale.lmPaint) scale.lmPaint();
+    }
+    tools.querySelectorAll('[data-priority]').forEach(function (button) {
+      button.onclick = function () {
+        if (!form.reportValidity()) return;
+        var key = button.dataset.priority === active ? '' : button.dataset.priority;
+        if (!original) original = { colors: selectedGrades('color'), clarities: selectedGrades('clarity'), sort: state.sort };
+        var preset = presets[key] || original;
+        grades('color', preset.colors || original.colors);
+        grades('clarity', preset.clarities || original.clarities);
+        state.sort = sortEl.value = preset.sort;
+        mark(key);
+        if (!key) original = null;
+        state.page = 1;
+        load();
+      };
+    });
+    form.addEventListener('click', function (event) {
+      if (event.target.closest('[data-scale="color"], [data-scale="clarity"]')) custom();
+    });
+    form.addEventListener('reset', function () {
+      custom();
+      state.sort = sortEl.value = 'price_asc';
+    });
+    sortEl.addEventListener('change', custom);
+
+    function layout(mode) {
+      resultsEl.classList.toggle('lm-list-mode', mode === 'list');
+      views.querySelectorAll('[data-layout]').forEach(function (button) {
+        button.setAttribute('aria-pressed', String(button.dataset.layout === mode));
+      });
+    }
+    var storageKey = 'lmny.diamonds.layout';
+    try { if (localStorage.getItem(storageKey) === 'list') layout('list'); } catch (_) {}
+    views.querySelectorAll('[data-layout]').forEach(function (button) {
+      button.onclick = function () {
+        layout(button.dataset.layout);
+        try { localStorage.setItem(storageKey, button.dataset.layout); } catch (_) {}
+      };
+    });
+    tools.hidden = views.hidden = false;
+  }
+
   function wireScales() {
     form.querySelectorAll('[data-scale]').forEach(function (scale) {
       /* Reset calls this again; repaint instead of adding a second click
@@ -1217,6 +1291,7 @@
       });
     }
     hydrateShapesFromURL();
+    if (!searchOnly && resultsEl && sortEl && root.querySelector) wireSearchTools();
     wireScales();
     wireShapes();
     wireRanges();
