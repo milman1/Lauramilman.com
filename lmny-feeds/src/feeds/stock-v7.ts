@@ -113,6 +113,36 @@ export function stockV7VideoUrl(value: string): string | undefined {
   return parsed.href;
 }
 
+/** A certificate the diamond page can open: a PDF, or the lab's own report page. */
+export function stockV7CertificateUrl(value: string): string | undefined {
+  const url = stockV7VideoUrl(value);
+  if (!url) return;
+  const parsed = new URL(url);
+  const path = parsed.pathname.toLowerCase();
+  if (path.endsWith('.pdf')) return url;
+  if (parsed.hostname === 'api.igi.org' && path.endsWith('/viewpdf.php')) return url;
+  if (parsed.hostname.endsWith('gia.edu') && /report/i.test(parsed.pathname + parsed.search)) return url;
+}
+
+/**
+ * The supplier viewer page wraps one mp4 and a certificate link.
+ * The diamond gallery plays an mp4 in a video element, the same as the
+ * other loose-diamond pages. An https page with no mp4 stays a 360 iframe.
+ */
+export function stockV7ViewerMedia(html: string): { videoMp4?: string; certificate?: string } {
+  const found = html.match(/https?:\/\/[^"'\\\s<>]+/g) ?? [];
+  let videoMp4: string | undefined;
+  let certificate: string | undefined;
+  for (const raw of found) {
+    const url = stockV7VideoUrl(raw);
+    if (!url) continue;
+    if (!videoMp4 && /\.mp4(?:\?|#|$)/i.test(url)) videoMp4 = url;
+    if (!certificate) certificate = stockV7CertificateUrl(url);
+    if (videoMp4 && certificate) break;
+  }
+  return { videoMp4, certificate };
+}
+
 /** No network writes. Existing, paid and reserved reports must be provided independently. */
 export function planStockV7(
   rows: Raw[], catalog: readonly Report[], protectedReports: readonly Report[],
@@ -169,6 +199,9 @@ export function planStockV7(
     item.imageUrls = [image];
     const video = stockV7VideoUrl(read(row, 'Video_url'));
     if (video) item.videoUrls = [video];
+    const certificate = stockV7CertificateUrl(read(row, 'Certificate_file_url'))
+      ?? stockV7CertificateUrl(read(row, 'LabLink'));
+    if (certificate) item.certUrl = certificate;
     if (isFancy) {
       item.fancy = {
         hue: displayWords(hue), intensity: displayWords(intensity),
