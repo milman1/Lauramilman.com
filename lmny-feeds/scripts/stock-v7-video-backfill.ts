@@ -1,12 +1,12 @@
 /**
  * Sets lmny_feed.video_url from the supplier Video_url on stones already
  * created by the launch. Does not create, activate, or archive products.
- * The feed's viewer page is not the gallery. Belgium Dia stones play an mp4
- * in the video element, and the certificate is its own tab. This copies an
- * mp4 out of the viewer page and stores the certificate link.
+ * The wrapped mp4 inside the viewer page does not play in Chrome, so the
+ * gallery keeps the https 360 viewer. The certificate link is what the
+ * diamond template needs for the Certificate tab.
  * Logs counts only. Never prints a URL, stock number, or credential.
  */
-import { fetchStockV7Rows, stockV7CertificateUrl, stockV7VideoUrl, stockV7ViewerMedia } from '../src/feeds/stock-v7.js';
+import { fetchStockV7Rows, stockV7CertificateUrl, stockV7VideoUrl } from '../src/feeds/stock-v7.js';
 import { METAFIELD_NAMESPACE } from '../src/product.js';
 import { ShopifyClient, exchangeClientCredentials } from '../src/shopify.js';
 
@@ -15,8 +15,6 @@ const required = (value: string | undefined) => {
   return value;
 };
 
-type Probe = 'playable' | 'dead' | 'unreachable';
-
 function shapeOf(url: string): string {
   const path = new URL(url).pathname.toLowerCase();
   if (path.endsWith('.mp4')) return 'mp4';
@@ -24,52 +22,6 @@ function shapeOf(url: string): string {
   if (path.endsWith('.mov')) return 'mov';
   if (path.endsWith('.html') || path.endsWith('.htm')) return 'html';
   return 'other';
-}
-
-async function probeVideo(url: string): Promise<Probe> {
-  try {
-    const response = await fetch(url, {
-      method: 'GET',
-      redirect: 'follow',
-      headers: { Range: 'bytes=0-15' },
-      signal: AbortSignal.timeout(8000),
-    });
-    const status = response.status;
-    const type = response.headers.get('content-type') ?? '';
-    await response.body?.cancel().catch(() => undefined);
-    if (status === 404 || status === 410 || (status >= 400 && status < 500 && status !== 416)) return 'dead';
-    if (status !== 200 && status !== 206) return 'unreachable';
-    if (/video\/|mpegurl|octet-stream|text\/html|application\/xhtml|application\/json/i.test(type) || type === '') {
-      return 'playable';
-    }
-    return 'playable';
-  } catch {
-    return 'unreachable';
-  }
-}
-
-async function viewerFile(pageUrl: string): Promise<{ videoMp4?: string; certificate?: string }> {
-  if (/\.mp4(?:\?|#|$)/i.test(pageUrl)) return { videoMp4: pageUrl };
-  try {
-    const response = await fetch(pageUrl, { redirect: 'follow', signal: AbortSignal.timeout(12000) });
-    if (!response.ok) return {};
-    const html = await response.text();
-    return stockV7ViewerMedia(html.slice(0, 200_000));
-  } catch {
-    return {};
-  }
-}
-
-async function mapLimit<T>(items: readonly T[], limit: number, run: (item: T) => Promise<void>): Promise<void> {
-  let index = 0;
-  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
-    while (index < items.length) {
-      const current = items[index];
-      index += 1;
-      if (current !== undefined) await run(current);
-    }
-  });
-  await Promise.all(workers);
 }
 
 async function main(): Promise<void> {
@@ -158,26 +110,24 @@ async function main(): Promise<void> {
   } while (cursor);
 
   const pending: Array<{ ownerId: string; namespace: string; key: string; type: string; value: string }> = [];
-  const counts = { mp4: 0, certificate: 0, viewerKept: 0, alreadyVideo: 0 };
-  await mapLimit(products, 16, async product => {
-    const source = product.video || bySku.get(product.sku) || '';
-    const alreadyFile = /\.mp4(?:\?|#|$)/i.test(source);
-    const resolved = source ? await viewerFile(source) : {};
-    const mp4 = resolved.videoMp4 && await probeVideo(resolved.videoMp4) !== 'dead' ? resolved.videoMp4 : '';
-    const certificate = certBySku.get(product.sku) || resolved.certificate || '';
-    if (mp4 && mp4 !== product.video) {
+  const counts = { viewerRestored: 0, certificate: 0, unchanged: 0 };
+  for (const product of products) {
+    const feedVideo = bySku.get(product.sku) || '';
+    const viewer = feedVideo && !/\.mp4(?:\?|#|$)/i.test(feedVideo) ? feedVideo : '';
+    const brokenFile = /\.mp4(?:\?|#|$)/i.test(product.video);
+    if (brokenFile && viewer && viewer !== product.video) {
       pending.push(
-        { ownerId: product.id, namespace: METAFIELD_NAMESPACE, key: 'video_url', type: 'url', value: mp4 },
-        { ownerId: product.id, namespace: METAFIELD_NAMESPACE, key: 'video_urls', type: 'list.url', value: JSON.stringify([mp4]) },
+        { ownerId: product.id, namespace: METAFIELD_NAMESPACE, key: 'video_url', type: 'url', value: viewer },
+        { ownerId: product.id, namespace: METAFIELD_NAMESPACE, key: 'video_urls', type: 'list.url', value: JSON.stringify([viewer]) },
       );
-      counts.mp4 += 1;
-    } else if (alreadyFile) counts.alreadyVideo += 1;
-    else counts.viewerKept += 1;
+      counts.viewerRestored += 1;
+    } else counts.unchanged += 1;
+    const certificate = certBySku.get(product.sku) || '';
     if (certificate && certificate !== product.cert) {
       pending.push({ ownerId: product.id, namespace: METAFIELD_NAMESPACE, key: 'cert_url', type: 'url', value: certificate });
       counts.certificate += 1;
     }
-  });
+  }
   console.log(JSON.stringify({ products: products.length, ...counts, writes: pending.length }));
   for (let i = 0; i < pending.length; i += 24) {
     const errors = await shop.setMetafields(pending.slice(i, i + 24));
