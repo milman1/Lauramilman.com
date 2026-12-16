@@ -211,7 +211,7 @@ async function main(): Promise<void> {
   if (!approved || !mode) return;
   if (full && counts.archive > Math.max(25,Math.floor(current.filter(p=>p.status==='ACTIVE').length * 0.20)))
     throw new Error('Full stock withdrawal exceeds safety cap; no writes');
-  await writeFile(join(tmpdir(),'stock-v7-plan.json'),JSON.stringify(plan.map(p=>({ref:p.ref,expected:p.expected,id:p.product?.id,action:p.action}))),{mode:0o600,flag:'wx'});
+  await writeFile(join(tmpdir(),`stock-v7-${mode}-plan.json`),JSON.stringify(plan.map(p=>({ref:p.ref,expected:p.expected,id:p.product?.id,action:p.action}))),{mode:0o600,flag:'w'});
   const sb = supabaseConfigured();
   const online = (await shop.publicationIdsByName(['Online Store'])).ids.get('Online Store');
   const location = await shop.primaryLocationId();
