@@ -204,5 +204,68 @@ for (const [selector,entryPoint] of [['[data-diamond-buy] .atc-btn','add_to_cart
  await p.close();
 }
 console.log('PASS choice tracking, successful/failed cart, builder entry points, consent grant/revocation and no action replay.');
+// Use synthetic search results and Shopify responses. Never touch a real cart.
+for (const width of [390, 1440]) {
+ const page = await browser.newPage({viewport:{width,height:840}});
+ page.setDefaultTimeout(5000);
+ const kind = width === 390 ? 'lab' : 'natural';
+ const prefix = kind === 'lab' ? 'lg-' : 'nd-';
+ const stones = ['Oval','Round','Pear','Emerald'].map((shape,i) => ({
+  kind, shape, stock_ref:String(i+1), carat:2+i/10, color:'F', clarity:'VS1',
+  cut:'Excellent', lab:'IGI', cert_number:'12345678900'+i, retail_usd:900, image_urls:[],
+ }));
+ const checks = [];
+ await page.route('**/*', async route => {
+  const path = new URL(route.request().url()).pathname;
+  if (path === '/inventory') return route.fulfill({json:{total:4,total_pages:1,stones}});
+  if (path.startsWith('/products/')) {
+   const handle = path.split('/').pop().replace(/\.js$/, '');
+   checks.push(handle);
+   return route.fulfill({json:{
+    handle:handle === prefix+'3' ? 'another-stone' : handle,
+    variants:[{id:123,price:112345,available:handle !== prefix+'2'}],
+   }});
+  }
+  return route.fulfill({contentType:'text/html',body:`
+   <meta name="viewport" content="width=device-width, initial-scale=1">
+   <div class="lm-dfilter" id="lm-diamond-api" data-kind="${kind}" data-api-base="https://lmny.test/inventory">
+    <form id="DiamondFilterForm"><button type="submit">Search</button></form>
+    <div id="lm-diamond-results" class="lm-dfilter__results-host"></div>
+   </div>`});
+ });
+ await page.goto('https://lmny.test/collections/diamonds');
+ await page.addStyleTag({content:read('assets/diamond-filter.css')});
+ await page.addScriptTag({content:read('assets/diamond-storefront.js')});
+ const boxes = page.locator('[data-pick]');
+ const open = page.locator('[data-compare]');
+ const dialog = page.locator('dialog.lm-compare');
+ await boxes.nth(0).check();
+ assert.ok(await open.isDisabled());
+ const old = await boxes.first().elementHandle();
+ await page.getByText('Search',{exact:true}).click();
+ await page.waitForFunction(el => !el.isConnected, old);
+ assert.ok(await boxes.first().isChecked());
+ await boxes.nth(1).check();
+ await boxes.nth(2).check();
+ assert.ok(await boxes.nth(3).isDisabled());
+ assert.equal(checks.length,0);
+ await open.click();
+ await dialog.getByText('Unavailable',{exact:true}).waitFor();
+ await dialog.getByText('Unable to verify',{exact:true}).waitFor();
+ await dialog.getByText('$1,123.45',{exact:true}).waitFor();
+ assert.equal(await dialog.locator('a').count(),1);
+ assert.equal(await dialog.locator('a').getAttribute('href'),'/products/'+prefix+'1?variant=123');
+ assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth && el.getBoundingClientRect().width <= innerWidth));
+ await dialog.getByRole('button',{name:'Remove diamond C'}).click();
+ assert.ok(await boxes.nth(3).isEnabled());
+ await open.click();
+ assert.equal(await dialog.locator('thead th').count(),3);
+ await page.keyboard.press('Escape');
+ await dialog.waitFor({state:'hidden'});
+ await page.locator('[data-clear]').click();
+ assert.equal(await page.locator('[data-pick]:checked').count(),0);
+ await page.close();
+}
+console.log('PASS mobile and desktop diamond selection, comparison, current prices and unavailable offers.');
 await browser.close();
 
