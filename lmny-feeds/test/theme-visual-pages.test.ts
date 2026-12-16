@@ -59,6 +59,7 @@ describe('homepage: where to begin is picture-led', () => {
     const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//, '')) as {
       sections: {
         'shop-links': { disabled: boolean };
+        'finished-engagement-rings': { settings: { holiday_bridal_offer: string } };
         'holiday-editorial': {
           block_order: string[];
           blocks: Record<string, { settings: Record<string, string> }>;
@@ -99,7 +100,10 @@ describe('homepage: where to begin is picture-led', () => {
     expect(editorial.block_order).toEqual(['engagement', 'gift-diamonds', 'gift-gold']);
     const slide = editorial.blocks.engagement.settings;
     expect(slide.heading).toBe('Make it a Ring This Holiday Season.');
-    expect(slide.subtext).toBe('10% off eligible bridal styles automatically at checkout through December 31.');
+    expect(slide.subtext).toBe('Exceptional diamonds, timeless settings and the guidance of your personal jeweler.');
+    expect(home.sections['finished-engagement-rings'].settings.holiday_bridal_offer).toBe(
+      'Save 10% on eligible bridal styles through December 31. Applied automatically at checkout. Offers cannot be combined.',
+    );
     expect(slide.image_asset).toBe('holiday-gifts-engagement-desktop.webp');
     expect(slide.mobile_image_asset).toBe('holiday-gifts-engagement-mobile.webp');
     expect(slide.image_alt).toContain('wedding band beside');
