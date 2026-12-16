@@ -449,6 +449,13 @@
   .dpdp__stage video,
   .dpdp__stage iframe { object-fit: contain; background: #fff; }
 
+  /* Desktop: supplier 360 videos are cropped tight to the stone, so a
+     full-column square blew the stone up past the fold. Size the stage
+     to the screen height so the whole frame shows, between 420 and 540px. */
+  @media (min-width: 901px) {
+    .dpdp__stage { max-width: clamp(420px, calc(100vh - 360px), 540px); }
+  }
+
   .dpdp__nomedia {
     display: flex;
     align-items: center;
