@@ -1,3 +1,17 @@
+{%- if template.suffix == 'diamond-seo' and collection.metafields.custom.preset_shape.value != blank -%}
+  {%- liquid
+    assign origin = 'lab-grown'
+    if collection.handle contains '-natural-diamonds'
+      assign origin = 'natural'
+    endif
+    assign search_path = routes.collections_url | append: '/' | append: origin | append: '-diamonds'
+  -%}
+  <nav class="lm-collection__chips" aria-label="Diamond search">
+    <a class="lm-collection__chip" href="{{ search_path }}?shape={{ collection.metafields.custom.preset_shape.value | url_encode }}&amp;min_carat={{ collection.metafields.custom.preset_min_carat.value | escape }}&amp;max_carat={{ collection.metafields.custom.preset_max_carat.value | escape }}">Filter and compare these diamonds</a>
+    <a class="lm-collection__chip" href="{{ search_path }}">All {{ origin }} diamonds</a>
+    <a class="lm-collection__chip" href="{{ routes.root_url }}pages/buying-guide">Diamond buying guide</a>
+  </nav>
+{%- else -%}
 <nav class="lm-collection__desc" aria-label="Diamond collections">
   {% if collection.handle == 'natural-diamonds' %}
     <a href="/pages/elongated-cushion-natural-diamonds">3 and 3.5 ct elongated natural cushions</a> ·
@@ -11,3 +25,4 @@
   {%- endif -%}
   · <a href="{{ routes.root_url }}pages/buying-guide">Diamond buying guide</a>
 </nav>
+{%- endif -%}
