@@ -1,6 +1,8 @@
 /**
  * Sets lmny_feed.video_url from the supplier Video_url on stones already
  * created by the launch. Does not create, activate, or archive products.
+ * The feed sends many viewers as http. Those are upgraded to https before
+ * the probe, because the product page only frames an https viewer.
  * Logs counts only. Never prints a URL, stock number, or credential.
  */
 import { fetchStockV7Rows, stockV7VideoUrl } from '../src/feeds/stock-v7.js';

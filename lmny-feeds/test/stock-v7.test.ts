@@ -63,7 +63,8 @@ describe('new loose lab feed preflight', () => {
     expect(planParin([stone({ Video_url: 'https://view.example.com/360.html?d=1' })], [], []).candidates[0]?.item.videoUrls)
       .toEqual(['https://view.example.com/360.html?d=1']);
     expect(planParin([stone()], [], []).candidates[0]?.item.videoUrls).toEqual([]);
-    expect(stockV7VideoUrl('http://videos.example.com/a.mp4')).toBeUndefined();
+    expect(stockV7VideoUrl('http://videos.example.com/a.mp4')).toBe('https://videos.example.com/a.mp4');
+    expect(stockV7VideoUrl('http://view.example.com/360.html?d=1')).toBe('https://view.example.com/360.html?d=1');
     expect(stockV7VideoUrl('https://user:secret@videos.example.com/a.mp4')).toBeUndefined();
   });
 

@@ -100,9 +100,10 @@ export function stockV7VideoUrl(value: string): string | undefined {
   const text = value.trim();
   if (!text || /^(?:0|n\/?a|null|none|-)$/i.test(text)) return;
   const file = shopifyFileUrl(text);
+  const candidate = (file ?? (text.startsWith('//') ? `https:${text}` : text)).replace(/^http:\/\//i, 'https://');
   let parsed: URL;
   try {
-    parsed = new URL(file ?? (text.startsWith('//') ? `https:${text}` : text));
+    parsed = new URL(candidate);
   } catch {
     return;
   }
