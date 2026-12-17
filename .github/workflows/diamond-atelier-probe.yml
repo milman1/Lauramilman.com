@@ -1,0 +1,63 @@
+# Diamond Atelier API probe (read-only).
+#
+# Logs in to the Diamond Atelier certified-stone API and uploads
+# out/diamond-atelier-probe.json (fields, fill rates, value sets, sample
+# rows) as an artifact. Never writes to Shopify. Credentials live only in
+# repository secrets and never appear in logs or the artifact.
+#
+# Secrets: DIAMOND_ATELIER_USERNAME, DIAMOND_ATELIER_PASSWORD
+name: Diamond Atelier probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: 'Pages to read (0 = all)'
+        type: string
+        default: '1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diamond-atelier-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: lmny-feeds
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: lmny-feeds/package-lock.json
+
+      - run: npm ci
+
+      - name: Probe
+        env:
+          DIAMOND_ATELIER_USERNAME: ${{ secrets.DIAMOND_ATELIER_USERNAME }}
+          DIAMOND_ATELIER_PASSWORD: ${{ secrets.DIAMOND_ATELIER_PASSWORD }}
+          PAGES: ${{ inputs.pages }}
+        run: |
+          if [ "$PAGES" = "0" ]; then
+            npx tsx scripts/diamond-atelier-probe.ts
+          else
+            npx tsx scripts/diamond-atelier-probe.ts --pages="$PAGES"
+          fi
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diamond-atelier-probe-${{ github.run_id }}
+          path: lmny-feeds/out/diamond-atelier-probe.json
+          if-no-files-found: ignore
+          retention-days: 14

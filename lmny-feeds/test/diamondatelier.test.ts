@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+import {
+  diamondAtelierCredentialsFromEnv,
+  fetchDiamondAtelierCertified,
+  loginDiamondAtelier,
+  profileRows,
+} from '../src/feeds/diamondatelier.js';
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+
+describe('Diamond Atelier client', () => {
+  it('requires both secrets', () => {
+    expect(() => diamondAtelierCredentialsFromEnv({})).toThrow(/DIAMOND_ATELIER_USERNAME/);
+    expect(
+      diamondAtelierCredentialsFromEnv({ DIAMOND_ATELIER_USERNAME: ' u ', DIAMOND_ATELIER_PASSWORD: 'p' }),
+    ).toEqual({ username: 'u', password: 'p' });
+  });
+
+  it('logs in and keeps the party fields', async () => {
+    let sent: any;
+    const session = await loginDiamondAtelier(
+      { username: 'u', password: 'secret-pass' },
+      {
+        fetchImpl: async (_url, init) => {
+          sent = JSON.parse(String(init?.body));
+          return json({ result: 'tok', party_code: 42, party_role: 'CUSTOMER', party_rate: 0 });
+        },
+      },
+    );
+    expect(sent).toEqual({ userName: 'u', password: 'secret-pass', wPartyCode: 0 });
+    expect(session).toEqual({ token: 'tok', partyCode: 42, partyRole: 'CUSTOMER', partyRate: 0 });
+  });
+
+  it('refuses an empty token without echoing the response or password', async () => {
+    const err = await loginDiamondAtelier(
+      { username: 'u', password: 'secret-pass' },
+      { fetchImpl: async () => json({ result: '', error_status: true, message: 'x' }) },
+    ).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(Error);
+    expect(String(err)).toMatch(/login refused/);
+    expect(String(err)).not.toContain('secret-pass');
+  });
+
+  it('pages until an empty Table and sends the bearer token', async () => {
+    const pages = [[{ PACKET_NO: 'A' }, { PACKET_NO: 'B' }], [{ PACKET_NO: 'C' }], []];
+    const seen: number[] = [];
+    const inv = await fetchDiamondAtelierCertified(
+      { token: 'tok', partyCode: 42, partyRole: 'CUSTOMER', partyRate: 0 },
+      {
+        fetchImpl: async (_url, init) => {
+          expect((init?.headers as Record<string, string>).Authorization).toBe('Bearer tok');
+          const body = JSON.parse(String(init?.body));
+          expect(body.PARTY_CODE).toBe(42);
+          seen.push(body.PAGENO);
+          return json({ Table: pages[body.PAGENO - 1] });
+        },
+      },
+    );
+    expect(seen).toEqual([1, 2, 3]);
+    expect(inv.rows.map((r) => r.PACKET_NO)).toEqual(['A', 'B', 'C']);
+    expect(inv).toMatchObject({ pages: 2, stoppedBecause: 'empty_page', responseKeys: ['Table'] });
+  });
+
+  it('stops when the API ignores PAGENO', async () => {
+    const inv = await fetchDiamondAtelierCertified(
+      { token: 't', partyCode: 0, partyRole: '', partyRate: 0 },
+      { fetchImpl: async () => json({ Table: [{ PACKET_NO: 'A' }] }) },
+    );
+    expect(inv).toMatchObject({ pages: 1, stoppedBecause: 'repeated_page' });
+    expect(inv.rows).toHaveLength(1);
+  });
+
+  it('fails on an HTTP error', async () => {
+    await expect(
+      fetchDiamondAtelierCertified(
+        { token: 't', partyCode: 0, partyRole: '', partyRate: 0 },
+        { fetchImpl: async () => json({}, 401) },
+      ),
+    ).rejects.toThrow(/HTTP 401/);
+  });
+
+  it('profiles fields', () => {
+    const p = profileRows([{ LAB: 'IGI', WGT: 1.01 }, { LAB: 'GIA', WGT: '' }]);
+    expect(p.find((f) => f.field === 'LAB')).toMatchObject({ filled: 2, values: { IGI: 1, GIA: 1 } });
+    expect(p.find((f) => f.field === 'WGT')).toMatchObject({ filled: 1, types: ['number'] });
+  });
+});
