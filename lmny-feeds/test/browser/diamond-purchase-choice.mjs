@@ -220,6 +220,7 @@ for (const width of [390, 1440]) {
  const scales = await Promise.all(['color','clarity'].map(name=>liquid.parseAndRender(
   read('snippets/diamond-api-scale.liquid'),{name,title:name,order:name==='color'?['I','H','G','F','E','D']:['SI1','VS2','VS1','VVS2','VVS1','IF','FL']})));
  const requests = [];
+ let recommending = false;
  const checks = [];
  await page.route('**/*', async route => {
   const path = new URL(route.request().url()).pathname;
@@ -230,7 +231,7 @@ for (const width of [390, 1440]) {
    checks.push(handle);
    return route.fulfill({json:{
     handle:handle === prefix+'3' ? 'another-stone' : handle,
-    variants:[{id:123,price:112345,available:handle !== prefix+'2'}],
+    variants:[{id:123,price:recommending ? 90000 : 112345,available:handle !== prefix+'2'}],
    }});
   }
   return route.fulfill({contentType:'text/html',body:`
@@ -320,6 +321,34 @@ for (const width of [390, 1440]) {
  await dialog.waitFor({state:'hidden'});
  await page.locator('[data-clear]').click();
  assert.equal(await page.locator('[data-pick]:checked').count(),0);
+ // Stale price, sold stone and wrong handle must all fail closed.
+ const recommend = page.getByRole('button',{name:'Recommend diamonds'});
+ await recommend.click();
+ await page.getByText(/couldn’t confirm these prices/).waitFor();
+ assert.equal(await page.locator('[data-pick]:visible').count(),4);
+ recommending = true;
+ await boxes.first().check();
+ await page.getByLabel('My diamond priority').selectOption('size');
+ await recommend.click();
+ const restore = page.getByRole('button',{name:'Show all results'});
+ await restore.waitFor();
+ const visible = () => page.locator('[data-pick]:visible').evaluateAll(items=>items.map(el=>el.dataset.pick));
+ assert.deepEqual(await visible(),[prefix+'4',prefix+'1']);
+ assert.ok(await page.locator('[data-pick="'+prefix+'1"]').isChecked());
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await restore.click();
+ assert.deepEqual(await visible(),[1,2,3,4].map(i=>prefix+i));
+ await page.getByLabel('My diamond priority').selectOption('unit');
+ await recommend.click();
+ await restore.waitFor();
+ assert.match(await page.locator('.lm-shortlist-reason').first().innerText(),/391\.30 per carat/);
+ await page.getByLabel('My diamond priority').selectOption('price');
+ await recommend.click();
+ await restore.waitFor();
+ assert.deepEqual(await visible(),[prefix+'1',prefix+'4']);
+ await page.getByText('Search',{exact:true}).click();
+ await page.waitForSelector('[data-pick]:visible');
+ assert.equal(await page.locator('.lm-shortlist-reason').count(),0);
  await page.close();
 }
 console.log('PASS mobile and desktop diamond selection, comparison, current prices and unavailable offers.');
