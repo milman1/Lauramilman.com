@@ -109,6 +109,23 @@ and rose gold. The product page captures half-size increments and a
 “Not sure” request through the existing ring-size picker. The grading
 report is available upon request. The 22 other drafts remain review items.
 
+
+## Diamond Atelier API (probe only)
+
+`src/feeds/diamondatelier.ts` logs in to the Diamond Atelier certified-stone
+API (`https://api.diamondatelier.in:6023/api`) and pages through
+`/CertifiedInventory/GetCertifiedInventoryData`. The login lives only in the
+`DIAMOND_ATELIER_USERNAME` and `DIAMOND_ATELIER_PASSWORD` repository secrets.
+
+Run **Actions → Diamond Atelier probe** (pages `1` first, then `0` for all).
+It uploads `diamond-atelier-probe.json`: field names, fill rates, value sets
+and sample rows. It never writes to Shopify. The report holds supplier cost,
+so keep it out of Git.
+
+Before this feed creates products it needs a pricing row in `AGENTS.md` and a
+constant in `config/pricing.ts`, a neutral stock prefix and handle (never the
+supplier's name), the IGI/GIA gate, and `$app.supplier` = `Diamond Atelier`.
+
 ## How it works
 
 1. **Fetch** all three feeds (`src/feeds/belgiumdia.ts`), usually via the
