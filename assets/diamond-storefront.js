@@ -255,18 +255,24 @@
     compareBar.querySelector('[data-compare]').disabled = picks.size < 2;
   }
 
+  async function currentVariant(handle) {
+    var res = await fetch('/products/' + handle + '.js', {
+      cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
+    });
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error();
+    var product = await res.json();
+    if (product.handle !== handle || !Array.isArray(product.variants)) throw new Error();
+    var variant = product.variants.find(function (v) { return v.available === true; });
+    if (!variant) return null;
+    if (!Number.isFinite(variant.price) || variant.price <= 0 || !Number.isSafeInteger(variant.id)) throw new Error();
+    return variant;
+  }
+
   async function checkPick(handle, cell) {
     try {
-      var res = await fetch('/products/' + handle + '.js', {
-        cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
-      });
-      if (res.status === 404) { cell.textContent = 'Unavailable'; return; }
-      if (!res.ok) throw new Error();
-      var product = await res.json();
-      if (product.handle !== handle || !Array.isArray(product.variants)) throw new Error();
-      var variant = product.variants.find(function (v) { return v.available === true; });
+      var variant = await currentVariant(handle);
       if (!variant) { cell.textContent = 'Unavailable'; return; }
-      if (!Number.isFinite(variant.price) || variant.price <= 0 || !Number.isSafeInteger(variant.id)) throw new Error();
       var link = document.createElement('a');
       link.href = '/products/' + handle + '?variant=' + variant.id;
       link.textContent = 'View diamond';
@@ -670,6 +676,93 @@
     });
   }
 
+  // Only rank the exact results on this page. Keep comparison picks and card actions intact.
+  function offerShortlist(stones) {
+    if (builderOn || stones.length < 3 || !resultsEl.querySelector ||
+        (window.Shopify?.currency?.active || cfg.currency) !== 'USD') return;
+    var grid = resultsEl.querySelector('.lm-dfilter__results');
+    if (!grid || !grid.children || grid.children.length !== stones.length) return;
+    var cards = Array.from(grid.children);
+    var panel = document.createElement('div');
+    panel.className = 'lm-shortlist';
+    panel.innerHTML =
+      '<label>My priority <select aria-label="My diamond priority">' +
+        '<option value="unit">Lower price per carat</option>' +
+        '<option value="size">Larger carat weight</option>' +
+        '<option value="price">Lower total price</option>' +
+      '</select></label>' +
+      '<button type="button">Recommend diamonds</button>' +
+      '<span role="status">Up to three from this page, based on your search.</span>';
+    grid.before(panel);
+    var choice = panel.querySelector('select');
+    var button = panel.querySelector('button');
+    var note = panel.querySelector('span');
+    var hint = note.textContent;
+    var showing = false;
+
+    function restore() {
+      showing = false;
+      cards.forEach(function (card) {
+        card.hidden = false;
+        card.querySelector('.lm-shortlist-reason')?.remove();
+        grid.appendChild(card);
+      });
+      button.textContent = 'Recommend diamonds';
+      note.textContent = hint;
+    }
+    choice.onchange = restore;
+    button.onclick = async function () {
+      if (showing) return restore();
+      var goal = choice.value;
+      var seen = new Set();
+      var ranked = [];
+      stones.forEach(function (stone, index) {
+        var price = Number(stone.retail_usd);
+        var weight = Number(stone.carat);
+        var handle = productHandle(stone);
+        if (stone.kind !== cfg.kind || !stone.stock_ref || seen.has(handle) ||
+            !Number.isFinite(price) || price <= 0 || !Number.isFinite(weight) || weight <= 0) return;
+        seen.add(handle);
+        ranked.push({ handle: handle, card: cards[index], price: price, weight: weight,
+          score: goal === 'size' ? -weight : goal === 'price' ? price : price / weight });
+      });
+      ranked.sort(function (a, b) { return a.score - b.score || a.price - b.price; });
+      button.disabled = choice.disabled = true;
+      note.textContent = 'Checking current prices and availability…';
+      var verified = [];
+      // Bound both network traffic and fallback work if the catalog is changing.
+      for (var i = 0; i < Math.min(6, ranked.length) && verified.length < 3; i += 3) {
+        var batch = await Promise.all(ranked.slice(i, i + 3).map(async function (entry) {
+          try {
+            var variant = await currentVariant(entry.handle);
+            return variant && variant.price === Math.round(entry.price * 100) ? entry : null;
+          } catch (_) { return null; }
+        }));
+        if (!panel.isConnected) return;
+        verified = verified.concat(batch.filter(Boolean)).slice(0, 3);
+      }
+      button.disabled = choice.disabled = false;
+      if (!verified.length) {
+        note.textContent = 'We couldn’t confirm these prices and availability. Try again or adjust your search.';
+        return;
+      }
+      cards.forEach(function (card) { card.hidden = true; });
+      verified.forEach(function (entry) {
+        var reason = document.createElement('strong');
+        reason.className = 'lm-shortlist-reason';
+        reason.textContent = goal === 'size' ? entry.weight + ' ct by weight' :
+          goal === 'price' ? money(entry.price) + ' total' : money(entry.price / entry.weight) + ' per carat';
+        entry.card.querySelector('.product-card__content').prepend(reason);
+        entry.card.hidden = false;
+        grid.appendChild(entry.card);
+      });
+      showing = true;
+      button.textContent = 'Show all results';
+      note.textContent = verified.length + (verified.length === 1 ? ' recommendation' : ' recommendations') +
+        ' from this page. Select Compare to review your choices.';
+    };
+  }
+
   function paintStones(data) {
     if (countEl) countEl.textContent = resultSummary(data.total || 0);
     if (resultsEl) {
@@ -980,6 +1073,7 @@
       searchCache.set(url, { at: Date.now(), data: data });
       if (searchCache.size > 8) searchCache.delete(searchCache.keys().next().value);
       paintStones(data);
+      if (resultsEl && data.stones) offerShortlist(data.stones);
       showAlternatives(data, requestId, controller.signal);
     } catch (err) {
       if (requestId !== state.requestId || (err && err.name === 'AbortError')) return;
