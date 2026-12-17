@@ -33,12 +33,14 @@ const report = {
   pages: inv.pages,
   stoppedBecause: inv.stoppedBecause,
   responseKeys: inv.responseKeys,
+  ...(inv.unexpected ? { unexpected: inv.unexpected } : {}),
   fields: profileRows(inv.rows),
   sampleRows: inv.rows.slice(0, 5),
 };
 
 mkdirSync('out', { recursive: true });
 writeFileSync('out/diamond-atelier-probe.json', JSON.stringify(report, null, 2));
+if (inv.unexpected) console.log(`Unexpected reply shape (${inv.unexpected.length} chars described in the report).`);
 console.log(
   `Read ${report.rows} rows over ${report.pages} page(s), stopped: ${report.stoppedBecause}. ` +
     `${report.fields.length} fields. Report: out/diamond-atelier-probe.json`,
