@@ -354,5 +354,47 @@ console.log('PASS mobile and desktop diamond selection, comparison, current pric
  }
 }
 console.log('PASS separate engagement and wedding navigation on mobile and desktop.');
+// Exercise the collection toolbar with the real card markup, independent of the filter drawer.
+{
+ const source = read('sections/main-collection.liquid');
+ const toolbar = source.slice(source.indexOf('<div class="lm-collection__toolbar'), source.indexOf('<!-- Active filter pills -->'));
+ const grid = source.slice(source.indexOf('<div class="products-grid lm-collection__grid'), source.indexOf('<div class="lm-collection__empty lm-collection__empty--filtered'));
+ const script = source.split('<script>')[1].split('var noResultsEl')[0];
+ const styles = source.split('<style>')[1].split('</style>')[0];
+ const products = [1,2,3,4].map(i => ({
+  title:'3.01ct Emerald Lab-Grown Diamond — F VVS2, IGI Certified',
+  url:'/products/stone-'+i, price:135000+i, type:'Lab-Grown Diamond', tags:[], images:[],
+ }));
+ const render = suffix => liquid.parseAndRender(
+  '<style>'+styles+'</style>'+toolbar+grid+'<script>'+script+'})();</script>',
+  {template:{suffix}, collection:{products, products_count:100, sort_by:'price-ascending'}, paginate:{pages:5,current_page:2,current_offset:4}}
+ );
+ assert.ok(!(await render('jewelry')).includes('StoneViews'));
+ const html = '<style>'+read('assets/theme.css')+'</style>'+await render('diamond-seo');
+ for (const width of [320,390,820,1280]) {
+  const page = await browser.newPage({viewport:{width,height:800}});
+  if (width===320) await page.addInitScript(()=>{
+   Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked');}});
+  });
+  const url = 'https://store.test/collections/diamonds?page=2&sort_by=price-ascending';
+  await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:html}));
+  await page.goto(url);
+  const columns = () => page.locator('#productsGrid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  const list = page.getByRole('button',{name:'List',exact:true});
+  assert.ok(await columns()>1);
+  await list.press('Space');
+  assert.equal(await columns(),1);
+  assert.equal(await list.getAttribute('aria-pressed'),'true');
+  assert.equal(page.url(),url);
+  assert.equal(await page.locator('.product-card__title a').first().getAttribute('href'),products[0].url);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.reload();
+  assert.equal(await columns()===1,width!==320);
+  await page.getByRole('button',{name:'Grid',exact:true}).click();
+  assert.ok(await columns()>1);
+  await page.close();
+ }
+}
+console.log('PASS permanent diamond grid/list layout, keyboard, persistence and blocked storage.');
 await browser.close();
 
