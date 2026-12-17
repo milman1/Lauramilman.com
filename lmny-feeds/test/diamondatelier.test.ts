@@ -71,6 +71,35 @@ describe('Diamond Atelier client', () => {
     expect(inv.rows).toHaveLength(1);
   });
 
+  it('decodes a double-encoded reply', async () => {
+    const pages = [[{ PACKET_NO: 'A' }], []];
+    const inv = await fetchDiamondAtelierCertified(
+      { token: 't', partyCode: 0, partyRole: '', partyRate: 0 },
+      {
+        fetchImpl: async (_url, init) => {
+          const page = JSON.parse(String(init?.body)).PAGENO;
+          return json(JSON.stringify({ Table: pages[page - 1] }));
+        },
+      },
+    );
+    expect(inv.rows).toEqual([{ PACKET_NO: 'A' }]);
+    expect(inv.stoppedBecause).toBe('empty_page');
+  });
+
+  it('finds rows nested under data and reports other shapes', async () => {
+    const nested = await fetchDiamondAtelierCertified(
+      { token: 't', partyCode: 0, partyRole: '', partyRate: 0 },
+      { maxPages: 1, fetchImpl: async () => json({ status: 'Success', data: JSON.stringify({ Table: [{ X: 1 }] }) }) },
+    );
+    expect(nested.rows).toEqual([{ X: 1 }]);
+    const odd = await fetchDiamondAtelierCertified(
+      { token: 't', partyCode: 0, partyRole: '', partyRate: 0 },
+      { fetchImpl: async () => json('Session expired') },
+    );
+    expect(odd).toMatchObject({ stoppedBecause: 'unexpected_shape', rows: [] });
+    expect(odd.unexpected).toContain('Session expired');
+  });
+
   it('fails on an HTTP error', async () => {
     await expect(
       fetchDiamondAtelierCertified(

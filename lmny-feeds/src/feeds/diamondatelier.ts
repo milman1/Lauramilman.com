@@ -40,7 +40,9 @@ export interface DiamondAtelierInventory {
   /** Top-level keys of the first page's response body. */
   responseKeys: string[];
   /** Why paging stopped. */
-  stoppedBecause: 'empty_page' | 'repeated_page' | 'max_pages';
+  stoppedBecause: 'empty_page' | 'repeated_page' | 'max_pages' | 'unexpected_shape';
+  /** When page 1 held no row array: what it held instead (no credentials). */
+  unexpected?: string;
 }
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -78,11 +80,53 @@ async function postJson(
   const res = await fetchImpl(url, { method: 'POST', headers, body: JSON.stringify(body) });
   const path = new URL(url).pathname;
   if (!res.ok) throw new Error(`Diamond Atelier ${path}: HTTP ${res.status}`);
+  let data: unknown;
   try {
-    return await res.json();
+    data = await res.json();
   } catch {
     throw new Error(`Diamond Atelier ${path}: response is not JSON`);
   }
+  return decodeNestedJson(data);
+}
+
+/**
+ * Some endpoints return their JSON encoded a second time (the body is a JSON
+ * string holding JSON). Decode up to two extra layers; leave other strings.
+ */
+export function decodeNestedJson(data: unknown): unknown {
+  for (let i = 0; i < 2 && typeof data === 'string'; i++) {
+    const t = data.trim();
+    if (!t.startsWith('{') && !t.startsWith('[') && !t.startsWith('"')) break;
+    try {
+      data = JSON.parse(t);
+    } catch {
+      break;
+    }
+  }
+  return data;
+}
+
+/** Finds the row array: `Table`, `data.Table`, `result.Table`, or a bare array. */
+export function extractTable(data: unknown): DiamondAtelierRow[] | null {
+  if (Array.isArray(data)) return data as DiamondAtelierRow[];
+  if (!data || typeof data !== 'object') return null;
+  const o = data as Record<string, unknown>;
+  for (const k of ['Table', 'table']) if (Array.isArray(o[k])) return o[k] as DiamondAtelierRow[];
+  for (const k of ['data', 'Data', 'result', 'Result']) {
+    const inner = decodeNestedJson(o[k]);
+    if (inner !== o && inner && typeof inner === 'object') {
+      const t = extractTable(inner);
+      if (t) return t;
+    }
+  }
+  return null;
+}
+
+/** Short, single-line description of a reply that held no row array. */
+function describeUnexpected(data: unknown): string {
+  if (typeof data === 'string') return `string(${data.length}): ${data.slice(0, 300).replace(/\s+/g, ' ')}`;
+  if (data && typeof data === 'object') return `keys: ${Object.keys(data).slice(0, 30).join(', ')}`;
+  return String(data);
 }
 
 export async function loginDiamondAtelier(
@@ -171,11 +215,20 @@ export async function fetchDiamondAtelierCertified(
   let responseKeys: string[] = [];
   let previousFirst = '';
   for (let page = 1; page <= maxPages; page++) {
-    const data = (await postJson(fetchImpl, url, certifiedSearchBody(session, page), session.token)) as
-      | Record<string, unknown>
-      | null;
-    if (page === 1) responseKeys = Object.keys(data ?? {});
-    const table = Array.isArray(data?.Table) ? (data!.Table as DiamondAtelierRow[]) : [];
+    const data = await postJson(fetchImpl, url, certifiedSearchBody(session, page), session.token);
+    if (page === 1) {
+      responseKeys = data && typeof data === 'object' && !Array.isArray(data) ? Object.keys(data) : [];
+    }
+    const table = extractTable(data);
+    if (table === null) {
+      return {
+        rows,
+        pages: page - 1,
+        responseKeys,
+        stoppedBecause: 'unexpected_shape',
+        unexpected: describeUnexpected(data),
+      };
+    }
     if (table.length === 0) return { rows, pages: page - 1, responseKeys, stoppedBecause: 'empty_page' };
     const first = rowKey(table[0]);
     if (first === previousFirst) {
