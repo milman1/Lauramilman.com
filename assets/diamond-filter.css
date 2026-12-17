@@ -976,3 +976,35 @@ dialog.lm-compare {
   .lm-list-mode .product-card__content { padding: .65rem; }
   .lm-list-mode .product-card__image-wrapper { margin-top: .65rem; }
 }
+
+.lm-shortlist {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: .6rem 1rem;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+  background: #faf6f0;
+  color: #432e24;
+  font-size: .9rem;
+}
+.lm-shortlist label { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; min-width: 0; }
+.lm-shortlist select, .lm-shortlist button {
+  font: inherit;
+  min-height: 44px;
+  max-width: 100%;
+  border: 1px solid #432e24;
+  border-radius: 4px;
+  padding: .55rem .8rem;
+  background: #fff;
+  color: inherit;
+}
+.lm-shortlist button { cursor: pointer; background: #432e24; color: #fff; }
+.lm-shortlist button:disabled { opacity: .75; cursor: progress; }
+.lm-shortlist [role="status"] { width: 100%; text-align: center; font-size: .84rem; }
+.lm-shortlist-reason { display: block; font-size: .85rem; color: #593e2c; margin-bottom: .45rem; }
+#lm-diamond-results .lm-shortlist + .lm-dfilter__results > [hidden] { display: none; }
+@media (max-width: 600px) {
+  .lm-shortlist label, .lm-shortlist select, .lm-shortlist button { width: 100%; }
+}
