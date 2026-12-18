@@ -528,6 +528,7 @@
       "settings": {
         "eyebrow": "",
         "title": "Finished engagement rings",
+        "browse_row": "shapes",
         "title_emphasis": "",
         "text": "Lab-grown center diamond included.",
         "featured_layout": true,
@@ -799,6 +800,7 @@
       "settings": {
         "eyebrow": "",
         "title": "Women’s wedding bands",
+        "browse_row": "bands",
         "featured_layout": true,
         "hide_sold_picks": true,
         "link_text": "Shop women’s bands",

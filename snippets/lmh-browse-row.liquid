@@ -1,0 +1,45 @@
+{% liquid
+  if kind == 'shapes'
+    assign heading = 'Engagement rings by shape'
+    assign labels = 'Round|Oval|Emerald' | split: '|'
+    assign links = 'finished-engagement-rings/round|finished-engagement-rings/oval|finished-engagement-rings/emerald' | split: '|'
+  else
+    assign heading = 'Shop wedding bands'
+    assign labels = 'Women’s|Men’s|Eternity' | split: '|'
+    assign links = 'wedding-bands|mens-wedding-bands|wedding-bands/eternity' | split: '|'
+    assign picks = 'bar-set-diamond-stackable-band|mens-wedding-band-beveled-matte-finish|channel-set-diamond-stackable-eternity-band' | split: '|'
+  endif
+%}
+<section class="lmh lm-browse" aria-label="{{ heading | escape }}">
+  <h2 class="lmh-h2">{{ heading }}</h2>
+  <div class="lm-browse__grid">
+    {% for label in labels %}
+      {% assign i = forloop.index0 %}
+      <a href="{{ routes.collections_url }}/{{ links[i] }}">
+        {% if kind == 'shapes' %}
+          {% assign art = label | downcase | prepend: 'lm-ring-' | append: '.jpg' %}
+          <img src="{{ art | asset_url }}" alt="" width="632" height="632" loading="lazy">
+        {% else %}
+          {% assign handle = picks[i] %}
+          {% assign art = all_products[handle].featured_image %}
+          {% if art == blank %}
+            {% assign category = links[i] | split: '/' | first %}
+            {% assign art = collections[category].featured_image %}
+          {% endif %}
+          {% if art != blank %}
+            {{ art | image_url: width: 800 | image_tag: widths: '180, 360, 540, 800', sizes: '(max-width: 749px) 30vw, 32vw', loading: 'lazy', alt: '' }}
+          {% endif %}
+        {% endif %}
+        <span>{{ label }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% style %}
+  .lm-browse { padding: clamp(28px,4vw,60px) var(--lmh-gutter) 0; text-align: center; }
+  .lm-browse__grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(8px,1.5vw,24px); max-width: 1260px; margin: 24px auto 0; }
+  .lm-browse__grid a { color: inherit; text-decoration: none; font: 400 clamp(18px,2vw,30px)/1.2 var(--lmh-serif); }
+  .lm-browse__grid img { width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; display: block; background: #f3f1ed;  margin-bottom: 10px; }
+  .lm-browse__grid a:is(:hover,:focus-visible) span { text-decoration: underline; text-underline-offset: .2em; }
+  @media (max-width: 749px) { .lm-browse { padding-inline: 14px; } .lm-browse .lmh-h2 { font-size: 30px; } }
+{% endstyle %}
