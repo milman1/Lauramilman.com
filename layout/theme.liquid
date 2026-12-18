@@ -28,9 +28,9 @@
       assign seo_social_title = page_title
       assign wedding_style_title = false
       if request.page_type == 'index'
-        assign seo_page_title = 'Lab-Grown & Natural Diamonds | Laura Milman New York'
+        assign seo_page_title = 'Diamonds & Custom Engagement Rings | Laura Milman New York'
         assign seo_social_title = seo_page_title
-        assign seo_meta_description = 'Explore lab-grown and natural diamonds, custom engagement rings, and diamond jewelry. Work with your personal jeweler in New York City or by FaceTime.'
+        assign seo_meta_description = 'Compare lab-grown and natural diamonds, design an engagement ring or explore vintage jewelry. Meet Laura, your personal jeweler, in New York or by FaceTime.'
       elsif request.page_type == 'product' and product.type == 'Natural Diamond'
         capture aspect
           render 'cushion-ratio', stone: product
@@ -56,6 +56,10 @@
         assign seo_meta_description = article.excerpt_or_content | strip_html | strip | truncatewords: 24, ''
       elsif request.page_type == 'blog' and seo_meta_description == blank
         assign seo_meta_description = 'Read expert jewelry, diamond, watch, styling, and estate-buying guidance from Laura Milman New York.'
+      elsif request.page_type == 'page' and page.handle == 'ring-builder'
+        assign seo_page_title = 'Build Your Own Diamond Engagement Ring | Laura Milman'
+        assign seo_social_title = seo_page_title
+        assign seo_meta_description = 'Start with a diamond or a setting. Compare lab-grown and natural diamonds, select a ring style and metal, and see the price as you build your engagement ring.'
       elsif page.handle == 'google-reviews'
         assign seo_meta_description = 'Client reviews of Laura Milman New York, published on Google and shown here unedited.'
       elsif page.handle == 'about' and seo_meta_description == blank
@@ -79,6 +83,26 @@
       endif
       if request.page_type == 'collection'
         case collection.handle
+          when 'ring-settings'
+            assign seo_page_title = 'Engagement Ring Settings | Laura Milman New York'
+            assign seo_social_title = seo_page_title
+            assign seo_meta_description = 'Compare engagement ring settings by style and metal. Choose a setting without a center stone, then pair it with a diamond in the ring builder.'
+          when 'finished-engagement-rings'
+            assign seo_page_title = 'Finished Lab-Grown Diamond Engagement Rings | Laura Milman'
+            assign seo_social_title = seo_page_title
+            assign seo_meta_description = 'Shop engagement rings with the lab-grown center diamond already set. Compare solitaire, hidden halo and three-stone designs by style and price.'
+          when 'estate-jewelry'
+            assign seo_page_title = 'Vintage & Pre-Owned Designer Jewelry | Laura Milman'
+            assign seo_social_title = seo_page_title
+            assign seo_meta_description = 'Explore signed estate jewelry from Cartier, Van Cleef & Arpels, Tiffany & Co. and David Webb. Browse authenticated pieces and request a private viewing.'
+          when 'wedding-bands'
+            assign seo_page_title = 'Gold & Diamond Wedding Bands | Laura Milman New York'
+            assign seo_social_title = seo_page_title
+            assign seo_meta_description = 'Browse gold and diamond wedding bands, from simple bands to eternity rings. Compare styles to wear alone or alongside your engagement ring.'
+          when 'colored-lab-grown-diamonds'
+            assign seo_page_title = 'Fancy Color Lab-Grown Diamonds | Laura Milman New York'
+            assign seo_social_title = seo_page_title
+            assign seo_meta_description = 'Compare colored lab-grown diamonds by hue, intensity, shape, carat and price. Review individual stones and grading details before choosing a setting.'
           when 'lab-grown-diamond-jewelry'
             assign seo_page_title = 'Lab-Grown Jewelry | Laura Milman'
             assign seo_social_title = seo_page_title
@@ -103,9 +127,13 @@
             assign seo_social_title = seo_page_title
             assign seo_meta_description = 'Lab-grown diamond tennis, station, and bangle bracelets in 14K and 18K gold by Laura Milman New York.'
           when 'natural-diamonds'
-            assign seo_meta_description = 'Laboratory-graded natural diamonds, filtered by shape, carat, color, clarity, and cut.'
+            assign seo_page_title = 'Loose Natural Diamonds | Laura Milman New York'
+            assign seo_social_title = seo_page_title
+            assign seo_meta_description = 'Compare loose natural diamonds by shape, carat and price. Check dimensions and grading reports, then choose a diamond on its own or pair it with a setting.'
           when 'lab-grown-diamonds'
-            assign seo_meta_description = 'Lab-grown diamonds filtered by shape, carat, color, clarity, and cut, priced per stone.'
+            assign seo_page_title = 'Loose Lab-Grown Diamonds | Laura Milman New York'
+            assign seo_social_title = seo_page_title
+            assign seo_meta_description = 'Compare loose lab-grown diamonds by price, shape, carat, color and clarity. Review measurements and grading reports, then choose a stone or build a ring.'
           when 'vintage-jewelry'
             assign seo_meta_description = 'Signed pre-owned jewelry from David Webb, Cartier, Van Cleef & Arpels, Bvlgari, and Tiffany, authenticated by Laura Milman New York.'
           when 'rings'
@@ -113,7 +141,9 @@
           when 'hermes'
             assign seo_meta_description = 'Pre-owned Hermès jewelry authenticated and hand-inspected by Laura Milman New York.'
           when 'engagement-rings'
-            assign seo_meta_description = 'Engagement rings in natural and lab-grown diamonds. Compare shape and metal, or use the ring builder.'
+            assign seo_page_title = 'Diamond Engagement Rings | Laura Milman New York'
+            assign seo_social_title = seo_page_title
+            assign seo_meta_description = 'Explore solitaire, halo and three-stone engagement rings. Compare settings and choose a lab-grown or natural diamond with help from your personal jeweler.'
           when 'jacob-co'
             assign seo_meta_description = 'Jacob & Co. watches listed with the reference. Unworn pieces are marked when the source confirms it.'
         endcase
@@ -145,7 +175,7 @@
     {%- endif -%}
 
     <title>
-      {{ seo_page_title }}
+      {{ seo_page_title | escape_once }}
       {%- if current_tags and wedding_style_title != true %} &ndash; tagged "{{ current_tags | join: ', ' }}"{% endif -%}
       {%- if current_page != 1 %} &ndash; Page {{ current_page }}{% endif -%}
       {%- unless suppress_shop_suffix %} &ndash; {{ shop.name }}{% endunless -%}
@@ -313,7 +343,15 @@
       {%- unless request.page_type == 'index' or request.page_type == 'product' -%}
         {% render 'breadcrumbs' %}
       {%- endunless -%}
+      {%- if request.page_type == 'index' -%}
+        {%- unless content_for_layout contains '<h1' -%}
+          <h1 class="sr-only">Laura Milman New York — Diamonds, Engagement Rings and Fine Jewelry</h1>
+        {%- endunless -%}
+      {%- endif -%}
       {{ content_for_layout }}
+      {%- if request.page_type == 'collection' and current_page == 1 and current_tags == blank -%}
+        {% render 'lm-shopping-guides' %}
+      {%- endif -%}
     </main>
 
     {% section 'footer' %}

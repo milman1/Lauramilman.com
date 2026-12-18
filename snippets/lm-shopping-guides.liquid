@@ -1,0 +1,35 @@
+{%- liquid
+  case collection.handle
+    when 'lab-grown-diamonds'
+      assign guides = 'lab-grown-vs-natural-diamonds|vs1-vs-vs2-diamond-clarity|how-to-read-gia-igi-diamond-report'
+    when 'natural-diamonds'
+      assign guides = 'd-vs-e-vs-f-diamond-color|vs1-vs-vs2-diamond-clarity|best-diamond-proportions-by-shape|how-to-read-gia-igi-diamond-report'
+    when 'colored-lab-grown-diamonds'
+      assign guides = 'diamond-shapes-and-cuts|diamond-size-chart-by-carat|how-to-read-gia-igi-diamond-report'
+    when 'engagement-rings', 'ring-settings', 'finished-engagement-rings'
+      assign guides = 'diamond-size-chart-by-carat|diamond-shapes-and-cuts|lab-grown-vs-natural-diamonds'
+  endcase
+-%}
+{%- if guides != blank -%}
+  {%- assign handles = guides | split: '|' -%}
+  {%- capture links -%}
+    {%- for slug in handles -%}
+      {%- assign guide = pages[slug] -%}
+      {%- if guide.published_at != blank and guide.url != blank -%}
+        <a href="{{ guide.url | escape }}">{{ guide.title | escape }}</a>
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endcapture -%}
+  {%- if links != blank -%}
+    <nav class="lm-shopping-guides" aria-labelledby="lm-shopping-guides-title">
+      <h2 id="lm-shopping-guides-title">Choosing a diamond</h2>
+      <div>{{ links }}</div>
+    </nav>
+  {%- endif -%}
+{%- endif -%}
+{% stylesheet %}
+  .lm-shopping-guides { text-align:center; padding:30px 5%; color:#2c1810; background:#faf6f0; border-top:1px solid #ddd5c5; }
+  .lm-shopping-guides h2 { margin:0 0 12px; font:500 clamp(26px,3vw,36px)/1.15 'Cormorant Garamond',serif; }
+  .lm-shopping-guides div { display:flex; flex-wrap:wrap; justify-content:center; gap:0 26px; }
+  .lm-shopping-guides a { display:flex; align-items:center; min-height:44px; font:500 14px/1.5 Montserrat,sans-serif; color:inherit; text-decoration:underline; text-underline-offset:4px; }
+{% endstylesheet %}

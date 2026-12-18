@@ -58,12 +58,27 @@ describe('theme SEO integration', () => {
     expect(schema).toContain('https://schema.org/UsedCondition');
   });
 
+  it('links only published diamond guides on relevant collections', async () => {
+    const liquid = new Liquid();
+    const source = themeFile('snippets/lm-shopping-guides.liquid').split('{% stylesheet %}')[0];
+    const pages = {
+      'lab-grown-vs-natural-diamonds': { published_at: '2026-12-18', url: '/pages/lab-grown-vs-natural-diamonds', title: 'Lab & natural' },
+      'vs1-vs-vs2-diamond-clarity': { url: '/pages/draft', title: 'Draft' },
+    };
+    const render = (handle: string) => liquid.parseAndRender(source, { collection: { handle }, pages });
+    const html = await render('lab-grown-diamonds');
+    expect(html).toContain('href="/pages/lab-grown-vs-natural-diamonds"');
+    expect(html).toContain('Lab &amp; natural');
+    expect(html).not.toContain('/pages/draft');
+    expect((await render('estate-jewelry')).trim()).toBe('');
+  });
+
   it('propagates optimized homepage metadata to social tags', () => {
     const layout = themeFile('layout/theme.liquid');
     const meta = themeFile('snippets/meta-tags.liquid');
 
-    expect(layout).toContain('Lab-Grown & Natural Diamonds | Laura Milman New York');
-    expect(layout).toContain('Explore lab-grown and natural diamonds, custom engagement rings, and diamond jewelry.');
+    expect(layout).toContain('Diamonds & Custom Engagement Rings | Laura Milman New York');
+    expect(layout).toContain('Compare lab-grown and natural diamonds, design an engagement ring or explore vintage jewelry.');
     expect(layout).toContain('suppress_shop_suffix');
     expect(layout).toContain("when 'david-webb'");
     expect(layout).toContain('Lab-Grown Jewelry | Laura Milman');

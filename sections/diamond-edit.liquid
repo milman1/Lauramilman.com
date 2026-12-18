@@ -28,7 +28,11 @@
     {%- else -%}
       <h2 id="DiamondEdit-{{ section.id }}">The Diamond Edit</h2>
       {%- if show_teaser -%}
-        <p>Explore natural and lab-grown diamonds, discover distinctive cuts, and learn what to look for in a stone.</p>
+        {%- if pages['diamond-size-chart-by-carat'].published_at and pages['lab-grown-vs-natural-diamonds'].published_at -%}
+          <p>Compare <a href="{{ diamond_edit_page.url }}#diamond-education">the 4Cs</a>, see how <a href="{{ pages['diamond-size-chart-by-carat'].url }}">diamond sizes vary by shape</a> and explore the differences between <a href="{{ pages['lab-grown-vs-natural-diamonds'].url }}">lab-grown and natural diamonds</a>.</p>
+        {%- else -%}
+          <p>Explore natural and lab-grown diamonds, discover distinctive cuts, and learn what to look for in a stone.</p>
+        {%- endif -%}
         <div class="lmde-intro-links">
           <a class="lmde-cta" href="{{ diamond_edit_page.url }}">Explore The Diamond Edit</a>
           {%- if oval_shopping_page.published_at != blank and oval_shopping_page.template_suffix == 'oval-diamond-shopping' -%}
