@@ -174,6 +174,46 @@ export interface ExistingProduct {
   hasLegacyTag?: boolean;
 }
 
+// Apply presentation at the write boundary. Keep the source hash stable so a
+// template change alone never rewrites the entire one-of-one catalogue.
+function estateCopy(
+  listing: ReturnType<typeof buildJewelryListing>,
+  documentation: MetafieldValue[],
+) {
+  const facts = listing.descriptionHtml.replace(/<p>Authenticated and hand-inspected[^<]*<\/p>$/, '');
+  const details = documentation.map(({ value }) =>
+    value.trim().replace(/[.]$/, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '.',
+  );
+  // Some listings state inclusions in the name only. Condition notes
+  // already appear in facts. Never promote a certificate to original papers.
+  if (!/\b(?:no|without|missing|not|replacement)\b/i.test(listing.title) && !details.length && !/\b(box|papers|certificate)\b/i.test(facts)) {
+    if (/\bBox (?:&|And) Papers (?:[\w-]+ ){0,3}\w+$/i.test(listing.title)) details.push('Box and papers included.');
+    else if (/\bWith Box(?: [\w-]+){0,3}$/i.test(listing.title)) details.push('Box included.');
+    else if (/\bWith Certificate(?: [\w-]+){0,3}$/i.test(listing.title)) details.push('Certificate included. Issuer not confirmed.');
+  }
+  const documents = details.join(' ') || (/\b(box|papers|certificate)\b/i.test(facts)
+    ? 'Please see the condition note above for documentation details.'
+    : 'Please ask us to confirm whether an original box, papers or a certificate accompany this piece.');
+  const descriptionHtml = [
+    '<p><strong>Authenticity</strong> This piece was authenticated before it was offered for sale.</p>',
+    facts.replace(/<\/p><p>/g, '</p> <p>'),
+    '<p><strong>Packaging and documentation</strong> ' + documents + '</p>',
+  ].join(' ');
+
+  const watch = listing.productType === 'Watch';
+  const name = listing.title.replace(/^Pre-Owned /, '');
+  const suffix = watch ? ' | Pre-Owned Watch' : ' | Estate Jewelry';
+  const short = watch ? name.replace(/ Watch$/i, '') : name;
+  const compact = short.replace(/\b(?:18K|14K|Platinum|Yellow Gold|White Gold|Rose Gold)\b/gi, '')
+    .replace(/\s+/g, ' ').trim();
+  const title = [listing.seoTitle, short + suffix, name, compact + suffix]
+    .find((s) => s.length <= 60 && (watch || s.split(' |')[0]?.endsWith(name.split(' ').pop() ?? '')))
+    ?? listing.seoTitle;
+  const full = listing.title + (watch ? '. Authenticated before listing.' : '. Authenticated by Laura Milman New York.');
+  const description = full.length <= 160 ? full : watch ? listing.title.slice(0, 125).replace(/\s+\S*$/, '') + '. Authenticated before listing.' : listing.seoDescription;
+  return { descriptionHtml, seo: { title, description } };
+}
+
 /**
  * Build the ProductSetInput for one Back Vault item. Rewrites title, body,
  * and SEO to the LMNY estate listing schema (src/backvault/listing.ts), then
@@ -220,10 +260,12 @@ export function buildProductSetInput(
     documentation.push({ namespace: CUSTOM_NAMESPACE, key, type: field.type, value: field.value });
   }
 
+  const copy = estateCopy(listing, documentation);
+  assertScrubbed({ description: copy.descriptionHtml, seoTitle: copy.seo.title, seoDescription: copy.seo.description });
   const input: Record<string, unknown> = {
     handle,
     title: listing.title,
-    descriptionHtml: listing.descriptionHtml,
+    ...copy,
     vendor: item.vendor,
     productType: listing.productType,
     category: taxonomyGidForProductType(listing.productType),
@@ -237,7 +279,6 @@ export function buildProductSetInput(
       ...videoMetafields(existing?.video),
       { namespace: '$app', key: 'supplier', type: 'single_line_text_field', value: BACKVAULT_SUPPLIER },
     ],
-    seo: { title: listing.seoTitle, description: listing.seoDescription },
     productOptions: [{ name: 'Title', values: [{ name: 'Default Title' }] }],
     variants: [
       {
