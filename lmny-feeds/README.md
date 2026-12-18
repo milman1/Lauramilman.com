@@ -118,9 +118,14 @@ API (`https://api.diamondatelier.in:6023/api`) and pages through
 `DIAMOND_ATELIER_USERNAME` and `DIAMOND_ATELIER_PASSWORD` repository secrets.
 
 Run **Actions → Diamond Atelier probe** (pages `1` first, then `0` for all).
-It uploads `diamond-atelier-probe.json`: field names, fill rates, value sets
-and sample rows. It never writes to Shopify. The report holds supplier cost,
-so keep it out of Git.
+It uploads `diamond-atelier-probe.json`: field names, fill rates, value sets,
+sample rows, and page 1's `Table1` summary block. It never writes to Shopify.
+The report holds supplier cost, so keep it out of Git.
+
+A page holds about 30 stones. The report is saved every 10 pages, and the
+probe stops reading after `minutes` (default 80; the job limit is 120), so a
+long run still uploads a report. `complete: true` means the end of the stock
+was reached; `complete: false` gives the count so far and why it stopped.
 
 Before this feed creates products it needs a pricing row in `AGENTS.md` and a
 constant in `config/pricing.ts`, a neutral stock prefix and handle (never the

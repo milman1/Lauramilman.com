@@ -22,8 +22,8 @@
 
 export const DIAMOND_ATELIER_SUPPLIER = 'Diamond Atelier';
 export const DIAMOND_ATELIER_API_BASE = 'https://api.diamondatelier.in:6023/api';
-/** Stops a paging loop if the API ever ignores PAGENO. */
-export const DIAMOND_ATELIER_MAX_PAGES = 400;
+/** Default page cap. A page holds about 30 stones, so 2,000 pages is about 60,000. */
+export const DIAMOND_ATELIER_MAX_PAGES = 2000;
 
 export interface DiamondAtelierSession {
   token: string;
@@ -43,6 +43,18 @@ export interface DiamondAtelierInventory {
   stoppedBecause: 'empty_page' | 'repeated_page' | 'max_pages' | 'unexpected_shape';
   /** When page 1 held no row array: what it held instead (no credentials). */
   unexpected?: string;
+  /** Page 1's `Table1`, when present (the portal's summary block, e.g. totals). */
+  summary?: unknown;
+  /** Rows whose PACKET_NO was already read on an earlier page. */
+  duplicateRows: number;
+}
+
+export interface DiamondAtelierProgress {
+  page: number;
+  pageRows: number;
+  rows: DiamondAtelierRow[];
+  summary?: unknown;
+  duplicateRows: number;
 }
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
@@ -51,6 +63,8 @@ export interface DiamondAtelierOptions {
   baseUrl?: string;
   fetchImpl?: FetchLike;
   maxPages?: number;
+  /** Called after every page that added rows. */
+  onPage?: (progress: DiamondAtelierProgress) => void;
 }
 
 export function diamondAtelierCredentialsFromEnv(
@@ -213,31 +227,52 @@ export async function fetchDiamondAtelierCertified(
 
   const rows: DiamondAtelierRow[] = [];
   let responseKeys: string[] = [];
-  let previousFirst = '';
+  let summary: unknown;
+  let duplicateRows = 0;
+  const seen = new Set<string>();
+  const done = (
+    pages: number,
+    stoppedBecause: DiamondAtelierInventory['stoppedBecause'],
+    unexpected?: string,
+  ): DiamondAtelierInventory => ({
+    rows,
+    pages,
+    responseKeys,
+    stoppedBecause,
+    duplicateRows,
+    ...(summary !== undefined ? { summary } : {}),
+    ...(unexpected !== undefined ? { unexpected } : {}),
+  });
+
   for (let page = 1; page <= maxPages; page++) {
     const data = await postJson(fetchImpl, url, certifiedSearchBody(session, page), session.token);
     if (page === 1) {
-      responseKeys = data && typeof data === 'object' && !Array.isArray(data) ? Object.keys(data) : [];
+      const isObj = data && typeof data === 'object' && !Array.isArray(data);
+      responseKeys = isObj ? Object.keys(data) : [];
+      if (isObj && (data as Record<string, unknown>).Table1 !== undefined) {
+        summary = (data as Record<string, unknown>).Table1;
+      }
     }
     const table = extractTable(data);
-    if (table === null) {
-      return {
-        rows,
-        pages: page - 1,
-        responseKeys,
-        stoppedBecause: 'unexpected_shape',
-        unexpected: describeUnexpected(data),
-      };
+    if (table === null) return done(page - 1, 'unexpected_shape', describeUnexpected(data));
+    if (table.length === 0) return done(page - 1, 'empty_page');
+
+    // A page that adds no new stone means the API is repeating itself.
+    let fresh = 0;
+    for (const row of table) {
+      const key = row.PACKET_NO != null && row.PACKET_NO !== '' ? `p:${String(row.PACKET_NO)}` : `r:${rowKey(row)}`;
+      if (seen.has(key)) {
+        duplicateRows++;
+        continue;
+      }
+      seen.add(key);
+      rows.push(row);
+      fresh++;
     }
-    if (table.length === 0) return { rows, pages: page - 1, responseKeys, stoppedBecause: 'empty_page' };
-    const first = rowKey(table[0]);
-    if (first === previousFirst) {
-      return { rows, pages: page - 1, responseKeys, stoppedBecause: 'repeated_page' };
-    }
-    previousFirst = first;
-    rows.push(...table);
+    if (fresh === 0) return done(page - 1, 'repeated_page');
+    opts.onPage?.({ page, pageRows: table.length, rows, summary, duplicateRows });
   }
-  return { rows, pages: maxPages, responseKeys, stoppedBecause: 'max_pages' };
+  return done(maxPages, 'max_pages');
 }
 
 export interface FieldProfile {

@@ -2,8 +2,13 @@
 #
 # Logs in to the Diamond Atelier certified-stone API and uploads
 # out/diamond-atelier-probe.json (fields, fill rates, value sets, sample
-# rows) as an artifact. Never writes to Shopify. Credentials live only in
-# repository secrets and never appear in logs or the artifact.
+# rows, and page 1's Table1 summary) as an artifact. Never writes to
+# Shopify. Credentials live only in repository secrets and never appear in
+# logs or the artifact.
+#
+# The report is saved every 10 pages, and the probe stops reading 10
+# minutes before the job limit, so a long run still uploads a partial
+# report (complete: false) with the count so far.
 #
 # Secrets: DIAMOND_ATELIER_USERNAME, DIAMOND_ATELIER_PASSWORD
 name: Diamond Atelier probe
@@ -15,6 +20,10 @@ on:
         description: 'Pages to read (0 = all)'
         type: string
         default: '1'
+      minutes:
+        description: 'Stop reading after this many minutes (max 110)'
+        type: string
+        default: '80'
 
 permissions:
   contents: read
@@ -26,7 +35,7 @@ concurrency:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 120
     defaults:
       run:
         working-directory: lmny-feeds
@@ -46,11 +55,14 @@ jobs:
           DIAMOND_ATELIER_USERNAME: ${{ secrets.DIAMOND_ATELIER_USERNAME }}
           DIAMOND_ATELIER_PASSWORD: ${{ secrets.DIAMOND_ATELIER_PASSWORD }}
           PAGES: ${{ inputs.pages }}
+          MINUTES: ${{ inputs.minutes }}
         run: |
+          case "$MINUTES" in ''|*[!0-9]*) MINUTES=80 ;; esac
+          if [ "$MINUTES" -gt 110 ]; then MINUTES=110; fi
           if [ "$PAGES" = "0" ]; then
-            npx tsx scripts/diamond-atelier-probe.ts
+            npx tsx scripts/diamond-atelier-probe.ts --minutes="$MINUTES"
           else
-            npx tsx scripts/diamond-atelier-probe.ts --pages="$PAGES"
+            npx tsx scripts/diamond-atelier-probe.ts --pages="$PAGES" --minutes="$MINUTES"
           fi
 
       - name: Upload report
