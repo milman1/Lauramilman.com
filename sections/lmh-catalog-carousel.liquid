@@ -6,6 +6,10 @@
 {%- endcomment -%}
 {{ 'lmny-home.css' | asset_url | stylesheet_tag }}
 
+{% if request.page_type == 'index' and section.settings.browse_row != blank and section.settings.browse_row != 'none' %}
+  {% render 'lmh-browse-row', kind: section.settings.browse_row %}
+{% endif %}
+
 {%- assign featured_layout = section.settings.featured_layout -%}
 {%- assign card_sizes = '(max-width: 749px) 168px, 20vw' -%}
 {%- if featured_layout -%}
@@ -111,6 +115,11 @@
   "name": "LM jewelry carousel",
   "tag": "div",
   "settings": [
+    { "type": "select", "id": "browse_row", "label": "Shopping links above carousel", "default": "none", "options": [
+      { "value": "none", "label": "None" },
+      { "value": "shapes", "label": "Engagement ring shapes" },
+      { "value": "bands", "label": "Wedding band styles" }
+    ] },
     { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Gold" },
     { "type": "text", "id": "title", "label": "Heading", "default": "Chains and bands," },
     { "type": "text", "id": "title_emphasis", "label": "Heading, italic end" },
