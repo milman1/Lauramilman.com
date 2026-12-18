@@ -1,0 +1,43 @@
+{{ 'lm-diamond-learning.css' | asset_url | stylesheet_tag }}
+<article class="lm-lesson">
+  <a href="/pages/diamond-edit#diamond-education">Diamond Education</a>
+  <h1>{{ page.title | escape }}</h1>
+  {% case page.handle %}
+    {% when 'diamond-size-chart-by-carat' %}
+      {% assign visual = 'lm-edu-carat.svg' %}
+      {% assign caption = 'Relative widths of 1, 2 and 3 carat rounds at the same proportions.' %}
+    {% when 'vs1-vs-vs2-diamond-clarity' %}
+      {% assign visual = 'lm-edu-clarity.svg' %}
+      {% assign caption = 'Illustrative inclusion positions only. A location alone cannot determine a clarity grade.' %}
+    {% when 'd-vs-e-vs-f-diamond-color' %}
+      {% assign visual = 'lm-edu-color.svg' %}
+      {% assign caption = 'Exaggerated warmth across the GIA scale. D, E and F share the first group.' %}
+    {% when 'lab-grown-vs-natural-diamonds' %}
+      {% assign visual = 'lm-edu-shapes.svg' %}
+      {% assign caption = 'Both origins can be cut into the same shapes. Outline alone cannot tell you where a stone grew.' %}
+    {% when 'diamond-shapes-and-cuts' %}
+      {% assign visual = 'lm-edu-shapes.svg' %}
+      {% assign caption = 'Brilliant facets in a round and an oval compared with the steps of an emerald cut.' %}
+    {% when 'how-to-read-gia-igi-diamond-report' %}
+      {% assign visual = 'lm-edu-shapes.svg' %}
+      {% assign caption = 'Match the outline and facet style to the shape listed on your report.' %}
+    {% when 'best-diamond-proportions-by-shape' %}
+      {% assign visual = 'lm-edu-cut.svg' %}
+      {% assign caption = 'A simplified light path through a round brilliant. Angles affect how light returns.' %}
+  {% endcase %}
+  {% if visual != blank %}
+    <figure><img src="{{ visual | asset_url }}" width="460" height="240" alt="{{ caption | escape }}"><figcaption>{{ caption }}</figcaption></figure>
+  {% endif %}
+  {{ page.content }}
+  <div class="lm-next">
+    <h2>Compare diamonds</h2>
+    <a href="/collections/lab-grown-diamonds">Lab-grown diamonds</a>
+    <a href="/collections/natural-diamonds">Natural diamonds</a>
+    <a href="/pages/ring-builder?start=diamond">Build a ring</a>
+    <a href="/pages/private-clients">Ask Laura</a>
+  </div>
+  {% render 'lm-diamond-links' %}
+</article>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","headline":{{ page.title | json }},"description":{{ page_description | json }},"mainEntityOfPage":{{ canonical_url | json }},"datePublished":{{ page.published_at | date: '%Y-%m-%d' | json }},"author":{"@type":"Organization","name":{{ shop.name | json }},"url":{{ shop.url | json }}}}
+</script>

@@ -1,0 +1,16 @@
+{% assign learning_handles = 'diamond-size-chart-by-carat|vs1-vs-vs2-diamond-clarity|d-vs-e-vs-f-diamond-color|lab-grown-vs-natural-diamonds|diamond-shapes-and-cuts|how-to-read-gia-igi-diamond-report|best-diamond-proportions-by-shape' | split: '|' %}
+{% capture learning_links %}
+  {% for guide_handle in learning_handles %}
+    {% assign guide_page = pages[guide_handle] %}
+    {% if guide_page.published_at != blank and guide_page.handle != page.handle %}
+      <a href="{{ guide_page.url }}">{{ guide_page.title | escape }}</a>
+    {% endif %}
+  {% endfor %}
+{% endcapture %}
+{% assign learning_links = learning_links | strip %}
+{% if learning_links != blank %}
+  <nav class="lm-lessons" aria-label="Diamond guides">
+    <h3>Diamond guides</h3>
+    <div>{{ learning_links }}</div>
+  </nav>
+{% endif %}
