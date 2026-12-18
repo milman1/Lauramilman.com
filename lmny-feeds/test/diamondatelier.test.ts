@@ -100,6 +100,51 @@ describe('Diamond Atelier client', () => {
     expect(odd.unexpected).toContain('Session expired');
   });
 
+  it('keeps the Table1 summary, reports progress and skips repeated stones', async () => {
+    const pages = [
+      [{ PACKET_NO: 'A' }, { PACKET_NO: 'B' }],
+      [{ PACKET_NO: 'B' }, { PACKET_NO: 'C' }],
+      [{ PACKET_NO: 'C' }],
+    ];
+    const progress: Array<[number, number]> = [];
+    const inv = await fetchDiamondAtelierCertified(
+      { token: 't', partyCode: 0, partyRole: '', partyRate: 0 },
+      {
+        onPage: (p) => progress.push([p.page, p.rows.length]),
+        fetchImpl: async (_url, init) => {
+          const page = JSON.parse(String(init?.body)).PAGENO;
+          return json({ Table: pages[page - 1] ?? [], Table1: [{ TOTAL_PCS: 3 }] });
+        },
+      },
+    );
+    expect(inv.rows.map((r) => r.PACKET_NO)).toEqual(['A', 'B', 'C']);
+    expect(inv.summary).toEqual([{ TOTAL_PCS: 3 }]);
+    expect(inv.duplicateRows).toBe(2);
+    // Page 3 adds nothing new, so paging stops there.
+    expect(inv).toMatchObject({ pages: 2, stoppedBecause: 'repeated_page' });
+    expect(progress).toEqual([[1, 2], [2, 3]]);
+  });
+
+  it('lets onPage stop the read', async () => {
+    class Stop extends Error {}
+    let calls = 0;
+    await expect(
+      fetchDiamondAtelierCertified(
+        { token: 't', partyCode: 0, partyRole: '', partyRate: 0 },
+        {
+          onPage: () => {
+            throw new Stop();
+          },
+          fetchImpl: async () => {
+            calls++;
+            return json({ Table: [{ PACKET_NO: String(calls) }] });
+          },
+        },
+      ),
+    ).rejects.toBeInstanceOf(Stop);
+    expect(calls).toBe(1);
+  });
+
   it('fails on an HTTP error', async () => {
     await expect(
       fetchDiamondAtelierCertified(
