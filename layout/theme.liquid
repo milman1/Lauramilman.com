@@ -345,7 +345,7 @@
       {%- endunless -%}
       {%- if request.page_type == 'index' -%}
         {%- unless content_for_layout contains '<h1' -%}
-          <h1 class="visually-hidden">Laura Milman New York — Diamonds, Engagement Rings and Fine Jewelry</h1>
+          <h1 class="sr-only">Laura Milman New York — Diamonds, Engagement Rings and Fine Jewelry</h1>
         {%- endunless -%}
       {%- endif -%}
       {{ content_for_layout }}
