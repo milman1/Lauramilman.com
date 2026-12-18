@@ -1,0 +1,141 @@
+{% liquid
+  assign ring = section.settings.featured_product
+  assign pieces = section.settings.vintage_edit | where: 'available', true
+  assign count = 0
+%}
+<section class="lmh lm-estate" aria-labelledby="Estate-{{ section.id }}">
+  <div class="lme-hero">
+    {% if ring.available and ring.featured_image.src contains 'R8708-b_1090164' %}
+      <a class="lme-ring" href="{{ ring.url }}" aria-label="{{ ring.title | escape }}">
+        {{ ring.featured_image | image_url: width: 2000 | image_tag: widths: '720,1080,1440,1800,2000', sizes: '(max-width: 749px) 140vw, 72vw', loading: 'lazy', alt: '' }}
+      </a>
+    {% endif %}
+    <div class="lme-copy">
+      <span>Selected by Laura</span>
+      <h2 id="Estate-{{ section.id }}">{{ section.settings.title | escape }}</h2>
+      <a href="{{ section.settings.footer_url }}">Shop the collection →</a>
+    </div>
+  </div>
+  <div class="lme-inner">
+    <nav aria-label="Vintage jewelry by designer">
+      {% for block in section.blocks %}
+        <a href="{{ block.settings.url | default: block.settings.collection.url }}" {{ block.shopify_attributes }}>{{ block.settings.title | escape }}</a>
+      {% endfor %}
+    </nav>
+    {% capture cards %}
+      {% for piece in pieces %}
+        {% unless piece.featured_image %}{% continue %}{% endunless %}
+        {% liquid
+          assign count = count | plus: 1
+          assign label = piece.title | remove_first: 'Pre-Owned ' | remove_first: piece.vendor | strip
+          case piece.handle
+            when 'bv-cartier-love-18k-yellow-gold-4-diamonds-size-19-box-and-papers-bracelet-j10225'
+              assign label = 'LOVE Bracelet'
+            when 'bv-van-cleef-arpels-alhambra-18k-white-gold-20-motif-turquoise-necklace-j10554'
+              assign label = 'Alhambra Necklace'
+            when 'bv-david-webb-18k-yellow-gold-rickrack-turquoise-diamond-white-enamel-cuff-bracelet-rr8424'
+              assign label = 'Rickrack Cuff'
+            when 'bv-chanel-coco-18k-yellow-gold-diamond-necklace-j10598'
+              assign label = 'Coco Necklace'
+            when 'bv-cartier-trinity-18k-white-gold-eu-55-trinity-circa-1999-ring-j10571'
+              assign label = 'Trinity Ring'
+            when 'bv-van-cleef-arpels-alhambra-18k-yellow-gold-magic-bracelet-j10526'
+              assign label = 'Magic Alhambra Bracelet'
+          endcase
+        %}
+        <li>
+          <a href="{{ piece.url }}" aria-label="{{ piece.title | escape }} {{ piece.price | money | strip_html | escape }}">
+            <div>{{ piece.featured_image | image_url: width: 960 | image_tag: widths: '240,400,600,800,960', sizes: '(max-width: 749px) 46vw, 30vw', alt: '', loading: 'lazy' }}</div>
+            {{ piece.vendor | escape }}
+            <span>{{ label | escape }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    {% endcapture %}
+    {% if count > 0 %}
+      <lm-estate-slider>
+        <header>
+          <h3>New in Vintage</h3>
+          <button type="button" aria-label="Previous vintage pieces" hidden>←</button>
+          <button type="button" aria-label="Next vintage pieces" hidden>→</button>
+        </header>
+        <ul role="list">{{ cards }}</ul>
+      </lm-estate-slider>
+    {% endif %}
+    <p>{{ section.settings.intro | escape }}</p>
+  </div>
+</section>
+<script>
+  if (!customElements.get('lm-estate-slider')) {
+    customElements.define('lm-estate-slider', class extends HTMLElement {
+      connectedCallback() {
+        requestAnimationFrame(() => {
+          if (!this.isConnected) return;
+          const list = this.querySelector('ul');
+          const [prev, next] = this.querySelectorAll('button');
+          const update = () => {
+            const end = list.scrollWidth - list.clientWidth;
+            prev.hidden = next.hidden = end < 2;
+            prev.disabled = list.scrollLeft < 2;
+            next.disabled = list.scrollLeft >= end - 2;
+          };
+          [prev, next].forEach((button, i) => {
+            button.onclick = () => list.scrollBy({
+              left: (i ? 1 : -1) * (list.children[1].offsetLeft - list.children[0].offsetLeft),
+              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+            });
+          });
+          list.onscroll = update;
+          this.observer = new ResizeObserver(update);
+          this.observer.observe(list);
+          update();
+        });
+      }
+      disconnectedCallback() { this.observer?.disconnect(); }
+    });
+  }
+</script>
+<style>
+.lm-estate a{text-decoration:none}
+.lm-estate a:hover{text-decoration:underline;text-underline-offset:.2em}
+.lme-hero{position:relative;overflow:hidden;background:#340815 url("{{ 'lm-velvet.webp' | asset_url }}") center/cover;color:#fffaf1;min-height:38vw;display:flex;align-items:center}
+.lme-copy{position:relative;margin:5% 0 5% 6%;width:48%;font:400 2.35vw/1.25 var(--lmh-serif)}
+.lme-copy span{font:500 clamp(11px,1.3vw,22px) var(--lmh-sans);letter-spacing:.28em;text-transform:uppercase}
+.lme-copy h2{font:400 5vw/1.02 var(--lmh-serif);color:inherit;letter-spacing:-.025em;margin:2vw 0 3vw;text-transform:none}
+.lme-copy a{border-bottom:1px solid;padding-bottom:4px}
+.lme-ring{position:absolute;width:72%;left:39%;top:50%;transform:translateY(-50%) rotate(8deg);filter:drop-shadow(0 .4vw .3vw #190308) drop-shadow(0 1vw 1vw #100004aa)}
+.lme-ring img{width:100%;height:auto;display:block;clip-path:polygon(19.07% 51.39%,19.63% 49.72%,21.30% 47.50%,22.59% 46.53%,23.15% 45.56%,35.46% 44.17%,35.56% 29.44%,35.37% 27.64%,35.83% 26.11%,36.94% 24.31%,37.87% 23.75%,39.91% 25.00%,62.22% 24.72%,63.80% 23.33%,64.72% 23.89%,66.30% 26.11%,66.85% 28.06%,66.02% 29.44%,66.20% 43.33%,76.76% 45.69%,77.87% 46.25%,79.63% 49.58%,80.09% 51.39%,79.63% 52.92%,78.24% 54.86%,76.30% 55.97%,66.48% 56.67%,66.39% 66.39%,66.85% 67.92%,66.30% 69.72%,64.72% 72.08%,63.61% 72.92%,60.65% 72.50%,41.02% 73.19%,39.07% 73.61%,38.06% 73.33%,36.39% 71.39%,35.74% 69.86%,36.11% 67.92%,35.74% 56.53%,22.87% 55.42%,21.11% 54.72%,19.54% 53.19%)}
+.lme-ring:focus-visible img{filter:brightness(.8)}
+.lme-hero:focus-within{outline:3px solid #cfac65;outline-offset:-4px}
+.lme-hero:not(:has(.lme-ring)) .lme-copy{margin:auto;text-align:center;width:90%}
+.lme-inner{width:90%;margin:auto;max-width:1580px}
+.lme-inner nav{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;padding:2vw 0;border-bottom:1px solid #988779;font:500 clamp(18px,2.35vw,40px)/1.2 var(--lmh-serif)}
+.lme-inner nav a+a{border-left:1px solid #988779}
+lm-estate-slider{display:block}
+.lme-inner header{display:flex;align-items:center;margin:2vw 0}
+.lme-inner h3{margin:0 auto 0 0;font:400 clamp(28px,3.6vw,56px)/1.1 var(--lmh-serif);text-transform:none;letter-spacing:0}
+.lme-inner button{padding:0;border:0;background:transparent;color:inherit;font:400 30px Arial;min-width:44px;min-height:44px;cursor:pointer}
+.lme-inner button[hidden]{display:none}
+.lme-inner button:disabled{opacity:.35;cursor:default}
+.lme-inner ul{list-style:none;display:flex;padding:0;margin:0;gap:2%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.lme-inner li{flex:0 0 32%;scroll-snap-align:start;text-align:center;margin:0;padding:0;min-width:0}
+.lme-inner li a{display:block;font:500 clamp(21px,2.6vw,42px)/1.1 var(--lmh-serif)}
+.lme-inner li div{background:#f6f1eb;margin-bottom:15px}
+.lme-inner img{display:block;width:100%;height:auto;aspect-ratio:1.12;object-fit:contain;mix-blend-mode:multiply}
+.lme-inner li span{display:block;font:500 clamp(10px,1vw,16px)/1.5 var(--lmh-sans);letter-spacing:.13em;text-transform:uppercase;margin:8px 0}
+.lme-inner p{text-align:center;padding:25px 0 32px;margin:0;font:400 13px/1.6 var(--lmh-sans)}
+@media(max-width:749px){
+.lme-hero{background-position:80% center;background-image:linear-gradient(transparent 37%,#22030c 65%),url("{{ 'lm-velvet.webp' | asset_url }}")}
+.lme-ring{width:137%;left:-18%;top:31vw}
+.lme-copy{width:94%;margin:64vw auto 9vw;text-align:center;font-size:5.6vw}
+.lme-copy h2{font-size:9.6vw;margin:3vw 0 6vw}
+.lme-inner nav{grid-template-columns:1fr 1fr;font-size:clamp(16px,4.9vw,26px)}
+.lme-inner nav a{padding:12px 0}
+.lme-inner nav a:nth-child(odd){border-left:0}
+.lme-inner nav a:nth-child(n+3){border-top:1px solid #cbbeb0}
+.lme-inner header{margin:14px 0}
+.lme-inner li{flex-basis:49%}
+.lme-inner li a{font-size:clamp(17px,5vw,28px)}
+.lme-inner img{aspect-ratio:1}
+}
+</style>

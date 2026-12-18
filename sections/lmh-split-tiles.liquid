@@ -17,6 +17,8 @@
       {%- endif -%}
     {%- endfor -%}
   </nav>
+{%- elsif section.id contains '__estate-edit' and section.settings.layout == 'designer-grid' -%}
+  {% render 'lm-estate-feature', section: section %}
 {%- else -%}
 <section class="lmh lmh-split lmh-split--{{ section.settings.style | default: 'warm' }}{% if section.settings.layout == 'designer-grid' %} lmh-split--designers{% endif %}" aria-labelledby="LmhSplit-{{ section.id }}">
   <h2 class="lmh-h2 lmh-split__title" id="LmhSplit-{{ section.id }}">{{ section.settings.title | escape }}</h2>
