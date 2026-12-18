@@ -37,6 +37,7 @@
             {%- if template.suffix == 'buying-guide' and block.id == 't-stones' -%}
               <h3 class="lm-editorial__heading">The 4Cs at a glance</h3>
               {% render 'lm-four-cs' %}
+              {% render 'lm-diamond-links' %}
               <p class="lm-editorial__text"><a href="{{ routes.root_url | append: '/pages/diamond-edit#diamond-education' | replace: '//', '/' }}">Compare shapes and read a grading report →</a></p>
             {%- endif -%}
 

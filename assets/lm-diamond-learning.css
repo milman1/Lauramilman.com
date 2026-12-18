@@ -19,3 +19,21 @@
 .lm-study .lm-caption{font:12px/1.5 var(--font-body,Arial,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:#76562e;margin:18px 0 4px}
 .lm-study .lm-note{margin:18px 0 0}
 @media(max-width:749px){.lm-learn,.lm-study{grid-template-columns:minmax(0,1fr);gap:18px}.lm-learn .lm-topic{font-size:33px}.lm-learn .lm-plate{padding:10px 2%}}
+
+.lm-lesson,.lm-lessons{color:#35261f;font:16px/1.7 var(--font-body,Arial,sans-serif)}
+.lm-lesson{width:min(820px,90%);margin:clamp(32px,6vw,88px) auto}
+.lm-lesson h1,.lm-lesson h2,.lm-lessons h3{font:400 clamp(29px,3vw,40px)/1.1 var(--font-heading,Georgia,serif);color:#481729;margin:1.3em 0 .45em}
+.lm-lesson h1{font-size:clamp(40px,6vw,68px);margin:.4em 0}
+.lm-lesson a,.lm-lessons a{color:#531b2c;text-decoration:underline;text-underline-offset:4px}
+.lm-lesson figure{background:#f7f4ef;text-align:center;margin:24px 0;padding:20px}
+.lm-lesson img{display:block;width:min(100%,460px);height:auto;margin:auto}
+.lm-lesson figcaption{font-size:14px;line-height:1.55;margin-top:10px}
+.lm-lesson p{margin:1em 0}
+.lm-lesson table{margin:24px 0;width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(13px,2vw,16px);line-height:1.5}
+.lm-lesson th,.lm-lesson td{overflow-wrap:anywhere;padding:clamp(6px,1.3vw,15px);border-bottom:1px solid #ddd1c1;text-align:left}
+.lm-lesson thead{background:#481729;color:#fff}
+.lm-lesson tbody tr:nth-child(even){background:#f7f4ef}
+.lm-next,.lm-lessons{margin:32px 0;padding-top:18px;border-top:1px solid #ddd1c1}
+.lm-next h2,.lm-lessons h3{margin:0 0 15px}
+.lm-next a,.lm-lessons a{display:inline-block;padding:10px 0;margin-right:22px}
+.lm-lessons>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:2px 18px}
