@@ -83,6 +83,8 @@ describe('buildProductSetInput', () => {
       { namespace: 'custom', key: 'box', type, value: 'Original box included' },
       { namespace: 'custom', key: 'authentication_document', type, value: 'Certificate included' },
     ]));
+    expect(input.descriptionHtml).toContain('Original box included. Certificate included.');
+    expect(input.descriptionHtml).not.toContain('Please ask us to confirm');
     expect(input.metafields).not.toEqual(expect.arrayContaining([
       expect.objectContaining({ key: 'papers' }),
     ]));
@@ -121,7 +123,9 @@ describe('buildProductSetInput', () => {
     const input = buildProductSetInput(item(), '2026-08-17T00:00:00.000Z');
     expect(input.title).toBe('Pre-Owned Cartier Love Bracelet');
     expect(String(input.descriptionHtml)).toContain('is offered by Laura Milman New York');
-    expect(String(input.descriptionHtml)).toContain('Authenticated and hand-inspected by Laura Milman New York, and independently authenticated by a third party.');
+    expect(String(input.descriptionHtml)).toMatch(/^<p><strong>Authenticity<\/strong>/);
+    expect(String(input.descriptionHtml)).toContain('Please ask us to confirm');
+    expect(String(input.descriptionHtml)).not.toContain('independently authenticated');
     expect(String(input.descriptionHtml)).not.toContain('<h3>Specifications</h3>');
     expect(input.seo).toEqual({
       title: 'Pre-Owned Cartier Love Bracelet | Estate Jewelry',
