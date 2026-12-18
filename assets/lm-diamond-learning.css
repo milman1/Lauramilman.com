@@ -1,0 +1,21 @@
+.lm-learn{--wine:#4a1827;--edge:#ddd1c1;--paper:#f7f4ef;--serif:var(--font-heading,"Baskerville",Georgia,serif);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px clamp(16px,3vw,40px);margin:24px 0 42px;color:#38261f;font:15px/1.55 var(--font-body,Arial,sans-serif)}
+.lm-learn .lm-unit{min-width:0;display:flex;flex-direction:column;border-top:1px solid var(--edge)}
+.lm-learn .lm-topic{display:flex;align-items:baseline;gap:14px;padding:16px 0;color:var(--wine);font:400 36px/1.1 var(--serif);margin:0}
+.lm-learn .lm-num{font:13px/1.4 var(--font-body,Arial,sans-serif);letter-spacing:.12em;color:#795626}
+.lm-learn .lm-plate{background:var(--paper);padding:14px 3%;margin-bottom:19px}
+.lm-learn img,.lm-study img{width:100%;height:auto;max-width:460px;display:block;margin:0 auto}
+.lm-learn .lm-question{font:400 clamp(24px,2.4vw,30px)/1.14 var(--serif);margin:0 0 9px;color:var(--wine)}
+.lm-learn .lm-copy{font:inherit;margin:0 0 16px;color:inherit}
+.lm-learn details{margin-top:auto;border-top:1px solid var(--edge);padding:0;background:transparent}
+.lm-learn summary{cursor:pointer;color:var(--wine);padding:14px 0;display:flex;justify-content:space-between;gap:8px;align-items:center;list-style:none;font:500 15px/1.5 var(--font-body,Arial,sans-serif)}
+.lm-learn summary::-webkit-details-marker{display:none}
+.lm-learn summary:after{content:"+";font:24px/1 Georgia,serif}
+.lm-learn details[open] summary:after{content:"−"}
+.lm-learn summary:focus-visible{outline:2px solid var(--wine);outline-offset:3px}
+.lm-study{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-bottom:36px}
+.lm-study>div{padding:clamp(18px,3vw,34px);background:#f7f4ef;min-width:0}
+.lm-study h3{margin:0 0 14px!important}
+.lm-study .lm-line{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid #d8cdbf;padding:11px 0;font-size:14px}
+.lm-study .lm-caption{font:12px/1.5 var(--font-body,Arial,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:#76562e;margin:18px 0 4px}
+.lm-study .lm-note{margin:18px 0 0}
+@media(max-width:749px){.lm-learn,.lm-study{grid-template-columns:minmax(0,1fr);gap:18px}.lm-learn .lm-topic{font-size:33px}.lm-learn .lm-plate{padding:10px 2%}}

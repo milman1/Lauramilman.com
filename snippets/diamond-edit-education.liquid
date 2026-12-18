@@ -7,42 +7,30 @@
 
 <section id="diamond-education" class="lmde-education" aria-labelledby="diamond-education-title">
   <h2 id="diamond-education-title">Diamond Education</h2>
-  <p>Once you have a shape and budget in mind, compare a few stones side by side. The 4Cs give you a starting point for understanding what you see.</p>
+  <p>Compare the 4Cs side by side. Open each question for advice on choosing a stone.</p>
 
   <h3>The 4Cs</h3>
-  <dl class="lmde-four-cs">
-    <div>
-      <dt>Cut</dt>
-      <dd>Cut describes how a diamond’s facets are proportioned and finished. It affects how the stone handles light. Compare stones in motion to see how their sparkle changes.</dd>
-    </div>
-    <div>
-      <dt>Color</dt>
-      <dd>On the D-to-Z scale, D is colorless and grades toward Z show more yellow or brown. Fancy-color diamonds use a separate scale that describes their hue and intensity.</dd>
-    </div>
-    <div>
-      <dt>Clarity</dt>
-      <dd>Clarity grades reflect internal inclusions and surface blemishes. Ask which features you can see without magnification, especially in open-looking step cuts like emerald and Asscher.</dd>
-    </div>
-    <div>
-      <dt>Carat</dt>
-      <dd>Carat measures weight. Two diamonds of the same weight can look different in size, so check their millimeter measurements and compare how they look face-up.</dd>
-    </div>
-  </dl>
+  {% render 'lm-four-cs' %}
 
-  <div class="lmde-education-topics">
+  <div class="lm-study">
     <div>
       <h3>Shape and facet pattern</h3>
-      <p>Shape is the outline you see face-up. Round and oval brilliant cuts tend to give lively flashes, while emerald cuts show longer bands of light. Old Mine cuts often have broad facets and a softer, cushion-like outline.</p>
-    </div>
-    <div>
-      <h3>Natural and lab-grown</h3>
-      <p>Natural diamonds formed in the earth. Lab-grown diamonds are made in controlled conditions and have essentially the same chemical composition and crystal structure. Compare both by appearance, grading details, and price.</p>
+      <img src="{{ 'lm-edu-shapes.svg' | asset_url }}" width="460" height="240" loading="lazy" alt="Round and oval outlines with radiating facets beside the parallel steps of an emerald cut.">
+      <p class="lm-note">Round and oval brilliants give quick flashes of light. An emerald cut has long, parallel facets that reflect in broad bands. Watch each shape turn to see which pattern you prefer.</p>
     </div>
     <div>
       <h3>Reading a grading report</h3>
-      <p>Look for the lab name, report number, origin, and measurements. You can check the number with the issuing lab, then use the stone’s photos or video to see how its proportions and facets look in motion.</p>
+      <p class="lm-caption">Illustrative example</p>
+      <div class="lm-line"><span>Shape</span><strong>Oval brilliant</strong></div>
+      <div class="lm-line"><span>Weight</span><strong>1.00 ct</strong></div>
+      <div class="lm-line"><span>Measurements</span><strong>8.00 × 5.70 × 3.50 mm</strong></div>
+      <div class="lm-line"><span>Length ÷ width</span><strong>1.40</strong></div>
+      <p class="lm-note">Divide 8.00 by 5.70 to picture the outline. This oval is about 40% longer than it is wide. The last number, 3.50 mm, is its depth.</p>
+      <p class="lm-note">Verify the report number with the issuing lab and match the measurements to the listing.</p>
     </div>
   </div>
+  <h3>Natural and lab-grown</h3>
+  <p>Natural diamonds formed in the earth. Lab-grown diamonds are made in controlled conditions and have essentially the same chemical composition and crystal structure. Compare both by appearance, grading details, and price.</p>
 </section>
 
 {%- liquid
