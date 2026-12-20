@@ -49,7 +49,10 @@
       name.scope = 'row';
       name.append(link(stone.title, stone.href));
       if (stone === selected) name.append(document.createElement('br'), 'Selected diamond');
-      else if (stone.video_urls?.length) name.append(document.createElement('br'), 'Video on product page');
+      else {
+        if (stone.reason) name.append(document.createElement('br'), stone.reason);
+        if (stone.video_urls?.length) name.append(document.createElement('br'), 'Video on product page');
+      }
       row.append(name);
       for (const value of [money.format(stone.price / 100), [stone.color, stone.clarity].filter(Boolean).join(' / '), stone.measurements, reportLink(stone)]) {
         row.insertCell().append(value || '—');
@@ -97,7 +100,19 @@
       }));
       matches.push(...batch.flatMap(result => result.status === 'fulfilled' && result.value ? [result.value] : []));
     }
-    return matches.sort((a, b) => Math.abs(a.price - price) - Math.abs(b.price - price)).slice(0, 3);
+    const nearest = matches.sort((a, b) => Math.abs(a.price - price) - Math.abs(b.price - price));
+    const picks = [];
+    const pick = (label, test) => {
+      const stone = nearest.find(s => !picks.includes(s) && test(s));
+      if (stone) { stone.reason = label; picks.push(stone); }
+    };
+    pick('Lower price', s => s.price < price);
+    pick('Higher carat weight', s => Number(s.carat) > carat);
+    const grades = ['I3','I2','I1','SI2','SI1','VS2','VS1','VVS2','VVS1','IF','FL'];
+    const grade = grades.indexOf(data.clarity);
+    if (grade >= 0) pick('Higher clarity', s => grades.indexOf(s.clarity) > grade);
+    if (picks.length < 3 && /^[D-Z]$/.test(data.color)) pick('Higher color grade', s => /^[D-Z]$/.test(s.color) && s.color < data.color);
+    return [...picks, ...nearest.filter(s => !picks.includes(s))].slice(0, 3);
   }
 
   function initialize() {

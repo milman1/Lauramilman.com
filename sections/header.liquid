@@ -526,7 +526,7 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
 .header .lm-ask{grid-column:1/-1;text-align:center;justify-content:center;border-top:1px solid var(--lmhh-line);padding-top:16px;font-size:14px;text-decoration:underline;text-underline-offset:4px}
 .header .lm-back{display:none}
 @media(min-width:1200px){
-  .header .nav{gap:clamp(17px,1.85vw,32px)}
+  .header .nav{gap:clamp(11px,1.2vw,24px)}
   .header .nav__item-link{font-size:clamp(10px,.8vw,12px);letter-spacing:.08em}
   .header .nav__item-link .dropdown-arrow{display:none}
   .header .lm-gem-panel{grid-template-columns:1fr 1.18fr 1.55fr;gap:20px 40px;padding:28px max(36px,calc((100vw - 1260px)/2)) 20px}
@@ -661,6 +661,7 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
           <a href="/collections/lab-grown-diamonds?shape=Pear" class="nav__dropdown-link" data-cut="Pear">{% render 'diamond-shape-icon', shape: 'pear' %}{{ 'navigation_simple.pear' | t }}</a>
           <a href="/collections/lab-grown-diamonds?shape=Ashoka" class="nav__dropdown-link" data-cut="Ashoka">{% render 'diamond-shape-icon', shape: 'ashoka' %}{{ 'navigation_simple.ashoka' | t }}</a>
           </div>
+          <a href="{{ routes.root_url }}#uncommon-diamonds" class="nav__dropdown-link">The Uncommon Diamond Edit</a>
           <a href="/collections/lab-grown-diamonds" data-all-cuts class="nav__dropdown-link">{{ 'navigation_simple.view_all_shapes' | t }}</a>
         </div>
         <div class="nav__group">
@@ -730,6 +731,7 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
       </div>
     </div>
 
+    <div class="nav__item lm-direct"><a class="nav__item-link" href="/collections/high-jewelry">{{ 'navigation_simple.high_jewelry' | t }}</a></div>
     <div class="nav__item">
       <button type="button" aria-expanded="false" class="nav__item-link">{{ 'navigation_simple.vintage_and_pre_owned' | t }} {{ caret }}</button>
       <div class="nav__dropdown nav__dropdown--simple">

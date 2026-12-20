@@ -821,6 +821,9 @@ function formatMoney(cents) {
 
     event.preventDefault();
     if (dialog.open) return;
+    var intent = dialog.querySelector('[data-piece-intent]');
+    if (intent && trigger.dataset.pieceRequest) intent.value = trigger.dataset.pieceRequest;
+    else if (intent) intent.selectedIndex = 0;
     var frame = dialog.querySelector('[data-pdp-booking-frame]');
     if (frame) {
       var title = trigger.textContent.trim();

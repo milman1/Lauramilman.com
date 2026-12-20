@@ -47,8 +47,34 @@
           </div>
         </header>
 
+        {%- liquid
+          assign topic = product.type | append: ' ' | append: product.title | downcase
+          assign keywords = '' | split: '|'
+          if topic contains 'pre-owned' or topic contains 'estate' or topic contains 'vintage'
+            assign keywords = 'vintage|estate|pre-owned|cartier|van cleef' | split: '|'
+          elsif topic contains 'earring'
+            assign keywords = 'earring|stud' | split: '|'
+          elsif topic contains 'ring'
+            assign keywords = 'ring|proposal|engagement' | split: '|'
+          elsif topic contains 'bracelet'
+            assign keywords = 'bracelet|bangle' | split: '|'
+          elsif topic contains 'necklace' or topic contains 'chain'
+            assign keywords = 'necklace|pendant|chain' | split: '|'
+          elsif topic contains 'diamond'
+            assign keywords = 'diamond|stone' | split: '|'
+          endif
+          assign related_reviews = ''
+          assign other_reviews = ''
+        -%}
         <ul class="lm-sr__list" role="list">
           {%- for r in sr.reviews -%}
+            {%- assign review_text = r.text | downcase | prepend: ' ' -%}
+            {%- assign relevant = false -%}
+            {%- for keyword in keywords -%}
+              {%- assign term = keyword | prepend: ' ' -%}
+              {%- if review_text contains term -%}{%- assign relevant = true -%}{%- break -%}{%- endif -%}
+            {%- endfor -%}
+            {%- capture review_card -%}
             <li class="lm-sr__card">
               <span class="lm-sr-stars" role="img" aria-label="{{ r.rating }} out of 5 stars">
                 {%- for i in (1..5) -%}<span class="lm-sr__star{% if i > r.rating %} lm-sr__star--off{% endif %}">{{ sr_stars }}</span>{%- endfor -%}
@@ -56,11 +82,18 @@
               <blockquote class="lm-sr__quote">{{ r.text | escape | newline_to_br }}</blockquote>
               <p class="lm-sr__meta">{{ r.name | escape }} · {{ r.date_label | escape }} · Google</p>
             </li>
+            {%- endcapture -%}
+            {%- if relevant -%}
+              {%- assign related_reviews = related_reviews | append: review_card -%}
+            {%- else -%}
+              {%- assign other_reviews = other_reviews | append: review_card -%}
+            {%- endif -%}
           {%- endfor -%}
+          {{ related_reviews }}{{ other_reviews }}
         </ul>
 
         <div class="lm-sr__foot">
-          <p class="lm-sr__note">These are the newest reviews of our store, copied from our Google Business Profile. They describe the store and its service, not this exact piece.</p>
+          <p class="lm-sr__note">Recent Google reviews of our store. They describe the store and its service, not this exact piece.{% if related_reviews != blank %} Related experiences appear first.{% endif %}</p>
           <a class="lm-sr__cta" href="{{ sr.url | escape }}" target="_blank" rel="noopener">Read all reviews on Google</a>
         </div>
       </div>

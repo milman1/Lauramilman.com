@@ -24,6 +24,13 @@
       <li><a href="{{ c.url }}">{% if quick %}{{ labels[forloop.index0] | escape }}{% else %}{{ c.title | escape }}{% endif %}</a></li>
     {%- endif -%}
   {%- endfor -%}
+  {%- if quick and collection.handle == 'lab-grown-diamonds' -%}
+    {%- assign distinctive_cuts = 'Old Miner,Dutch Marquise,Portuguese,Ashoka' | split: ',' -%}
+    {%- for cut in distinctive_cuts -%}
+      <li><a href="{{ collection.url }}?shape={{ cut | url_encode }}">{{ cut | replace: 'Old Miner', 'Old Mine' | replace: 'Ashoka', 'Ashoka-style' }}</a></li>
+      {%- assign shown = shown | plus: 1 -%}
+    {%- endfor -%}
+  {%- endif -%}
 {%- endcapture -%}
 {%- if shown > 0 -%}
   <nav class="lm-popular{% if quick %} lm-popular--quick{% endif %}" aria-label="Popular {{ origin_label }} searches">

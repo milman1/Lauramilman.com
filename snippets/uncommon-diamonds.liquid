@@ -1,0 +1,25 @@
+{%- assign cuts = 'Old Miner|Old Mine,Dutch Marquise|Dutch Marquise,Ashoka|Ashoka-style,Portuguese|Portuguese,Moval|Moval,Trilliant|Trilliant' | split: ',' -%}
+<section class="lmh lm-uncommon" id="uncommon-diamonds" aria-labelledby="UncommonTitle">
+  <h2 id="UncommonTitle" class="lmh-h2">The Uncommon Diamond Edit</h2>
+  <p>Explore six distinctive lab-grown cuts, from the soft corners of an Old Mine to the facets of a Portuguese cut.</p>
+  <div class="lm-uncommon__cuts">
+    {% for cut in cuts %}
+      {%- assign pair = cut | split: '|' -%}
+      <a href="{{ routes.collections_url }}/lab-grown-diamonds?shape={{ pair.first | url_encode }}">
+        <span aria-hidden="true">{% render 'diamond-shape-icon', shape: pair.first %}</span>
+        {{ pair.last | escape }}
+      </a>
+    {% endfor %}
+  </div>
+  <a class="lmh-arrow" href="{{ routes.root_url }}pages/private-clients?interest=diamond#LmConsultContact">Ask Laura to source a diamond</a>
+</section>
+<style>
+  .lm-uncommon { background:#f8f4ed; text-align:center; padding:clamp(32px,4vw,66px) 5%; scroll-margin-top:130px; }
+  .lm-uncommon p { font-size:15px; line-height:1.6; margin:12px auto 20px; max-width:580px; }
+  .lm-uncommon__cuts { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); max-width:1030px; margin:0 auto 24px; }
+  .lm-uncommon__cuts a { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:16px 4px; gap:12px; color:#412d22; font:normal clamp(16px,1.5vw,21px)/1.2 var(--font-heading, Georgia, serif); text-decoration:none; }
+  .lm-uncommon__cuts svg { display:block; width:50px; height:50px; color:#805b32; }
+  .lm-uncommon__cuts a:is(:hover,:focus-visible) { background:#fffaf4; text-decoration:underline; text-underline-offset:4px; }
+  @media(max-width:780px){ .lm-uncommon__cuts { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media(max-width:359px){ .lm-uncommon__cuts { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+</style>
