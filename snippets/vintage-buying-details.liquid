@@ -17,6 +17,11 @@
   assign papers = facts.papers.value | append: '' | strip
   assign authentication_document = facts.authentication_document.value | append: '' | strip
   assign report = facts.grading_report.value | append: '' | strip
+  assign accessories = facts.accessories.value | append: '' | strip
+  assign is_estate_feed = false
+  if product.tags contains 'estate-feed' or product.tags contains 'backvault-feed' or product.metafields.backvault_feed.source_handle.value != blank
+    assign is_estate_feed = true
+  endif
   assign placeholders = '|—|-|n/a|unknown|'
   assign condition_key = condition | downcase | prepend: '|' | append: '|'
   if placeholders contains condition_key
@@ -30,13 +35,26 @@
     {%- if wear != blank -%}
       <dt>Condition notes</dt><dd>{{ wear | escape_once }}</dd>
     {%- endif -%}
-    <dt>Box</dt><dd>{{ box | default: 'To be confirmed' | escape }}</dd>
-    <dt>Papers</dt><dd>{{ papers | default: 'To be confirmed' | escape }}</dd>
+    {%- if is_estate_feed -%}
+      <dt>Authenticity</dt><dd>Authenticated before listing</dd>
+    {%- endif -%}
+    {%- if box != blank or is_estate_feed == false -%}
+      <dt>Box</dt><dd>{{ box | default: 'To be confirmed' | escape }}</dd>
+    {%- endif -%}
+    {%- if papers != blank or is_estate_feed == false -%}
+      <dt>Papers</dt><dd>{{ papers | default: 'To be confirmed' | escape }}</dd>
+    {%- endif -%}
     {%- if authentication_document != blank -%}
       <dt>Authentication document</dt><dd>{{ authentication_document | escape }}</dd>
     {%- endif -%}
     {%- if report != blank -%}
       <dt>Grading report</dt><dd>{{ report | escape }}</dd>
+    {%- endif -%}
+    {%- if accessories != blank -%}
+      <dt>Accessories</dt><dd>{{ accessories | escape }}</dd>
+    {%- endif -%}
+    {%- if is_estate_feed and box == blank and papers == blank and authentication_document == blank and report == blank and accessories == blank -%}
+      <dt>Packaging and documents</dt><dd>Not specified for this piece</dd>
     {%- endif -%}
   </dl>
   <a href="#PdpInquire">Ask about condition or documentation</a>
