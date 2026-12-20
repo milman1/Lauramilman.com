@@ -24,9 +24,13 @@
       {%- if review.text != blank -%}
         {%- assign shown = shown | plus: 1 -%}
         {%- assign quote = review.text | strip | split: '.' | first | strip -%}
-        {%- if quote.size > 160 -%}{%- assign quote = quote | truncate: 157 -%}{%- endif -%}
+        {%- if quote.size > 160 -%}
+          {%- assign quote = quote | truncate: 157 -%}
+        {%- else -%}
+          {%- assign quote = quote | append: '.' -%}
+        {%- endif -%}
         <li>
-          <blockquote>{{ quote | escape }}.</blockquote>
+          <blockquote>{{ quote | escape }}</blockquote>
           <p>{{ review.name | escape }}{% if review.date_label != blank %} · {{ review.date_label | escape }}{% endif %}</p>
         </li>
       {%- endif -%}

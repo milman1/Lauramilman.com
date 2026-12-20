@@ -72,6 +72,9 @@ describe('homepage: where to begin is picture-led', () => {
       'email-signup',
     ]);
     expect(home.sections['split-hero'].type).toBe('lmh-split-hero');
+    const css = themeFile('assets/lmny-home.css');
+    expect(css).toContain('.lmh-reviews--native .lmh-h2 { color: var(--lmh-espresso); }');
+    expect(css).toContain('.lmh-reviews__quotes blockquote { margin: 0 0 12px; font-family: var(--lmh-serif); font-size: 22px; line-height: 1.3; color: var(--lmh-espresso); }');
     expect(themeFile('templates/index.json')).not.toContain('/#home-diamond-edit');
     expect(themeFile('templates/index.json')).not.toContain('Make it yours.');
     expect(themeFile('templates/index.json')).not.toContain('FaceTime');
