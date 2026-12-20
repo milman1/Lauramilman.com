@@ -85,11 +85,21 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
 .lmhh__announce-short { display: none; }
 .lmhh__announce-set { display: flex; align-items: center; gap: inherit; }
 .lmhh__announce-set[hidden] { display: none; }
-@media (max-width: 1050px) {
-  [data-holiday-diamonds] .lmhh__announce-long { display: none; }
-}
-@media (max-width: 400px) {
-  .lmhh__announce [data-holiday-diamonds] { font-size: 9px; letter-spacing: .06em; }
+@media (max-width: 749px) {
+  :root[data-holiday-active] {
+    --lmhh-announce: 52px;
+  }
+  .lmhh__announce {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+    padding-block: 6px;
+  }
+  .lmhh__announce [data-holiday-diamonds] {
+    font-size: 9px;
+    letter-spacing: .04em;
+    justify-content: center;
+  }
 }
 
 /* ---------- bar ---------- */
@@ -550,7 +560,7 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
   {%- if section.settings.announce_text != blank -%}
     <div class="lmhh__announce" role="region" aria-label="Announcement">
       <span class="lmhh__announce-set" data-holiday-diamonds hidden>
-        <span>10% off loose diamonds with <strong>HOLIDAY10</strong><span class="lmhh__announce-long"> · Through Dec 31 · Cannot be combined with other offers</span></span>
+        <span>Holiday: 10 percent off loose diamonds with <strong>HOLIDAY10</strong> and 10 percent off bridal, applied automatically</span>
       </span>
       <span class="lmhh__announce-set" data-regular-announcement>
         <span>{{ section.settings.announce_text | escape }}</span>

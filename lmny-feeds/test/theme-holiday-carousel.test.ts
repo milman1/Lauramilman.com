@@ -23,7 +23,7 @@ describe('homepage holiday carousel', () => {
     expect(home.sections.holiday.type).toBe('holiday-carousel');
     expect(home.sections.hero.type).toBe('lmh-hero');
     expect(home.sections.hero.disabled).toBe(true);
-    expect(home.order.indexOf('private-clients')).toBe(home.order.length - 1);
+    expect(home.order.indexOf('private-clients')).toBe(home.order.indexOf('meet-laura') + 1);
   });
 
   it('keeps the offer copy inside the house rules', () => {
