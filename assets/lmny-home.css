@@ -796,7 +796,8 @@
   }
   #shopify-pc__banner .shopify-pc__banner__wrapper,
   .shopify-pc__banner .shopify-pc__banner__wrapper {
-    display: flex;
+    display: flex !important;
+    flex-direction: row !important;
     align-items: center;
     gap: 8px;
   }
