@@ -229,7 +229,11 @@ def test_hero_is_the_split_layout() -> None:
         assert (ROOT / "assets" / door["image_asset"]).exists()
     liquid = (ROOT / "sections/lmh-split-hero.liquid").read_text()
     assert "lmh-doors__door" in liquid
-    assert '"type": "image_picker"' in liquid
+    assert '"id": "image"' in liquid and '"type": "image_picker"' in liquid
+    assert '"id": "mobile_image"' in liquid
+    meet = (ROOT / "sections/lmh-meet.liquid").read_text()
+    assert '"id": "image"' in meet and "laura-milman-portrait.jpg" in meet
+    assert '"id": "mobile_image"' in meet
 
 
 def test_homepage_theme_images_exist() -> None:

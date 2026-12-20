@@ -1,12 +1,21 @@
 {%- comment -%}
-  Laura and a private viewing in one homepage section. Portrait, founder
-  line, and a booking button that names New York City or a video call.
+  Laura and a private viewing in one homepage section. The portrait is a
+  theme-editor image. If none is chosen, the existing store portrait is used.
 {%- endcomment -%}
 {{ 'lmny-home.css' | asset_url | stylesheet_tag }}
 
 {%- liquid
+  assign portrait = section.settings.image
+  assign portrait_mobile = section.settings.mobile_image | default: portrait
+  assign fallback_portrait = images['laura-milman-portrait.jpg']
+  if portrait == blank
+    assign portrait = fallback_portrait
+  endif
+  if portrait_mobile == blank
+    assign portrait_mobile = portrait
+  endif
   assign has_photo = false
-  if section.settings.image != blank or section.settings.image_asset != blank
+  if portrait != blank or section.settings.image_asset != blank
     assign has_photo = true
   endif
   assign booking_url = section.settings.booking_url | default: 'https://calendly.com/hello-lauramilman/virtual-meeting'
@@ -14,7 +23,12 @@
 <section class="lmh lmh-meet{% unless has_photo %} lmh-meet--text{% endunless %}" aria-labelledby="LmhMeet-{{ section.id }}">
   {%- if has_photo -%}
     <div class="lmh-meet__media">
-      {%- render 'lmh-img', img: section.settings.image, asset: section.settings.image_asset, alt: section.settings.image_alt, sizes: '(max-width: 749px) 100vw, 50vw' -%}
+      <span class="lmh-meet__desktop">
+        {%- render 'lmh-img', img: portrait, asset: section.settings.image_asset, alt: section.settings.image_alt, sizes: '(max-width: 749px) 100vw, 50vw' -%}
+      </span>
+      <span class="lmh-meet__mobile">
+        {%- render 'lmh-img', img: portrait_mobile, asset: section.settings.image_asset, alt: section.settings.image_alt, sizes: '100vw' -%}
+      </span>
     </div>
   {%- else -%}
     <div class="lmh-meet__media lmh-meet__media--slot" aria-hidden="true"></div>
@@ -36,8 +50,9 @@
   "name": "LM meet Laura",
   "tag": "div",
   "settings": [
-    { "type": "image_picker", "id": "image", "label": "Portrait", "info": "Optional. Leave empty to keep the image slot." },
-    { "type": "text", "id": "image_asset", "label": "Theme asset image" },
+    { "type": "image_picker", "id": "image", "label": "Portrait", "info": "Leave empty to use Laura's existing store portrait. Recommended 1200 x 1500 px, 4:5." },
+    { "type": "image_picker", "id": "mobile_image", "label": "Mobile portrait", "info": "Optional. Recommended 900 x 1125 px, 4:5. Uses the desktop portrait when empty." },
+    { "type": "text", "id": "image_asset", "label": "Fallback theme image" },
     { "type": "text", "id": "image_alt", "label": "Image alt text", "default": "Laura Milman" },
     { "type": "text", "id": "title", "label": "Heading", "default": "Meet Laura Milman" },
     { "type": "textarea", "id": "text", "label": "Story" },
