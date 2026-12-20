@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { skylabRetailFromCost, labGrownJewelryRetailFromCost, settingOnlyRetailFromCost, supplierRetailFromCost } from '../config/pricing.js';
+import { finishedRingIssues } from './finishedRingSpecs.js';
 import { settingShapeIssues } from './settingCenterShape.js';
 
 export const POLICY = 'Free insured shipping and 30-day returns.';
@@ -58,6 +59,7 @@ export function validateDraftInput(input: Record<string, unknown>): string[] {
     if (v.sku) skus.add(v.sku.trim());
     if (!(Number.isFinite(Number(v.price)) && Number(v.price) > 0)) issues.push('Every variant requires a positive confirmed retail price');
   }
+  issues.push(...finishedRingIssues(String(input.title ?? ''), Object.fromEntries(fields.filter(m => m.namespace === 'custom').map(m => [m.key, m.value])), [...skus], fields.some(m => m.namespace === 'skylab_feed')));
   issues.push(...settingShapeIssues({
     skus: [...skus],
     title: String(input.title ?? ''),
@@ -166,6 +168,7 @@ export function validateActivation(snapshot: Snapshot, review: Review, now = Dat
   if (review.kind === 'lab-grown' && [p.title, p.seo.title, p.descriptionHtml].some(x => !/lab[ -]?(grown|created)/i.test(x ?? ''))) issues.push('Lab-grown identity required in title, SEO title, and body');
   for (const key of ['variants', 'media', 'metafields', 'resourcePublicationsV2'] as const) if (p[key].pageInfo.hasNextPage) issues.push(`Incomplete ${key}: split or extend the reader; never approve a partial snapshot`);
   const custom = Object.fromEntries(p.metafields.nodes.filter(m => m.namespace === 'custom').map(m => [m.key, m.value]));
+  if (!setting) issues.push(...finishedRingIssues(p.title, custom, p.variants.nodes.map(v => v.sku ?? ''), review.source === 'skylab'));
   if (!custom.metal?.trim()) issues.push('Verified custom.metal required');
   if (/mixed shape/i.test(custom.diamond_shape ?? '')) issues.push('Mixed shape is not a diamond shape');
   for (const [primary, alias] of [['metal', 'metal_type'], ['carat_weight', 'diamond_weight']]) {

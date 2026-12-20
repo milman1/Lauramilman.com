@@ -208,7 +208,15 @@
 
   assign spec_defs = 'brand:Brand,model:Model,reference:Reference,year:Year,diamond_shape:Diamond Shape,carat_weight:Carat Weight,case_size:Case Size,metal:Metal,metal_weight:Metal Weight,measurements:Measurements,dial:Dial,bezel:Bezel,bracelet:Bracelet,clarity:Clarity,color:Color,condition:Condition,condition_grade:Condition Grade,setting_style:Setting Style,length:Length,box:Box,papers:Papers,authentication_document:Certificate,grading_report:Grading report,accessories:Accessories,original_tag:Original Tag,link:Link,stock_number:Stock #' | split: ','
   if finished_ring_layout and is_watch != 'true'
-    assign finished_specs = 'diamond_shape:Shape,carat_weight:Center Diamond,color:Color,clarity:Clarity,metal:Metal,setting_style:Setting' | split: ','
+    # Historical imports mix center weights and totals. Only use a specific label with evidence.
+    assign ring_basis = product.metafields.custom.carat_weight_basis.value | downcase
+    assign ring_weight_label = 'Carat Weight'
+    if finished_ring_title contains 'ctw' or ring_basis == 'total'
+      assign ring_weight_label = 'Total Carat Weight'
+    elsif ring_basis == 'center'
+      assign ring_weight_label = 'Center Diamond'
+    endif
+    assign finished_specs = 'diamond_shape:Shape,carat_weight:' | append: ring_weight_label | append: ',center_diamond_weight:Center Diamond,side_diamond_weight:Side Diamonds (total),color:Color,clarity:Clarity,metal:Metal,setting_style:Setting' | split: ','
     assign spec_defs = spec_defs | join: '|' | remove: 'diamond_shape:Diamond Shape|' | remove: 'carat_weight:Carat Weight|' | remove: 'setting_style:Setting Style|' | split: '|'
     assign spec_defs = finished_specs | concat: spec_defs | uniq
   endif
@@ -222,7 +230,7 @@
   assign measurement_notes = ''
   for def in spec_defs
     assign def_parts = def | split: ':'
-    if def_parts[0] == 'carat_weight' and option_names contains 'carat'
+    if def_parts[0] contains '_weight' and def_parts[0] != 'metal_weight' and option_names contains 'carat'
       continue
     endif
     if def_parts[0] == 'metal' and option_names contains 'metal'
@@ -268,7 +276,7 @@
       continue
     endif
     if v != blank
-      if finished_ring_layout and def_parts[0] == 'carat_weight'
+      if finished_ring_layout and def_parts[0] contains '_weight' and def_parts[0] != 'metal_weight'
         unless v contains 'ct'
           assign v = v | append: ' ct'
         endunless
