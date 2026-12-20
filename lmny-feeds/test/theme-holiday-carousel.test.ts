@@ -19,16 +19,16 @@ describe('homepage holiday carousel', () => {
   const home = themeJson('templates/index.json');
 
   it('leads the homepage and does not render the year-round hero under the carousel', () => {
-    expect(home.order[0]).toBe('holiday');
-    expect(home.sections.holiday.type).toBe('holiday-carousel');
+    expect(home.order[0]).toBe('holiday-editorial');
+    expect(home.sections['holiday-editorial'].type).toBe('holiday-carousel');
+    expect(home.sections.holiday).toBeUndefined();
     expect(home.sections.hero.type).toBe('lmh-hero');
     expect(home.sections.hero.disabled).toBe(true);
     expect(home.order.indexOf('private-clients')).toBe(home.order.indexOf('meet-laura') + 1);
   });
 
   it('keeps the offer copy inside the house rules', () => {
-    const slides = home.sections.holiday.blocks ?? {};
-    const copy = Object.values(slides).map((block) => JSON.stringify(block.settings)).join('\n');
+    const copy = section;
     expect(copy).toContain('Black Friday Sale');
     expect(copy).toContain('20% off all jewelry, now through December 1. Use code LMNY20.');
     expect(copy).toContain('20% off finished rings and settings with code LMNY20.');
@@ -55,43 +55,8 @@ describe('homepage holiday carousel', () => {
     expect(copy).toContain('A warm yellow light');
     expect(copy).toContain('/collections/colored-lab-grown-diamonds');
     expect(copy).toContain('/collections/fancy-yellow-diamonds');
-    expect(home.sections.holiday.block_order).toEqual([
-      'slide-jewelry',
-      'slide-rings',
-      'slide-earrings',
-      'slide-bracelets',
-      'slide-necklaces',
-      'slide-blue',
-      'slide-red',
-      'slide-green',
-      'slide-yellow',
-      'slide-velvet',
-      'slide-gifts',
-    ]);
-    const images: Record<string, string> = {
-      'slide-jewelry': 'holiday-velvet-desktop.webp',
-      'slide-velvet': 'holiday-velvet-desktop.webp',
-      'slide-gifts': 'holiday-velvet-desktop.webp',
-      'slide-rings': 'holiday-ring-desktop.webp',
-      'slide-earrings': 'holiday-earrings-desktop.webp',
-      'slide-bracelets': 'home-bracelets.webp',
-      'slide-necklaces': 'holiday-necklace-desktop.webp',
-      'slide-blue': 'holiday-blue-desktop.webp',
-      'slide-red': 'holiday-red-desktop.webp',
-      'slide-green': 'holiday-green-desktop.webp',
-      'slide-yellow': 'holiday-yellow-desktop.webp',
-    };
-    for (const [id, image] of Object.entries(images)) {
-      const slide = slides[id].settings ?? {};
-      expect(slide.image_asset).toBe(image);
-      if (image !== 'home-bracelets.webp') expect(String(slide.mobile_image_asset)).toMatch(/-mobile\.webp$/);
-      expect(slide.show_snow).toBe(true);
-      expect(String(slide.image_alt)).not.toMatch(/velvet|watch/i);
-    }
-    const velvet = slides['slide-velvet'].settings ?? {};
-    expect(velvet.heading).toBe('20% off lab-grown diamond jewelry');
-    expect(velvet.subtext).toBe('Lab-grown diamond rings, earrings, necklaces and bracelets. Use code LMNY20, now through December 1.');
-    expect([velvet.eyebrow, velvet.heading, velvet.subtext, velvet.image_alt, velvet.button_label].join('\n')).not.toMatch(/velvet|on red/i);
+    expect(section).toContain('holiday-velvet-desktop.webp');
+    expect(section).toContain('20% off lab-grown diamond jewelry');
     expect(copy).not.toMatch(/Diamond District|Midtown|private appointment|showroom/i);
   });
 

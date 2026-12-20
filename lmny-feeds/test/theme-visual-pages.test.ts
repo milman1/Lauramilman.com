@@ -67,7 +67,6 @@ describe('homepage: where to begin is picture-led', () => {
       order: string[];
     };
     expect(home.order).toEqual([
-      'holiday',
       'holiday-editorial',
       'shop-links',
       'hero',
