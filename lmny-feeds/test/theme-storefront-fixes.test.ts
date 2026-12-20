@@ -41,10 +41,12 @@ describe('lab-grown jewelry merchandising', () => {
     expect(labGrown.sections.hero.settings?.secondary_url).toBe('/collections/lab-grown-diamonds');
   });
 
-  it('keeps gifts under $1,000 on the shorter homepage', () => {
+  it('keeps the lab-grown product row in the homepage shopping sequence', () => {
     const home = themeJson('templates/index.json');
-    expect(home.sections.gifts.type).toBe('lmh-gifts');
-    expect(home.order.indexOf('gifts')).toBeGreaterThan(home.order.indexOf('engagement'));
+    expect(home.sections['lab-grown'].type).toBe('lmh-product-row');
+    expect(home.sections['lab-grown'].settings?.eyebrow).toBe('LAB-GROWN JEWELRY');
+    expect(home.order.indexOf('lab-grown')).toBeGreaterThan(home.order.indexOf('gold'));
+    expect(home.order.indexOf('lab-grown')).toBeLessThan(home.order.indexOf('pre-owned'));
   });
 });
 
@@ -53,12 +55,16 @@ describe('homepage consultation and reviews', () => {
     const home = themeJson('templates/index.json');
     const reviews = themeFile('sections/lmh-reviews.liquid');
 
-    expect(home.sections['meet-laura'].type).toBe('lmh-meet');
-    expect(String(home.sections['meet-laura'].settings?.booking_label)).toContain('video call');
-    expect(home.order.indexOf('email-signup')).toBe(home.order.length - 1);
+    expect(home.sections['private-clients'].type).toBe('lmh-private-band');
+    expect(home.sections['private-clients'].settings?.button_text).toBe('Book a Consultation');
+    expect(home.order.indexOf('private-clients')).toBe(home.order.length - 1);
+    expect(home.order.indexOf('private-clients')).toBeGreaterThan(home.order.indexOf('meet-laura'));
     expect(home.sections.reviews.type).toBe('lmh-reviews');
+    expect(home.sections.reviews.settings?.title).toBe('Recent reviews');
+    expect(home.sections.reviews.settings?.embed_id).toBeUndefined();
     expect(reviews).toContain('lmny.store_reviews');
     expect(reviews).not.toContain('sk-ww-google-reviews');
+    expect(reviews).not.toContain('sociablekit');
     expect(JSON.stringify(home.sections.reviews)).not.toContain('Alexandra K.');
   });
 });

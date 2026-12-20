@@ -162,11 +162,13 @@ describe('ring builder page chrome', () => {
     expect(themeFile('templates/cart.liquid')).toContain("render 'line-item-photo'");
   });
 
-  it('puts Make it a ring on the homepage split hero', () => {
+  it('puts Build a Ring on the homepage hero', () => {
     const home = template('templates/index.json');
-    expect(home.sections['split-hero'].type).toBe('lmh-split-hero');
-    expect(JSON.stringify(home.sections['split-hero'])).toContain('Make it a ring');
-    expect(JSON.stringify(home.sections['split-hero'])).not.toContain('Diamond District');
+    expect(home.sections.hero.settings).toMatchObject({
+      tertiary_text: 'Build a Ring',
+      tertiary_url: '/pages/ring-builder',
+    });
+    expect(String(home.sections.hero.settings?.text)).not.toContain('Diamond District');
     expect(themeFile('sections/lmh-hero.liquid')).toContain('section.settings.tertiary_text');
   });
 

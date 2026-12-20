@@ -30,7 +30,7 @@
       if request.page_type == 'index'
         assign seo_page_title = 'Diamonds & Custom Engagement Rings | Laura Milman New York'
         assign seo_social_title = seo_page_title
-        assign seo_meta_description = 'Compare lab-grown and natural diamonds, design an engagement ring or explore vintage jewelry. Meet Laura, your personal jeweler, in New York City or by video call.'
+        assign seo_meta_description = 'Compare lab-grown and natural diamonds, design an engagement ring or explore vintage jewelry. Meet Laura, your personal jeweler, in New York or by FaceTime.'
       elsif request.page_type == 'product' and product.type == 'Natural Diamond'
         capture aspect
           render 'cushion-ratio', stone: product

@@ -1,37 +1,20 @@
 {%- comment -%}
-  Laura and a private viewing in one homepage section. The portrait is a
-  theme-editor image. If none is chosen, the existing store portrait is used.
+  "Meet Laura Milman": a heading, one line and a link, centered. With a
+  portrait picked it sits at left and the copy at right; stacks on phones.
 {%- endcomment -%}
 {{ 'lmny-home.css' | asset_url | stylesheet_tag }}
 
 {%- liquid
-  assign portrait = section.settings.image
-  assign portrait_mobile = section.settings.mobile_image | default: portrait
-  assign fallback_portrait = images['laura-milman-portrait.jpg']
-  if portrait == blank
-    assign portrait = fallback_portrait
-  endif
-  if portrait_mobile == blank
-    assign portrait_mobile = portrait
-  endif
   assign has_photo = false
-  if portrait != blank or section.settings.image_asset != blank
+  if section.settings.image != blank or section.settings.image_asset != blank
     assign has_photo = true
   endif
-  assign booking_url = section.settings.booking_url | default: 'https://calendly.com/hello-lauramilman/virtual-meeting'
 -%}
 <section class="lmh lmh-meet{% unless has_photo %} lmh-meet--text{% endunless %}" aria-labelledby="LmhMeet-{{ section.id }}">
   {%- if has_photo -%}
     <div class="lmh-meet__media">
-      <span class="lmh-meet__desktop">
-        {%- render 'lmh-img', img: portrait, asset: section.settings.image_asset, alt: section.settings.image_alt, sizes: '(max-width: 749px) 100vw, 50vw' -%}
-      </span>
-      <span class="lmh-meet__mobile">
-        {%- render 'lmh-img', img: portrait_mobile, asset: section.settings.image_asset, alt: section.settings.image_alt, sizes: '100vw' -%}
-      </span>
+      {%- render 'lmh-img', img: section.settings.image, asset: section.settings.image_asset, alt: section.settings.image_alt, sizes: '(max-width: 749px) 100vw, 50vw' -%}
     </div>
-  {%- else -%}
-    <div class="lmh-meet__media lmh-meet__media--slot" aria-hidden="true"></div>
   {%- endif -%}
   <div class="lmh-meet__copy">
     <h2 class="lmh-h2" id="LmhMeet-{{ section.id }}">{{ section.settings.title | escape }}</h2>
@@ -39,27 +22,25 @@
     {%- if section.settings.link_text != blank -%}
       <a class="lmh-arrow" href="{{ section.settings.link_url | default: '/pages/about' }}">{{ section.settings.link_text | escape }} {% render 'lmh-arrow' %}</a>
     {%- endif -%}
-    {%- if section.settings.booking_label != blank -%}
-      <a class="lmh-btn lmh-btn--dark" href="{{ booking_url }}" target="_blank" rel="noopener">{{ section.settings.booking_label | escape }}</a>
-    {%- endif -%}
+    <p><a class="lmh-arrow" href="{{ routes.root_url }}pages/private-clients#LmConsultContact">Plan a private consultation</a></p>
   </div>
 </section>
+{% if request.page_type == 'index' %}
+  {% render 'uncommon-diamonds' %}
+{% endif %}
 
 {% schema %}
 {
   "name": "LM meet Laura",
   "tag": "div",
   "settings": [
-    { "type": "image_picker", "id": "image", "label": "Portrait", "info": "Leave empty to use Laura's existing store portrait. Recommended 1200 x 1500 px, 4:5." },
-    { "type": "image_picker", "id": "mobile_image", "label": "Mobile portrait", "info": "Optional. Recommended 900 x 1125 px, 4:5. Uses the desktop portrait when empty." },
-    { "type": "text", "id": "image_asset", "label": "Fallback theme image" },
+    { "type": "image_picker", "id": "image", "label": "Portrait", "info": "Optional. Leave empty to show the text centered on its own." },
+    { "type": "text", "id": "image_asset", "label": "Theme asset image" },
     { "type": "text", "id": "image_alt", "label": "Image alt text", "default": "Laura Milman" },
     { "type": "text", "id": "title", "label": "Heading", "default": "Meet Laura Milman" },
-    { "type": "textarea", "id": "text", "label": "Story" },
+    { "type": "text", "id": "text", "label": "Line", "default": "Discover the story behind the jewelry." },
     { "type": "text", "id": "link_text", "label": "Link text", "default": "Read Laura's Story" },
-    { "type": "url", "id": "link_url", "label": "Link" },
-    { "type": "text", "id": "booking_label", "label": "Booking button", "default": "Book a private viewing, in New York City or by video call" },
-    { "type": "url", "id": "booking_url", "label": "Booking link" }
+    { "type": "url", "id": "link_url", "label": "Link" }
   ],
   "presets": [{ "name": "LM meet Laura" }]
 }
