@@ -9,6 +9,7 @@ import { ShopifyClient, downloadJsonl, exchangeClientCredentials } from '../src/
 import { dualWriteStones, supabaseConfigured } from '../src/supabase-stones.js';
 import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, fullStockAction, fullModeAllows, orderConflictCheck, repriceVariant, pilotDraft, pilotHandle, pilotReport, ownedPilot, pilotModeAllows, type FullMode, type PilotProduct } from '../src/stockV7Pilot.js';
 import { STOCK_V7_PILOT_TAG } from '../src/stockV7Ownership.js';
+import { archiveStockV7Product, StockArchiveInventoryException } from '../src/stockV7Archive.js';
 
 const domain = process.env.SHOPIFY_STORE_DOMAIN ?? '';
 const supplier = process.env.STOCK_V7_SUPPLIER_LABEL ?? '';
@@ -246,6 +247,20 @@ async function main(): Promise<void> {
     if (!url || new URL(url).hostname !== 'cdn.shopify.com') throw new Error('Pilot image did not resolve to the Shopify CDN');
     return url;
   }
+  let stockArchiveCleared=0, stockArchiveAlreadyUnavailable=0, stockArchiveExceptions=0;
+  async function withdraw(p: PilotProduct, ref: string, report: string) {
+    try {
+      const outcome=await archiveStockV7Product(shop,{id:p.id,handle:p.handle,variantId:p.variants.nodes[0]!.id,sku:ref,report},supplier,location!);
+      if(outcome==='cleared')stockArchiveCleared++;
+      else stockArchiveAlreadyUnavailable++;
+    } catch (error) {
+      if (!(error instanceof StockArchiveInventoryException)) throw error;
+      stockArchiveExceptions++;
+      // Continue withdrawing source search visibility, then fail the run for review.
+      // No unsafe fallback or additional inventory change is attempted.
+      console.error(JSON.stringify({stockArchiveException:p.id}));
+    }
+  }
   for(const p of plan){
     if (full ? !fullModeAllows(mode,p.action) : (mode==='cycle'||p.action==='reprice'||!pilotModeAllows(mode,p.action))) continue;
     // Full-catalog dispatches may run for minutes. Refresh inventory and allocation
@@ -260,8 +275,7 @@ async function main(): Promise<void> {
     }
     if(latestSold.refs.has(p.ref)||latestSold.reports.has(p.expected)){
       if(p.product?.status==='ACTIVE'&&pilotReport(p.product)===p.expected){
-        if((await shop.archiveProduct(p.product.id,'temporarily_unavailable')).length||
-          (await readProduct(shop,p.product.id)).status!=='ARCHIVED')throw new Error('Stock allocation withdrawal not verified');
+        await withdraw(p.product,p.ref,p.expected);
       }
       continue;
     }
@@ -269,15 +283,13 @@ async function main(): Promise<void> {
     if (p.offer && (!postRead || contentHashFor(p.offer.item,p.offer.priced)!==contentHashFor(postRead.item,postRead.priced))) {
       // Indeterminate drift never writes a draft or activates; immediately take a now-missing active SKU off sale.
       if (p.product?.status === 'ACTIVE' && pilotReport(p.product) === p.expected) {
-        if ((await shop.archiveProduct(p.product.id,'temporarily_unavailable')).length ||
-            (await readProduct(shop,p.product.id)).status!=='ARCHIVED') throw new Error('Pilot withdrawal not verified');
+        await withdraw(p.product,p.ref,p.expected);
       }
       continue;
     }
     if(full && (p.action==='draft'||p.action==='activate'||p.action==='reprice') && !await imageReadable(postRead?.item.imageUrls[0])){
       if(p.product?.status==='ACTIVE'&&pilotReport(p.product)===p.expected){
-        if((await shop.archiveProduct(p.product.id,'temporarily_unavailable')).length||
-          (await readProduct(shop,p.product.id)).status!=='ARCHIVED')throw new Error('Stock image withdrawal not verified');
+        await withdraw(p.product,p.ref,p.expected);
       }
       continue;
     }
@@ -338,14 +350,12 @@ async function main(): Promise<void> {
       if(fullStockAction(p.offer,verified,p.expected,supplier,false)!==expectedAction)throw new Error('Reprice readback failed');
       if(fresh.status==='ACTIVE'&&await verifyPublication(id))active.set(p.ref,await activePhoto(id));
     }else if(p.action==='archive'&&p.product){
-      if((await shop.archiveProduct(p.product.id,'temporarily_unavailable')).length||
-         (await readProduct(shop,p.product.id)).status!=='ARCHIVED') throw new Error('Pilot withdrawal not verified');
+      await withdraw(p.product,p.ref,p.expected);
     }else if(p.action==='maintain'&&p.product){
       if(await verifyPublication(p.product.id))active.set(p.ref,await activePhoto(p.product.id));
       else if(full){
         // Channel mismatch cannot remain available in this source.
-        if((await shop.archiveProduct(p.product.id,'temporarily_unavailable')).length||
-          (await readProduct(shop,p.product.id)).status!=='ARCHIVED')throw new Error('Stock channel withdrawal not verified');
+        await withdraw(p.product,p.ref,p.expected);
       }
     }
   }
@@ -362,7 +372,9 @@ async function main(): Promise<void> {
     });
     if(!body.ok)throw new Error('Pilot search availability withdrawal failed');
   }
-  console.log(JSON.stringify({verifiedOnlineStore:active.size,whiteSearchRows:publishable.length}));
+  console.log(JSON.stringify({verifiedOnlineStore:active.size,whiteSearchRows:publishable.length,
+    stockArchiveCleared,stockArchiveAlreadyUnavailable,stockArchiveExceptions}));
+  if(stockArchiveExceptions)throw new Error('Stock archive availability requires review; no unsafe inventory fallback');
 }
 
 main().catch((error: unknown)=>{
@@ -374,3 +386,4 @@ main().catch((error: unknown)=>{
   console.error(safe);
   process.exitCode=1;
 });
+
