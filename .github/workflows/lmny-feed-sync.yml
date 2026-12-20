@@ -205,5 +205,5 @@ jobs:
             lmny-feeds/out/report.md
             lmny-feeds/out/google-loose-plan.json
             lmny-feeds/out/google-loose-verification.json
+            lmny-feeds/out/archived-diamond-availability-plan.json
           if-no-files-found: ignore
-
