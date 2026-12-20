@@ -41,7 +41,8 @@ import {
 } from './diff.js';
 import { priceLab, priceNatural, priceWatch } from './markup.js';
 import { enrichWatchGalleries, watchGalleryStats, type WatchGalleryStats } from './dnaGallery.js';
-import { normalizeStones, normalizeWatches } from './normalize.js';
+import { certKey } from './certDedup.js';
+import { pick, certNumberFromUrl, normalizeStones, normalizeWatches } from './normalize.js';
 import {
   buildProductSetInput,
   contentHashFor,
@@ -198,6 +199,12 @@ async function normalizeWatchFeed(rows: Record<string, unknown>[]): Promise<{
 
 async function main() {
   const flags = parseFlags(process.argv.slice(2));
+  if (!flags.dryRun) throw new Error('Read-only reconciliation branch');
+  const rawReports = new Set<string>();
+  function recordReport(lab: unknown, number: unknown) {
+    const id = certKey({ lab: String(lab ?? '').trim().toUpperCase(), certNumber: String(number ?? '') });
+    if (id) rawReports.add(id);
+  }
   const startedAt = new Date().toISOString();
   const notes: string[] = [];
 
@@ -231,14 +238,27 @@ async function main() {
     watch: { fetched: 0, publishable: 0, held: 0 },
   };
 
-  for (const kind of FEED_FETCH_ORDER) {
+  for (const kind of ['natural', 'watch', 'lab'] as const) {
     if (!enabledFeeds.has(kind)) {
       feeds[kind].skipped = true;
       console.log(`Feed ${kind}: skipped (not in SYNC_FEEDS)`);
       continue;
     }
     try {
-      let rows = await fetchBelgiumDiaFeed(kind);
+      // Use the actual supplier for v1 only. Restore cache settings even on failure.
+      const base = process.env.BELGIUMDIA_API_URL;
+      const started = Date.now();
+      if (kind === 'natural') delete process.env.BELGIUMDIA_API_URL;
+      let rows = await fetchBelgiumDiaFeed(kind).finally(() => {
+        if (base !== undefined) process.env.BELGIUMDIA_API_URL = base;
+      });
+      console.log('Inventory before partner checks', kind, rows.length, Date.now() - started, 'ms');
+      if (kind === 'natural') for (const row of rows) {
+        const lab = pick(row, ['lab','cert_lab','certificate_lab','grading_lab','cert']);
+        const num = pick(row, ['cert_number','certificate_number','cert_no','report_number','report_no','certificate']);
+        const link = pick(row, ['cert_url','certificate_url','report_url','cert_link','certificatelink']);
+        recordReport(lab, num || certNumberFromUrl(String(link ?? '')));
+      }
       if (flags.limit) rows = rows.slice(0, flags.limit);
       // A live feed returning 0 rows is almost always an outage or rate-limit
       // (the API answers 200 with an empty array), NOT a real emptying. Treat
@@ -304,6 +324,7 @@ async function main() {
       try {
         const full = await fetchSrdRows();
         const rows = flags.limit ? full.slice(0, flags.limit) : full;
+        for (const row of rows) recordReport(row.Lab, row.CertiNo);
         const result = normalizeSrd(rows);
         items.push(...result.items);
         holds.push(...result.holds);
@@ -511,6 +532,12 @@ async function main() {
     lab: fetchedKinds.has('lab') && !flags.limit, natural: fetchedKinds.has('natural') && !flags.limit,
     lgd: lgdOk, srd: srdOk,
   };
+  const eligible = new Map<string, string[]>();
+  for (const { item } of publishable) {
+    if (item.kind !== 'natural') continue;
+    const key = certKey(item);
+    if (key) eligible.set(key, [...(eligible.get(key) ?? []), handleFor(item)]);
+  }
   const plan = planStoneListings(publishable, catalog, health);
   publishable.splice(0, publishable.length, ...plan.kept);
   holds.push(...plan.holds);
@@ -604,6 +631,18 @@ async function main() {
   }
   const confirmedNaturals = confirmedNaturalListings(publishable, catalog);
   const acceptedDrops = acceptedDiamondDrops({ natural: feeds.natural?.fetched, lab: feeds.lab?.fetched }, decisions);
+  // Capture the proposed removals before protection changes them into skips.
+  const reconciliation = [...new Set(decisions.filter(d => kindForHandle(d.handle) === 'natural' &&
+    (d.action === 'archive' || d.action === 'delete')).map(d => d.handle))].map(handle => {
+    const old = catalogByHandle.get(handle);
+    const source = old ? sourceHandle(old) : handle;
+    const key = certKey({lab: old?.gradingLab?.trim().toUpperCase() ?? '', certNumber: old?.certNumber ?? undefined});
+    const matches = key ? eligible.get(key) ?? [] : [];
+    const status = !health.natural || !health.srd ? 'incomplete_sources' : !key || !old?.gradingLab ? 'unknown_report'
+      : matches.length ? 'eligible_report' : rawReports.has(key) ? 'raw_report_only'
+      : presentHandles.has(source) ? 'stock_only' : 'unmatched';
+    return { handle, source, key, status, matches, listingStatus: old?.status };
+  });
   const protectedKinds = protectIncompleteDiamondFeeds(decisions, catalog, confirmedNaturals, acceptedDrops);
   for (const kind of acceptedDrops) {
     const rule = ACCEPTED_DIAMOND_FEED_DROPS[kind as keyof typeof ACCEPTED_DIAMOND_FEED_DROPS];
@@ -1300,7 +1339,7 @@ async function main() {
   };
 
   await mkdir(OUT_DIR, { recursive: true });
-  await writeFile(path.join(OUT_DIR, 'report.json'), JSON.stringify(report, null, 2));
+  await writeFile(path.join(OUT_DIR, 'report.json'), JSON.stringify({ ...report, reconciliation, directNatural: feedSnapshotInfo.natural, srdOk }, null, 2));
   await writeFile(path.join(OUT_DIR, 'report.md'), renderMarkdown(report));
 
   // Same shape as the earlier watch backfill's needs_review.csv — one row per
