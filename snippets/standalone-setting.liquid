@@ -1,0 +1,503 @@
+{% doc %}
+  @param {product} product - Complete engagement ring.
+{% enddoc %}
+{%- liquid
+  assign setting = product.metafields.custom.standalone_setting.value
+  assign source_ring = setting.metafields.custom.finished_ring.value
+  assign shape = product.metafields.custom.diamond_shape.value
+  assign design = ''
+  case product.handle
+    when '2-05-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-yellow-gold-rg14ysomq200pin'
+      if shape == 'Marquise'
+        assign design = '2-05-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-yellow-gold-rg14ysomq200pin'
+      endif
+    when '2-6-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-two-tone-rg14ttsomq250pns'
+      if shape == 'Marquise'
+        assign design = '2-6-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-two-tone-rg14ttsomq250pns'
+      endif
+    when '1-59-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-yellow-gold-rg14ysomq150pns'
+      if shape == 'Marquise'
+        assign design = '1-59-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-yellow-gold-rg14ysomq150pns'
+      endif
+    when '1-52-ct-oval-lab-grown-diamond-solitaire-ring-in-14k-yellow-gold-rg14ysoov150pns'
+      if shape == 'Oval'
+        assign design = '1-52-ct-oval-lab-grown-diamond-solitaire-ring-in-14k-yellow-gold-rg14ysoov150pns'
+      endif
+    when '1-41-ct-emerald-lab-grown-diamond-solitaire-ring-in-14k-yellow-gold-rg14ysoem125pns'
+      if shape == 'Emerald'
+        assign design = '1-41-ct-emerald-lab-grown-diamond-solitaire-ring-in-14k-yellow-gold-rg14ysoem125pns'
+      endif
+    when '2-04-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-white-gold-rg14wsomq200pns'
+      if shape == 'Marquise'
+        assign design = '2-04-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-white-gold-rg14wsomq200pns'
+      endif
+    when '2-53-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-white-gold-rg14wsomq250pns'
+      if shape == 'Marquise'
+        assign design = '2-53-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-white-gold-rg14wsomq250pns'
+      endif
+    when 'lab-grown-round-diamond-solitaire-ring-1-25-ct-14k-white-gold'
+      if shape == 'Round'
+        assign design = 'lab-grown-round-diamond-solitaire-ring-1-25-ct-14k-white-gold'
+      endif
+    when 'lab-grown-emerald-diamond-east-west-ring-0-80-ct-14k-yellow-gold'
+      if shape == 'Emerald'
+        assign design = 'lab-grown-emerald-diamond-east-west-ring-0-80-ct-14k-yellow-gold'
+      endif
+    when 'lab-grown-antique-marquise-diamond-solitaire-ring-1-02-ct-14k-white-gold'
+      if shape == 'Marquise'
+        assign design = 'lab-grown-antique-marquise-diamond-solitaire-ring-1-02-ct-14k-white-gold'
+      endif
+    when 'step-marquise-lab-grown-diamond-ring-1-02-ct-white-gold'
+      if shape == 'Step Marquise'
+        assign design = 'step-marquise-lab-grown-diamond-ring-1-02-ct-white-gold'
+      endif
+    when 'step-marquise-lab-grown-diamond-ring-1-64-ct-white-gold'
+      if shape == 'Step Marquise'
+        assign design = 'step-marquise-lab-grown-diamond-ring-1-64-ct-white-gold'
+      endif
+    when 'step-marquise-lab-grown-diamond-ring-2-51-ct-white-gold'
+      if shape == 'Step Marquise'
+        assign design = 'step-marquise-lab-grown-diamond-ring-2-51-ct-white-gold'
+      endif
+    when 'step-marquise-lab-grown-diamond-ring-2-16-ct-white-gold'
+      if shape == 'Step Marquise'
+        assign design = 'step-marquise-lab-grown-diamond-ring-2-16-ct-white-gold'
+      endif
+    when 'step-marquise-lab-grown-diamond-ring-3-58-ct-white-gold'
+      if shape == 'Step Marquise'
+        assign design = 'step-marquise-lab-grown-diamond-ring-3-58-ct-white-gold'
+      endif
+    when 'round-lab-grown-diamond-hidden-halo-ring-1-73-ct-14k-white-gold-rg8453'
+      if shape == 'Round'
+        assign design = 'design-rg8453'
+      endif
+    when 'radiant-lab-grown-diamond-hidden-halo-ring-1-01-ct-14k-white-gold-rg1522'
+      if shape == 'Radiant'
+        assign design = 'design-rg1522'
+      endif
+    when 'emerald-lab-grown-diamond-hidden-halo-ring-1-64-ct-14k-white-gold-rg1657'
+      if shape == 'Emerald'
+        assign design = 'design-rg1657'
+      endif
+    when 'emerald-lab-grown-diamond-split-shank-ring-1-ct-14k-white-gold-rg1556'
+      if shape == 'Emerald'
+        assign design = 'design-rg1556'
+      endif
+    when 'emerald-lab-grown-diamond-hidden-halo-ring-4-09-ct-14k-white-gold-rg8435'
+      if shape == 'Emerald'
+        assign design = 'design-rg8435'
+      endif
+    when 'round-lab-grown-diamond-three-stone-ring-1-55-ct-platinum-rg1387'
+      if shape == 'Round'
+        assign design = 'design-rg1387'
+      endif
+    when 'marquise-lab-grown-diamond-split-shank-ring-3-15-ct-14k-yellow-gold-rg1243'
+      if shape == 'Marquise'
+        assign design = 'design-rg1243'
+      endif
+    when 'emerald-lab-grown-diamond-split-shank-ring-1-51-ct-14k-white-gold-rg874'
+      if shape == 'Emerald'
+        assign design = 'design-rg874'
+      endif
+    when 'emerald-lab-grown-diamond-hidden-halo-ring-2-11-ct-14k-white-gold-rg3405'
+      if shape == 'Emerald'
+        assign design = 'design-rg3405'
+      endif
+    when 'oval-lab-grown-diamond-three-stone-ring-1-56-ct-platinum-rg986'
+      if shape == 'Oval'
+        assign design = 'design-rg986'
+      endif
+    when 'radiant-lab-grown-diamond-split-shank-ring-1-67-ct-14k-white-gold-rg1496'
+      if shape == 'Radiant'
+        assign design = 'design-rg1496'
+      endif
+    when 'oval-lab-grown-diamond-three-stone-ring-2-03-ct-14k-white-gold-rg928'
+      if shape == 'Oval'
+        assign design = 'design-rg928'
+      endif
+    when 'radiant-lab-grown-diamond-split-shank-ring-3-28-ct-14k-white-gold-rg2352'
+      if shape == 'Radiant'
+        assign design = 'design-rg2352'
+      endif
+    when 'oval-lab-grown-diamond-three-stone-ring-2-08-ct-14k-white-gold-rg2096'
+      if shape == 'Oval'
+        assign design = 'design-rg2096'
+      endif
+    when 'emerald-lab-grown-diamond-three-stone-ring-2-06-ct-14k-white-gold-rg2118'
+      if shape == 'Emerald'
+        assign design = 'design-rg2118'
+      endif
+    when 'emerald-lab-grown-diamond-three-stone-ring-1-01-ct-platinum-rg1696'
+      if shape == 'Emerald'
+        assign design = 'design-rg1696'
+      endif
+    when 'emerald-lab-grown-diamond-three-stone-ring-1-14-ct-platinum-rg1692'
+      if shape == 'Emerald'
+        assign design = 'design-rg1692'
+      endif
+    when 'oval-lab-grown-diamond-three-stone-ring-1-04-ct-platinum-rg1674'
+      if shape == 'Oval'
+        assign design = 'design-rg1674'
+      endif
+    when 'emerald-lab-grown-diamond-split-shank-ring-1-65-ct-14k-white-gold-rg1478'
+      if shape == 'Emerald'
+        assign design = 'design-rg1478'
+      endif
+    when 'emerald-lab-grown-diamond-split-shank-ring-2-02-ct-platinum-rg1453'
+      if shape == 'Emerald'
+        assign design = 'design-rg1453'
+      endif
+    when 'round-lab-grown-diamond-three-stone-ring-2-02-ct-platinum-rg1388'
+      if shape == 'Round'
+        assign design = 'design-rg1388'
+      endif
+    when 'round-lab-grown-diamond-three-stone-ring-1-14-ct-platinum-rg1378'
+      if shape == 'Round'
+        assign design = 'design-rg1378'
+      endif
+    when 'round-lab-grown-diamond-three-stone-ring-0-72-ct-platinum-rg1330'
+      if shape == 'Round'
+        assign design = 'design-rg1330'
+      endif
+    when 'round-lab-grown-diamond-three-stone-ring-2-11-ct-platinum-rg1339'
+      if shape == 'Round'
+        assign design = 'design-rg1339'
+      endif
+    when 'emerald-lab-grown-diamond-hidden-halo-ring-1-01-ct-14k-white-gold-rg1219'
+      if shape == 'Emerald'
+        assign design = 'design-rg1219'
+      endif
+    when 'round-lab-grown-diamond-three-stone-ring-1-51-ct-14k-white-gold-rg1115'
+      if shape == 'Round'
+        assign design = 'design-rg1115'
+      endif
+    when 'round-lab-grown-diamond-split-shank-ring-4-2-ct-14k-white-gold-rg1041'
+      if shape == 'Round'
+        assign design = 'design-rg1041'
+      endif
+    when 'round-lab-grown-diamond-split-shank-ring-2-07-ct-14k-white-gold-rg964'
+      if shape == 'Round'
+        assign design = 'design-rg964'
+      endif
+    when 'oval-lab-grown-diamond-three-stone-ring-1-ct-14k-white-gold-rg909'
+      if shape == 'Oval'
+        assign design = 'design-rg909'
+      endif
+    when 'emerald-lab-grown-diamond-three-stone-ring-1-62-ct-platinum-rg1635'
+      if shape == 'Emerald'
+        assign design = 'design-rg1635'
+      endif
+    when 'round-lab-grown-diamond-hidden-halo-ring-2-ct-14k-yellow-gold-rg3929'
+      if shape == 'Round'
+        assign design = 'design-rg3929'
+      endif
+    when 'round-lab-grown-diamond-ring-2-54-ct-18k-yellow-gold-platinum-rg3931'
+      if shape == 'Round'
+        assign design = 'design-rg3931'
+      endif
+    when 'round-lab-grown-diamond-ring-2-ct-18k-yellow-gold-platinum-rg3927'
+      if shape == 'Round'
+        assign design = 'design-rg3927'
+      endif
+    when 'round-lab-grown-diamond-ring-3-36-ct-18k-yellow-gold-platinum-rg3955'
+      if shape == 'Round'
+        assign design = 'design-rg3955'
+      endif
+    when 'emerald-lab-grown-diamond-solitaire-ring-2-21-ct-14k-white-gold-rg8884'
+      if shape == 'Emerald'
+        assign design = 'design-rg8884'
+      endif
+    when 'round-lab-grown-diamond-solitaire-ring-2-6-ct-14k-white-gold-rg8913'
+      if shape == 'Round'
+        assign design = 'design-rg8913'
+      endif
+    when 'radiant-lab-grown-diamond-hidden-halo-ring-3-22-ct-14k-white-gold-rg8545'
+      if shape == 'Radiant'
+        assign design = 'design-rg8545'
+      endif
+    when 'princess-lab-grown-diamond-solitaire-ring-2-5-ct-14k-white-gold-rg5360'
+      if shape == 'Princess'
+        assign design = 'design-rg5360'
+      endif
+    when 'round-lab-grown-diamond-solitaire-ring-2-04-ct-14k-white-gold-rg5663'
+      if shape == 'Round'
+        assign design = 'design-rg5663'
+      endif
+    when 'radiant-lab-grown-diamond-ring-5-18-ct-14k-white-gold-rg6645'
+      if shape == 'Radiant'
+        assign design = 'design-rg6645'
+      endif
+    when 'oval-lab-grown-diamond-hidden-halo-ring-5-11-ct-14k-yellow-gold-rg6587'
+      if shape == 'Oval'
+        assign design = 'design-rg6587'
+      endif
+    when 'emerald-lab-grown-diamond-halo-ring-2-05-ct-14k-white-gold-rg6836'
+      if shape == 'Emerald'
+        assign design = 'design-rg6836'
+      endif
+    when 'pear-lab-grown-diamond-solitaire-ring-2-02-ct-14k-white-gold-rg6913'
+      if shape == 'Pear'
+        assign design = 'design-rg6913'
+      endif
+    when 'princess-lab-grown-diamond-solitaire-ring-3-11-ct-14k-white-gold-rg7720'
+      if shape == 'Princess'
+        assign design = 'design-rg7720'
+      endif
+    when 'princess-lab-grown-diamond-solitaire-ring-2-04-ct-14k-white-gold-rg6986'
+      if shape == 'Princess'
+        assign design = 'design-rg6986'
+      endif
+    when 'princess-lab-grown-diamond-solitaire-ring-2-54-ct-14k-white-gold-rg6548'
+      if shape == 'Princess'
+        assign design = 'design-rg6548'
+      endif
+    when 'marquise-modified-lab-grown-diamond-ring-4-56-ct-14k-yellow-gold-rg6722'
+      if shape == 'Marquise Modified'
+        assign design = 'design-rg6722'
+      endif
+    when 'oval-lab-grown-diamond-hidden-halo-ring-3-04-ct-14k-white-gold-rg6715'
+      if shape == 'Oval'
+        assign design = 'design-rg6715'
+      endif
+    when 'round-lab-grown-diamond-three-stone-ring-2-1-ct-14k-yellow-gold-rg7819'
+      if shape == 'Round'
+        assign design = 'design-rg7819'
+      endif
+    when 'oval-lab-grown-diamond-solitaire-ring-4-21-ct-14k-white-gold-rg7190'
+      if shape == 'Oval'
+        assign design = 'design-rg7190'
+      endif
+    when 'round-lab-grown-diamond-ring-3-75-ct-14k-rose-gold-rg7550'
+      if shape == 'Round'
+        assign design = 'design-rg7550'
+      endif
+    when 'round-lab-grown-diamond-solitaire-ring-1-53-ct-14k-yellow-gold-rg7551'
+      if shape == 'Round'
+        assign design = 'design-rg7551'
+      endif
+    when 'radiant-lab-grown-diamond-solitaire-ring-2-08-ct-14k-white-gold-rg8524'
+      if shape == 'Radiant'
+        assign design = 'design-rg8524'
+      endif
+    when 'radiant-lab-grown-diamond-solitaire-ring-2-05-ct-14k-yellow-gold-rg7652'
+      if shape == 'Radiant'
+        assign design = 'design-rg7652'
+      endif
+    when 'princess-lab-grown-diamond-solitaire-ring-2-04-ct-14k-white-gold-rg7715'
+      if shape == 'Princess'
+        assign design = 'design-rg7715'
+      endif
+    when 'oval-lab-grown-diamond-solitaire-ring-1-53-ct-14k-white-gold-rg7665'
+      if shape == 'Oval'
+        assign design = 'design-rg7665'
+      endif
+    when 'cushion-brilliant-lab-grown-diamond-ring-1-52-ct-14k-yellow-gold-rg7681'
+      if shape == 'Cushion Brilliant'
+        assign design = 'design-rg7681'
+      endif
+    when 'radiant-lab-grown-diamond-solitaire-ring-1-55-ct-14k-white-gold-rg7643'
+      if shape == 'Radiant'
+        assign design = 'design-rg7643'
+      endif
+    when 'radiant-lab-grown-diamond-solitaire-ring-1-56-ct-14k-yellow-gold-rg7646'
+      if shape == 'Radiant'
+        assign design = 'design-rg7646'
+      endif
+    when 'emerald-lab-grown-diamond-solitaire-ring-1-5-ct-14k-white-gold-rg7630'
+      if shape == 'Emerald'
+        assign design = 'design-rg7630'
+      endif
+    when 'round-lab-grown-diamond-solitaire-ring-1-71-ct-14k-white-gold-rg8910'
+      if shape == 'Round'
+        assign design = 'design-rg8910'
+      endif
+    when 'oval-lab-grown-diamond-solitaire-ring-2-12-ct-14k-yellow-gold-rg7672'
+      if shape == 'Oval'
+        assign design = 'design-rg7672'
+      endif
+    when 'marquise-lab-grown-diamond-solitaire-ring-1-56-ct-14k-white-gold-rg7689'
+      if shape == 'Marquise'
+        assign design = 'design-rg7689'
+      endif
+    when 'oval-lab-grown-diamond-solitaire-ring-3-52-ct-14k-white-gold-rg7837'
+      if shape == 'Oval'
+        assign design = 'design-rg7837'
+      endif
+    when 'emerald-lab-grown-diamond-solitaire-ring-1-53-ct-14k-yellow-gold-rg7632'
+      if shape == 'Emerald'
+        assign design = 'design-rg7632'
+      endif
+    when 'round-lab-grown-diamond-ring-2-5-ct-14k-white-gold-rg7844'
+      if shape == 'Round'
+        assign design = 'design-rg7844'
+      endif
+    when 'round-lab-grown-diamond-ring-1-51-ct-14k-yellow-gold-rg7842'
+      if shape == 'Round'
+        assign design = 'design-rg7842'
+      endif
+    when 'round-lab-grown-diamond-solitaire-ring-1-53-ct-14k-yellow-gold-rg8365'
+      if shape == 'Round'
+        assign design = 'design-rg8365'
+      endif
+    when 'radiant-lab-grown-diamond-solitaire-ring-4-2-ct-14k-white-gold-rg8412'
+      if shape == 'Radiant'
+        assign design = 'design-rg8412'
+      endif
+    when 'radiant-lab-grown-diamond-solitaire-ring-4-87-ct-14k-white-gold-rg8501'
+      if shape == 'Radiant'
+        assign design = 'design-rg8501'
+      endif
+    when 'emerald-lab-grown-diamond-solitaire-ring-2-57-ct-14k-white-gold-rg8885'
+      if shape == 'Emerald'
+        assign design = 'design-rg8885'
+      endif
+    when 'radiant-lab-grown-diamond-solitaire-ring-3-53-ct-14k-white-gold-rg8530'
+      if shape == 'Radiant'
+        assign design = 'design-rg8530'
+      endif
+    when 'emerald-lab-grown-diamond-solitaire-ring-3-51-ct-14k-white-gold-rg8889'
+      if shape == 'Emerald'
+        assign design = 'design-rg8889'
+      endif
+    when 'radiant-lab-grown-diamond-hidden-halo-ring-4-05-ct-14k-white-gold-rg8447'
+      if shape == 'Radiant'
+        assign design = 'design-rg8447'
+      endif
+    when 'round-lab-grown-diamond-hidden-halo-ring-1-13-ct-14k-white-gold-rg8450'
+      if shape == 'Round'
+        assign design = 'design-rg8450'
+      endif
+    when 'round-lab-grown-diamond-hidden-halo-ring-2-28-ct-14k-white-gold-rg8455'
+      if shape == 'Round'
+        assign design = 'design-rg8455'
+      endif
+    when 'oval-lab-grown-diamond-hidden-halo-ring-2-12-ct-14k-yellow-gold-rg9067'
+      if shape == 'Oval'
+        assign design = 'design-rg9067'
+      endif
+    when 'emerald-lab-grown-diamond-hidden-halo-ring-4-55-ct-14k-white-gold-rg8437'
+      if shape == 'Emerald'
+        assign design = 'design-rg8437'
+      endif
+    when 'emerald-lab-grown-diamond-hidden-halo-ring-3-18-ct-14k-white-gold-rg8431'
+      if shape == 'Emerald'
+        assign design = 'design-rg8431'
+      endif
+    when 'marquise-lab-grown-diamond-ring-2-ct-14k-white-gold-rg8465'
+      if shape == 'Marquise'
+        assign design = 'design-rg8465'
+      endif
+    when 'marquise-lab-grown-diamond-ring-3-02-ct-14k-white-gold-rg8470'
+      if shape == 'Marquise'
+        assign design = 'design-rg8470'
+      endif
+    when 'emerald-lab-grown-diamond-hidden-halo-ring-2-7-ct-14k-white-gold-rg8428'
+      if shape == 'Emerald'
+        assign design = 'design-rg8428'
+      endif
+    when 'round-lab-grown-diamond-solitaire-ring-2-24-ct-14k-white-gold-rg8912'
+      if shape == 'Round'
+        assign design = 'design-rg8912'
+      endif
+    when 'emerald-lab-grown-diamond-solitaire-ring-4-53-ct-14k-white-gold-rg8894'
+      if shape == 'Emerald'
+        assign design = 'design-rg8894'
+      endif
+    when 'round-lab-grown-diamond-solitaire-ring-3-61-ct-14k-white-gold-rg8915'
+      if shape == 'Round'
+        assign design = 'design-rg8915'
+      endif
+    when 'antique-marquise-lab-grown-diamond-ring-2-74-ct-14k-white-gold-rg8948'
+      if shape == 'Antique Marquise'
+        assign design = 'design-rg8948'
+      endif
+    when 'round-lab-grown-diamond-solitaire-ring-1-3-ct-14k-white-gold-rg8926'
+      if shape == 'Round'
+        assign design = 'design-rg8926'
+      endif
+    when 'antique-marquise-lab-grown-diamond-ring-2-37-ct-14k-white-gold-rg8986'
+      if shape == 'Antique Marquise'
+        assign design = 'design-rg8986'
+      endif
+    when 'round-lab-grown-diamond-hidden-halo-ring-2-02-ct-14k-white-gold-rg8898'
+      if shape == 'Round'
+        assign design = 'design-rg8898'
+      endif
+    when 'round-lab-grown-diamond-solitaire-ring-4-06-ct-14k-white-gold-rg8932'
+      if shape == 'Round'
+        assign design = 'design-rg8932'
+      endif
+    when 'round-lab-grown-diamond-hidden-halo-ring-1-56-ct-14k-white-gold-rg8897'
+      if shape == 'Round'
+        assign design = 'design-rg8897'
+      endif
+    when 'round-lab-grown-diamond-hidden-halo-ring-2-56-ct-14k-white-gold-rg8901'
+      if shape == 'Round'
+        assign design = 'design-rg8901'
+      endif
+    when 'round-lab-grown-diamond-hidden-halo-ring-1-27-ct-14k-white-gold-rg8919'
+      if shape == 'Round'
+        assign design = 'design-rg8919'
+      endif
+    when 'antique-marquise-lab-grown-diamond-ring-1-75-ct-14k-white-gold-rg8944'
+      if shape == 'Antique Marquise'
+        assign design = 'design-rg8944'
+      endif
+    when 'marquise-lab-grown-diamond-ring-2-05-ct-14k-white-gold-rg8956'
+      if shape == 'Marquise'
+        assign design = 'design-rg8956'
+      endif
+    when 'emerald-lab-grown-diamond-solitaire-ring-3-06-ct-14k-white-gold-rg8888'
+      if shape == 'Emerald'
+        assign design = 'design-rg8888'
+      endif
+    when 'round-lab-grown-diamond-hidden-halo-ring-2-4-ct-14k-white-gold-rg8923'
+      if shape == 'Round'
+        assign design = 'design-rg8923'
+      endif
+    when 'round-lab-grown-diamond-solitaire-ring-3-21-ct-14k-white-gold-rg8930'
+      if shape == 'Round'
+        assign design = 'design-rg8930'
+      endif
+    when 'round-lab-grown-diamond-ring-2-38-ct-14k-white-gold-rg8922'
+      if shape == 'Round'
+        assign design = 'design-rg8922'
+      endif
+    when 'round-lab-grown-diamond-hidden-halo-ring-1-78-ct-14k-white-gold-rg8921'
+      if shape == 'Round'
+        assign design = 'design-rg8921'
+      endif
+    when 'round-lab-grown-diamond-hidden-halo-ring-2-97-ct-14k-white-gold-rg8903'
+      if shape == 'Round'
+        assign design = 'design-rg8903'
+      endif
+    when 'round-lab-grown-diamond-ring-1-27-ct-14k-white-gold-rg8920'
+      if shape == 'Round'
+        assign design = 'design-rg8920'
+      endif
+    when 'marquise-lab-grown-diamond-ring-2-06-ct-14k-white-gold-rg9017'
+      if shape == 'Marquise'
+        assign design = 'design-rg9017'
+      endif
+    when 'marquise-lab-grown-diamond-ring-3-13-ct-14k-white-gold-rg9022'
+      if shape == 'Marquise'
+        assign design = 'design-rg9022'
+      endif
+    when 'marquise-lab-grown-diamond-ring-1-53-ct-14k-white-gold-rg8955'
+      if shape == 'Marquise'
+        assign design = 'design-rg8955'
+      endif
+  endcase
+-%}
+<div class="bridal-alternatives" style="border-block:1px solid currentColor;padding:1rem 0;margin:1rem 0">
+  <strong>Have your own center stone?</strong>
+  <p>The setting excludes the center stone pictured. We’ll confirm the fit using your stone’s measurements.</p>
+  {%- if setting.available and setting.tags contains 'ring-setting' and source_ring.id == product.id -%}
+    <a class="btn btn--outline" href="{{ setting.url }}">Shop the setting only · {% if setting.price_varies %}From {% endif %}{{ setting.price_min | money }}</a>
+  {%- else -%}
+    <a class="btn btn--outline" href="mailto:hello@lauramilman.com?subject=Setting%20only%20{{ product.handle | url_encode }}" data-pdp-dialog-trigger aria-controls="PdpAsk-{{ product.id }}" data-piece-request="Setting only without center stone">Request a setting-only price</a>
+  {%- endif -%}
+  {%- if design != blank -%}
+    <p><a style="text-decoration:underline" href="{{ routes.root_url }}{% unless routes.root_url == '/' %}/{% endunless %}pages/ring-builder?start=diamond&amp;shape={{ shape | url_encode }}&amp;design={{ design | url_encode }}">Choose a different diamond for this design</a></p>
+  {%- endif -%}
+</div>
