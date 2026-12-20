@@ -5,7 +5,12 @@
   assign setting = product.metafields.custom.standalone_setting.value
   if setting == blank
     assign setting_handle = 'setting-for-' | append: product.id
-    assign setting = all_products[setting_handle]
+    assign lot = product.handle | split: '-' | last
+    assign lot_handle = setting_handle | append: '-' | append: lot
+    assign setting = all_products[lot_handle]
+    if setting == blank
+      assign setting = all_products[setting_handle]
+    endif
   endif
   assign source_ring = setting.metafields.custom.finished_ring.value
   assign shape = product.metafields.custom.diamond_shape.value
