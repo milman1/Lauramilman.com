@@ -1,0 +1,20 @@
+{%- liquid
+  assign item_kind = product.type | append: ' ' | append: product.title | downcase
+  assign guidance = ''
+  if item_kind contains 'bracelet'
+    assign guidance = 'Measure around your wrist where you wear a bracelet. Compare the length with a bracelet you already like. For a rigid bangle, ask us to check the inner dimensions against your wrist.'
+  elsif item_kind contains 'necklace' or item_kind contains 'chain'
+    assign guidance = 'Drape a string at the length you like, then measure it flat. For layering, compare that measurement with the necklace you wear most often.'
+  elsif item_kind contains 'stud'
+    assign guidance = 'For a pair, total carat weight includes both earrings. Ask us for the diameter of each stud in millimeters to compare it with a pair you own.'
+  elsif item_kind contains 'wedding band' or item_kind contains 'stacking ring'
+    assign guidance = 'Measure the width of the ring you plan to wear alongside this piece. We can help check whether the bands will sit flush and how the combined width will feel.'
+  endif
+-%}
+{%- if guidance != blank -%}
+  <details class="pdp-purchase-terms">
+    <summary>Size and fit</summary>
+    <p>{{ guidance }}</p>
+    <a href="mailto:hello@lauramilman.com?subject={{ product.title | url_encode }}" data-pdp-dialog-trigger data-piece-request="fit" aria-haspopup="dialog" aria-controls="PdpAsk-{{ product.id }}">Ask Laura to check the fit</a>
+  </details>
+{%- endif -%}

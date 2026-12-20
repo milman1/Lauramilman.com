@@ -182,10 +182,21 @@
           {%- if c.cut -%}<div class="dpdp__stat"><span class="dpdp__stat-value">{{ c.cut }}</span><span class="dpdp__stat-label">Cut</span></div>{%- endif -%}
         </div>
 
-        <a class="dpdp__details-link" href="#PdpInquire">Ask Laura About This Diamond</a>
 
-        <a class="dpdp__details-link" href="#DiamondSpecs-{{ section.id }}">{{ 'diamond_purchase.view_details' | t }} →</a>
-
+        {%- if shape == 'Oval' or shape == 'Emerald' or shape == 'Radiant' or shape == 'Pear' or shape == 'Marquise' -%}
+          <p class="dpdp__proportions" data-proportions="{{ m.measurements.value | escape }}" hidden></p>
+          <script>
+            (function (line) {
+              var dimensions = line.dataset.proportions.match(/^\s*(\d+(?:\.\d+)?)\s*[xX×*–-]\s*(\d+(?:\.\d+)?)(?:\s*[xX×*–-]\s*\d+(?:\.\d+)?)?\s*(?:mm)?\s*$/i);
+              if (!dimensions) return;
+              var length = Math.max(+dimensions[1], +dimensions[2]);
+              var width = Math.min(+dimensions[1], +dimensions[2]);
+              if (!(width > 0 && length < 100 && length / width < 5)) return;
+              line.textContent = length.toFixed(2) + ' × ' + width.toFixed(2) + ' mm face up · ' + (length / width).toFixed(2) + ' length-to-width ratio. A higher ratio gives a longer silhouette.';
+              line.hidden = false;
+            })(document.currentScript.previousElementSibling);
+          </script>
+        {%- endif -%}
         <div class="dpdp__purchase" data-diamond-actions>
           {%- if can_build -%}
             <fieldset class="dpdp__purchase-choice" data-diamond-choice hidden>
@@ -222,20 +233,23 @@
 
           </div>
         </div>
+        <div class="dpdp-question-links">
+          <a class="dpdp__details-link" href="#DiamondSpecs-{{ section.id }}">{{ 'diamond_purchase.view_details' | t }} →</a>
+          <a class="dpdp__details-link" href="#PdpInquire" data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="PdpAsk-{{ product.id }}">Ask Laura About This Diamond</a>
+        </div>
         {%- if v.available -%}
           {%- assign comparison_subject = 'Compare diamonds like ' | append: product.title -%}
           <p class="dpdp__purchase-note">
             <a href="mailto:hello@lauramilman.com?subject={{ comparison_subject | url_encode | replace: '+', '%20' }}&amp;body={{ product.url | prepend: shop.url | url_encode }}"
-              data-pdp-dialog-trigger aria-haspopup="dialog" aria-controls="PdpAsk-{{ product.id }}">Ask Laura to compare three diamonds for your budget</a>
+              data-pdp-dialog-trigger data-piece-request="compare" aria-haspopup="dialog" aria-controls="PdpAsk-{{ product.id }}">Ask Laura to compare three diamonds for your budget</a>
           </p>
           {%- comment -%}
             Lead times from the merchant (2026-11-26): loose stones are in stock
             and arrive in about 1-2 business days; setting a stone takes 1-2
             business days; building a ring takes about a week.
           {%- endcomment -%}
-          {%- render 'diamond-service-details', product: product, section: section -%}
+          <p class="dpdp__purchase-note"><a href="#PdpInquire" data-pdp-dialog-trigger data-piece-request="video" aria-haspopup="dialog" aria-controls="PdpAsk-{{ product.id }}">Request a personal video</a></p>
         {%- endif -%}
-        <a class="dpdp__view-cart" data-diamond-view-cart href="{{ routes.cart_url }}" hidden>View cart →</a>
         {%- if can_compare -%}
           <details class="dpdp__comparison" data-diamond-comparison data-root="{{ routes.root_url }}"
             data-handle="{{ product.handle | escape }}" data-title="{{ product.title | escape }}"
@@ -249,6 +263,10 @@
             <p><a href="{{ routes.collections_url }}{% if is_lab %}/lab-grown-diamonds{% else %}/natural-diamonds{% endif %}?shape={{ shape | url_encode }}">Browse more {{ shape | downcase | escape }} diamonds</a></p>
           </details>
         {%- endif -%}
+        {%- if v.available -%}
+          {%- render 'diamond-service-details', product: product, section: section -%}
+        {%- endif -%}
+        <a class="dpdp__view-cart" data-diamond-view-cart href="{{ routes.cart_url }}" hidden>View cart →</a>
       </div>
 
       {%- if can_build -%}
@@ -559,6 +577,9 @@
     color: var(--gold-dark, #A88340);
   }
 
+  .dpdp-question-links { display:flex; flex-wrap:wrap; align-items:center; gap:0 18px; }
+  .dpdp-question-links .dpdp__details-link { margin:0; padding:12px 0; }
+  .dpdp__proportions { font-size:14px; line-height:1.55; margin:8px 0 14px; }
   .dpdp__per-carat {
     font-family: var(--font-body, 'Montserrat', sans-serif);
     font-size: 0.82rem;

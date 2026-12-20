@@ -163,7 +163,8 @@
                     </a>
                   {%- endif -%}
                   <div class="cart-item__meta">
-                    <a href="{{ item.url }}" class="cart-item__title">{{ item.product.title }}</a>
+                    <a href="{{ item.url }}" class="cart-item__title">{{ item.product.title | escape }}</a>
+                    {% render 'cart-piece-terms', item: item %}
                     {%- if item.properties['Size check'] != blank -%}
                       <p class="cart-item__variant">{{ 'ring_flow.size_pending' | t }}</p>
                     {%- elsif item.product.has_only_default_variant == false -%}
@@ -246,11 +247,15 @@
               <span>{{ cart.total_price | money }} {{ cart.currency.iso_code }}</span>
             </div>
 
+            {%- if cart_kind == 'loose_diamond' or cart_kind == 'ring_build' -%}
+              <p class="cart-summary__tax-note" data-holiday-diamonds hidden>HOLIDAY10 takes 10% off eligible loose diamonds through Dec 31 ET. It cannot be combined with the automatic setting discount or other offers.</p>
+            {%- endif -%}
+            <p class="cart-summary__tax-note" style="font-size:14px;line-height:1.5;color:#3e2b20">Complimentary insured U.S. shipping</p>
             <p class="cart-summary__tax-note">
               {%- if shop.taxes_included -%}
-                Tax included. Shipping calculated at checkout.
+                Tax included.
               {%- else -%}
-                Shipping and taxes calculated at checkout.
+                Taxes calculated at checkout.
               {%- endif -%}
             </p>
             <p class="cart-summary__tax-note">Return and exchange terms vary by item. <a href="/pages/shipping-returns">Shipping and returns</a></p>
@@ -268,6 +273,7 @@
             </button>
 
             {% if cart_kind == 'ring_build' %}<noscript><p>Enable JavaScript to verify your ring before checkout.</p></noscript>{% endif %}
+            <a href="{{ routes.root_url }}pages/private-clients#LmConsultContact" class="cart-summary__continue-link">Questions before ordering? Ask Laura</a>
             <a href="/collections/all" class="cart-summary__continue-link">
               {{ 'sections.cart.continue_shopping' | t }}
             </a>

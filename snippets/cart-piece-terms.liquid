@@ -1,0 +1,14 @@
+{%- capture watch -%}{% render 'product-is-watch', product: item.product %}{%- endcapture -%}
+{%- capture high -%}{% render 'product-is-high-jewelry', product: item.product %}{%- endcapture -%}
+{%- capture vintage -%}{% render 'product-is-vintage', product: item.product %}{%- endcapture -%}
+{%- liquid
+  assign tags = item.product.tags
+  if watch == 'true' or high == 'true' or tags contains 'final-sale' or tags contains 'final sale' or tags contains 'bespoke' or tags contains 'custom-made' or tags contains 'specially-sourced' or item.properties.Engraving != blank
+    assign terms = 'Final sale'
+  elsif vintage == 'true'
+    assign terms = 'Eligible returns within 7 days · 5% restocking fee'
+  else
+    assign terms = '30-day returns on eligible pieces'
+  endif
+-%}
+<small class="cart-piece-terms" style="display:block;margin:5px 0;line-height:1.45">{{ terms }}</small>

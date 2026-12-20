@@ -104,6 +104,9 @@
     if status_pill == ''
       if t contains 'lab grown' or t contains 'lab-grown' or t contains 'lab created'
         assign status_pill = 'Lab-Grown Diamond'
+        if product.metafields.custom.jewelry_specifications.value.stone_label != blank
+          assign status_pill = product.metafields.custom.jewelry_specifications.value.stone_label | escape
+        endif
       elsif t contains 'estate'
         assign status_pill = 'Estate'
       elsif t contains 'pre-owned'
@@ -519,6 +522,7 @@
           {%- assign viewing_page = routes.root_url | append: '/pages/private-clients' | replace: '//', '/' -%}
           <div class="pdp-private-viewing">
             <a class="btn btn--wine" href="{{ viewing_page }}?interest={% if is_vintage == 'true' %}estate{% else %}jewelry{% endif %}&amp;piece={{ display_title | url_encode | escape }}#LmConsultContact">Request a Private Viewing</a>
+            <a class="lm-video-request" href="mailto:hello@lauramilman.com?subject=Video%20request%20{{ product.title | url_encode }}" data-pdp-dialog-trigger data-piece-request="video" aria-haspopup="dialog" aria-controls="PdpAsk-{{ product.id }}">Request a personal video</a>
           </div>
         {%- endif -%}
 
@@ -665,6 +669,9 @@
 
       {%- if compact_purchase_layout -%}
         {{ trust_strip }}
+        {%- unless is_watch == 'true' or is_vintage == 'true' or is_high_jewelry == 'true' -%}
+          {% render 'piece-fit', product: product %}
+        {%- endunless -%}
         {%- unless finished_ring_layout -%}
           <details class="pdp-purchase-terms">
             <summary>Delivery and return details</summary>
@@ -865,6 +872,8 @@
   }
 
   /* Shop Pay installments */
+  .lm-video-request { display:flex; justify-content:center; align-items:center; min-height:44px; text-decoration:underline; text-underline-offset:4px; font-size:14px; }
+  .pdp-client-actions .pdp-inquire__actions .js-open-offer { border-color:transparent; text-decoration:underline; font-size:13px; }
   .pdp-private-viewing {
     margin: 0.5rem 0 1.25rem;
   }

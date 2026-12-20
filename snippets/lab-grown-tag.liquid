@@ -34,5 +34,5 @@
 -%}
 
 {%- if is_lab_grown -%}
-  <span class="lab-grown-tag">Lab Grown Diamond</span>
+  <span class="lab-grown-tag">{% if product.metafields.custom.jewelry_specifications.value.stone_label != blank %}{{ product.metafields.custom.jewelry_specifications.value.stone_label | escape }}{% else %}Lab Grown Diamond{% endif %}</span>
 {%- endif -%}

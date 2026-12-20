@@ -72,32 +72,32 @@ describe('homepage: where to begin is picture-led', () => {
       'shop-links',
       'hero',
       'trust-strip',
+      'ring-builder',
       'meet-laura',
       'finished-engagement-rings',
       'halo-engagement-rings',
-      'ring-builder',
       'oval-engagement-rings',
       'three-stone-engagement-rings',
-      'diamond-search',
       'womens-wedding-bands',
       'mens-wedding-bands',
       'diamond-wedding-bands',
       'eternity-wedding-bands',
-      'gifts-by-occasion',
-      'diamond-edit',
-      'gold',
       'reviews',
       'estate-edit',
+      'gold',
       'chains-carousel',
       'lab-grown',
       'pre-owned',
+      'gifts-by-occasion',
+      'diamond-edit',
+      'diamond-search',
       'private-clients',
     ]);
     expect(home.sections['shop-links'].disabled).toBe(true);
     expect(home.order.indexOf('ring-builder')).toBeLessThan(home.order.indexOf('diamond-edit'));
     const editorial = home.sections['holiday-editorial'];
     expect(editorial.block_order).toEqual(['engagement', 'gift-diamonds', 'gift-gold']);
-    const slide = editorial.blocks.engagement.settings;
+    const slide = editorial.blocks.engagement!.settings;
     expect(slide.heading).toBe('Make it a Ring This Holiday Season.');
     expect(slide.subtext).toBe('10% off eligible bridal styles automatically at checkout through December 31.');
     expect(slide.image_asset).toBe('holiday-gifts-engagement-desktop.webp');
@@ -108,7 +108,7 @@ describe('homepage: where to begin is picture-led', () => {
     expect(slide.button_link).toBe('/collections/finished-engagement-rings');
     expect(slide.second_button_label).toBe('Build Your Ring');
     expect(slide.second_button_link).toBe('/pages/ring-builder');
-    expect(editorial.blocks['gift-diamonds'].settings).toMatchObject({
+    expect(editorial.blocks['gift-diamonds']!.settings).toMatchObject({
       heading: 'Give Brilliance This Holiday Season.',
       subtext: 'Exceptional diamonds, timeless designs and the personal attention you deserve.',
       image_asset: 'holiday-gifts-diamonds-desktop.webp',
@@ -116,7 +116,7 @@ describe('homepage: where to begin is picture-led', () => {
       button_label: 'Shop Diamond Jewelry',
       button_link: '/collections/lab-grown-diamond-jewelry',
     });
-    expect(editorial.blocks['gift-gold'].settings).toMatchObject({
+    expect(editorial.blocks['gift-gold']!.settings).toMatchObject({
       heading: 'Give Gold This Holiday Season.',
       subtext: 'Beautifully crafted gold jewelry, thoughtfully selected by your personal jeweler.',
       image_asset: 'holiday-gifts-gold-desktop.webp',

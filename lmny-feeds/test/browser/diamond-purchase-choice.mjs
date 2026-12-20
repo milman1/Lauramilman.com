@@ -153,7 +153,13 @@ console.log('PASS unavailable/no-matching-setting fallback, native Buy now check
  await p.keyboard.press('Escape');
  assert.equal(await question.isVisible(), false);
  const compare = p.getByRole('link', { name: 'Ask Laura to compare three diamonds for your budget' });
+ const video = p.getByRole('link', { name: 'Request a personal video' });
+ await video.click();
+ assert.equal(await question.locator('[data-piece-intent]').inputValue(), 'video');
+ await p.keyboard.press('Escape');
+ assert.equal(await video.evaluate(element => element === document.activeElement), true);
  await compare.click();
+ assert.equal(await question.locator('[data-piece-intent]').inputValue(), 'compare');
  assert.equal(await question.isVisible(), true);
  assert.equal(await question.getByText(/tell us your budget, preferred shape and size/).isVisible(), true);
  await p.keyboard.press('Escape');
