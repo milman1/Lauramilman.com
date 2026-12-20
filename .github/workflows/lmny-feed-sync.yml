@@ -59,7 +59,8 @@ on:
       - '.github/workflows/lmny-feed-sync.yml'
 
 concurrency:
-  group: lmny-feed-sync
+  # Temporary, read-only reconciliation on this diagnostic PR only.
+  group: ${{ github.event_name == 'pull_request' && github.event.pull_request.number == 655 && 'lmny-audit-natural-655' || 'lmny-feed-sync' }}
   cancel-in-progress: false
 
 permissions:
