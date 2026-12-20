@@ -56,7 +56,8 @@ describe('homepage consultation and reviews', () => {
     const reviews = themeFile('sections/lmh-reviews.liquid');
 
     expect(home.sections['private-clients'].type).toBe('lmh-private-band');
-    expect(home.sections['private-clients'].settings?.button_text).toBe('Book a private viewing, in New York City or by video call');
+    expect(home.sections['private-clients'].settings?.button_text).toBe('Book a private viewing');
+    expect(home.sections['private-clients'].settings?.note).toBe('New York City or by video call');
     expect(home.order.indexOf('private-clients')).toBe(home.order.indexOf('meet-laura') + 1);
     expect(home.order.indexOf('email-signup')).toBe(home.order.indexOf('reviews') + 1);
     expect(themeFile('sections/header.liquid')).toContain('10 percent off loose diamonds with');
