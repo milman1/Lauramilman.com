@@ -3,6 +3,10 @@
 {% enddoc %}
 {%- liquid
   assign setting = product.metafields.custom.standalone_setting.value
+  if setting == blank
+    assign setting_handle = 'setting-for-' | append: product.id
+    assign setting = all_products[setting_handle]
+  endif
   assign source_ring = setting.metafields.custom.finished_ring.value
   assign shape = product.metafields.custom.diamond_shape.value
   assign design = ''
