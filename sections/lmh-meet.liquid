@@ -25,7 +25,9 @@
     <p><a class="lmh-arrow" href="{{ routes.root_url }}pages/private-clients#LmConsultContact">Plan a private consultation</a></p>
   </div>
 </section>
-{% if request.page_type == 'index' %}{% render 'uncommon-diamonds' %}{% endif %}
+{% if request.page_type == 'index' %}
+  {% render 'uncommon-diamonds' %}
+{% endif %}
 
 {% schema %}
 {

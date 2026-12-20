@@ -89,7 +89,8 @@
               {%- assign other_reviews = other_reviews | append: review_card -%}
             {%- endif -%}
           {%- endfor -%}
-          {{ related_reviews }}{{ other_reviews }}
+          {{ related_reviews }}
+          {{ other_reviews }}
         </ul>
 
         <div class="lm-sr__foot">

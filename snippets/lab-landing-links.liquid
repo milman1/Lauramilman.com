@@ -27,7 +27,9 @@
   {%- if quick and collection.handle == 'lab-grown-diamonds' -%}
     {%- assign distinctive_cuts = 'Old Miner,Dutch Marquise,Portuguese,Ashoka' | split: ',' -%}
     {%- for cut in distinctive_cuts -%}
-      <li><a href="{{ collection.url }}?shape={{ cut | url_encode }}">{{ cut | replace: 'Old Miner', 'Old Mine' | replace: 'Ashoka', 'Ashoka-style' }}</a></li>
+      <li>
+        <a href="{{ collection.url }}?shape={{ cut | url_encode }}">{{ cut | replace: 'Old Miner', 'Old Mine' | replace: 'Ashoka', 'Ashoka-style' }}</a>
+      </li>
       {%- assign shown = shown | plus: 1 -%}
     {%- endfor -%}
   {%- endif -%}
