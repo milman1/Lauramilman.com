@@ -52,9 +52,9 @@ const KEY_KV = 'auth:key';
 const PROBE_KV = 'auth:probing';
 
 function upstreamUrl(kind, key, page = 1) {
-  const url = new URL(
-    UPSTREAM + (kind === 'watch' ? '/api/developer-api/watch' : '/api/developer-api/diamond'),
-  );
+  const url = kind === 'natural'
+    ? new URL('https://api.belgiumdia.com/api/v1/inventory/diamond')
+    : new URL(UPSTREAM + (kind === 'watch' ? '/api/developer-api/watch' : '/api/developer-api/diamond'));
   if (kind !== 'watch') {
     url.searchParams.set('type', kind);
     url.searchParams.set('page', String(page));
@@ -213,7 +213,7 @@ export default {
       });
     }
 
-    // Route exactly like the real API, so BELGIUMDIA_API_URL is the only change.
+    // Keep the existing client-facing cache routes independent of supplier API versions.
     let kind;
     if (url.pathname === '/api/developer-api/watch') kind = 'watch';
     else if (url.pathname === '/api/developer-api/diamond') {

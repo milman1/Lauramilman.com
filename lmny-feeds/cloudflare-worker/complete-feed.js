@@ -38,6 +38,9 @@ export async function collectFeed(kind, fetchPage, maxPages = 500, stats = {}) {
         (payload.success === false || payload.error || /limit|error|unauthor|forbidden/i.test(String(payload.message || '')))) {
       throw new Error(`Feed ${kind} page ${page}: supplier refused request`);
     }
+    if (kind === 'natural' && payload?.page_no != null && Number(payload.page_no) !== page) {
+      throw new Error('Feed natural: unexpected page number');
+    }
     const rows = rowsFrom(payload);
     if (rows === null) throw new Error(`Feed ${kind} page ${page}: missing row array`);
     // Belgium Dia reports its count as total_results beside page_no/total_page.

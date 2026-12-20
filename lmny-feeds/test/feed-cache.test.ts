@@ -8,6 +8,29 @@ const json = (data: unknown, status = 200) => new Response(JSON.stringify(data),
 afterEach(() => vi.unstubAllGlobals());
 
 describe('complete feed snapshots', () => {
+  it('refreshes all natural pages from v1 into the existing cache entry', async () => {
+    const request = vi.fn()
+      .mockResolvedValueOnce(json({ page_no: 1, total_results: 2, data: [{ id: 1 }] }))
+      .mockResolvedValueOnce(json({ page_no: 2, total_results: 2, data: [{ id: 2 }] }));
+    vi.stubGlobal('fetch', request);
+    const put = vi.fn(async (_key: string, body: BodyInit) => { await new Response(body).arrayBuffer(); });
+    const env = { API_KEY: 'test-key', FEED_CACHE: { get: async () => null, put } };
+    const tasks: Promise<void>[] = [];
+    await worker.scheduled({ scheduledTime: Date.UTC(2026, 11, 20, 13, 7), cron: '7,27,47 13-23,0-3 * * *' },
+      env, { waitUntil: (task: Promise<void>) => tasks.push(task) });
+    await Promise.all(tasks);
+    expect(request.mock.calls.map(([url]) => url)).toEqual([1, 2].map(page =>
+      `https://api.belgiumdia.com/api/v1/inventory/diamond?type=natural&page=${page}&key=test-key`));
+    expect(put).toHaveBeenCalledWith('feed:v2:natural', expect.anything(),
+      expect.objectContaining({ metadata: expect.objectContaining({ complete: true, rows: 2 }) }));
+  });
+
+  it('refuses a natural snapshot with a missing page', async () => {
+    await expect(collectFeed('natural', async (page: number) =>
+      json({ page_no: page === 1 ? 1 : 3, total_results: 2, data: [{ id: page }] })))
+      .rejects.toThrow(/unexpected page number/);
+  });
+
   it('collects all pages, not just the first 3000 rows', async () => {
     const pages = [Array.from({ length: 3000 }, (_, id) => ({ id })), [{ id: 3000 }], []];
     const fetchPage = vi.fn(async (page: number) => json({ data: pages[page - 1] }));

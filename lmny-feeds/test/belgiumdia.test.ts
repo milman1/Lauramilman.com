@@ -46,8 +46,44 @@ describe('belgiumdia cache fallback', () => {
       { stock_ref: 'N-1' },
       { stock_ref: 'N-2' },
     ]);
-    expect(String(fetchMock.mock.calls[1]![0])).toContain('belgiumdia.com');
-    expect(String(fetchMock.mock.calls[2]![0])).toContain('belgiumdia.com');
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      'https://cache.example/api/developer-api/diamond?type=natural&page=1&key=test-key',
+      ...[1, 2, 3].map(page => `https://api.belgiumdia.com/api/v1/inventory/diamond?type=natural&page=${page}&key=test-key`),
+    ]);
+  });
+
+  it('uses v1 through the declared last page after a cache outage', async () => {
+    process.env.BELGIUMDIA_API_KEY = 'test-key';
+    process.env.BELGIUMDIA_API_URL = 'https://cache.example';
+    const request = vi.fn()
+      .mockResolvedValueOnce(json({}, 503))
+      .mockResolvedValueOnce(json({ page_no: 1, total_results: 2, data: [{ id: 1 }] }))
+      .mockResolvedValueOnce(json({ page_no: 2, total_results: 2, data: [{ id: 2 }] }));
+    vi.stubGlobal('fetch', request);
+    await expect(fetchBelgiumDiaFeed('natural')).resolves.toEqual([{ id: 1 }, { id: 2 }]);
+    expect(request).toHaveBeenCalledTimes(3);
+    expect(request.mock.calls[2]![0]).toBe('https://api.belgiumdia.com/api/v1/inventory/diamond?type=natural&page=2&key=test-key');
+  });
+
+  it('rejects short, refused, misnumbered and changing natural snapshots', async () => {
+    process.env.BELGIUMDIA_API_KEY = 'test-key';
+    for (const second of [
+      { data: [] }, { data: [], message: 'rate limit' },
+      { page_no: 1, data: [{ id: 2 }] }, { total_results: 3, data: [{ id: 2 }] },
+    ]) {
+      vi.stubGlobal('fetch', vi.fn()
+        .mockResolvedValueOnce(json({ page_no: 1, total_results: 2, data: [{ id: 1 }] }))
+        .mockResolvedValueOnce(json(second)));
+      await expect(fetchBelgiumDiaFeed('natural')).rejects.toThrow(/Belgium Dia natural feed/);
+    }
+  });
+
+  it('keeps the direct lab endpoint unchanged', async () => {
+    process.env.BELGIUMDIA_API_KEY = 'test-key';
+    const request = vi.fn().mockResolvedValueOnce(json({ data: [] }));
+    vi.stubGlobal('fetch', request);
+    await fetchBelgiumDiaFeed('lab');
+    expect(request.mock.calls[0]![0]).toBe('https://belgiumdia.com/api/developer-api/diamond?type=lab&page=1&key=test-key');
   });
 
   it('uses a nonempty cache and preserves its page 2 terminator', async () => {
