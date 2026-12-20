@@ -429,7 +429,7 @@
     "meet-laura": {
       "type": "lmh-meet",
       "settings": {
-        "image": "shopify://shop_images/laura-milman-portrait.jpg",
+        "image": "",
         "image_asset": "",
         "image_alt": "Laura Milman, founder of Laura Milman New York",
         "title": "Meet Laura Milman",

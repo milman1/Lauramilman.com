@@ -7,10 +7,6 @@
 {%- liquid
   assign portrait = section.settings.image
   assign portrait_mobile = section.settings.mobile_image | default: portrait
-  assign fallback_portrait = images['laura-milman-portrait.jpg']
-  if portrait == blank
-    assign portrait = fallback_portrait
-  endif
   if portrait_mobile == blank
     assign portrait_mobile = portrait
   endif

@@ -139,7 +139,7 @@
         "type": "shopify://apps/inbox/blocks/chat/841fc607-4181-4ad1-842d-e24d7f8bad6b",
         "disabled": false,
         "settings": {
-          "greeting_message": "Welcome to Laura Milman New York. Ask us about a piece, sizing, or a private viewing in New York City or by FaceTime.",
+          "greeting_message": "Welcome to Laura Milman New York. Ask us about a piece, sizing, or a private viewing in New York City or by video call.",
           "show_featured_products": false,
           "featured_products": [],
           "background_color": "#fdfaf6",

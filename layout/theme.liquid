@@ -50,7 +50,7 @@
         capture seo_meta_description
           echo 'Explore '
           echo collection.title
-          echo ' from Laura Milman New York, selected with over 30 years of Diamond District expertise. Authenticity guaranteed and insured shipping.'
+          echo ' from Laura Milman New York, selected with over 30 years of New York City expertise. Authenticity guaranteed and insured shipping.'
         endcapture
       elsif request.page_type == 'article' and seo_meta_description.size > 180
         assign seo_meta_description = article.excerpt_or_content | strip_html | strip | truncatewords: 24, ''
@@ -63,7 +63,7 @@
       elsif page.handle == 'google-reviews'
         assign seo_meta_description = 'Client reviews of Laura Milman New York, published on Google and shown here unedited.'
       elsif page.handle == 'about' and seo_meta_description == blank
-        assign seo_meta_description = 'Laura Milman on thirty years in the New York Diamond District, house jewelry, and authenticated pre-owned pieces.'
+        assign seo_meta_description = 'Laura Milman on thirty years in the New York City, house jewelry, and authenticated pre-owned pieces.'
       elsif page.handle == 'shop' and seo_meta_description == blank
         assign seo_meta_description = 'Shop lab-grown jewelry for work and dinner, plus authenticated David Webb, Cartier, Van Cleef, and Tiffany.'
       elsif page.handle == 'authentication'
@@ -78,7 +78,7 @@
         capture seo_meta_description
           echo 'Learn about '
           echo page_title
-          echo ' at Laura Milman New York, backed by over 30 years of New York Diamond District expertise.'
+          echo ' at Laura Milman New York, backed by over 30 years of New York City expertise.'
         endcapture
       endif
       if request.page_type == 'collection'
@@ -267,8 +267,8 @@
       {%- if org_logo != blank -%}
       "logo": {{ org_logo | image_url: width: 600 | prepend: 'https:' | json }},
       {%- endif -%}
-      "description": "Laura Milman New York is a jeweler in New York's Diamond District with more than 30 years in the trade: lab-grown and natural diamonds you can see in person or by FaceTime, custom engagement rings, signed estate jewelry, 14K gold chains and pre-owned watches.",
-      "slogan": "Your personal jeweler in New York's Diamond District.",
+      "description": "Laura Milman New York is a jeweler in New York City with more than 30 years in the trade: lab-grown and natural diamonds you can see in person or by video call, custom engagement rings, signed estate jewelry, 14K gold chains and pre-owned watches.",
+      "slogan": "Your personal jeweler in New York City.",
       "founder": {
         "@type": "Person",
         "name": "Laura Milman",
