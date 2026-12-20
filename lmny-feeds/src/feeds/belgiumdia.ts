@@ -180,8 +180,21 @@ async function fetchPageFrom(kind: BelgiumDiaKind, page: number, base: string): 
   const payload = await res.json().catch(() => {
     throw new Error(`Belgium Dia ${kind} feed: invalid JSON`);
   });
+  const rows = extractRows(payload);
   if (isNaturalSupplier(kind, base)) {
     const pageData = payload as { success?: boolean; error?: unknown; message?: string; page_no?: unknown; total_results?: unknown } | null;
+    // Only numeric counts for diagnosing inconsistent supplier pagination.
+    // Never log response data, product identifiers, URLs or auth parameters.
+    const meta = payload as Record<string, unknown> | null;
+    const count = (field: string) => {
+      const value = meta?.[field];
+      return value != null && Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;
+    };
+    console.log('Belgium Dia natural v1 page', JSON.stringify({
+      requested: page, returned: count('page_no'), pages: count('total_page'),
+      perPage: count('per_page'), totalResults: count('total_results'), total: count('total'),
+      rows: rows?.length ?? null, dataRows: Array.isArray(meta?.data) ? meta.data.length : null,
+    }));
     if (pageData?.success === false || pageData?.error || /limit|error|unauthor|forbidden/i.test(String(pageData?.message ?? ''))) {
       throw new Error('Belgium Dia natural feed: supplier refused request');
     }
@@ -196,7 +209,6 @@ async function fetchPageFrom(kind: BelgiumDiaKind, page: number, base: string): 
       }
     }
   }
-  const rows = extractRows(payload);
   if (rows === null) {
     throw new Error(`Belgium Dia ${kind} feed: could not locate a row array in the response shape`);
   }
@@ -252,7 +264,11 @@ export async function fetchBelgiumDiaFeed(kind: BelgiumDiaKind): Promise<Raw[]> 
     prevSig = sig;
     all.push(...rows);
     if (kind === 'natural' && direct && info?.source === 'supplier' && info.declaredTotal !== 'none') {
-      if (all.length > Number(info.declaredTotal)) throw new Error('Belgium Dia natural feed: rows exceed declared total');
+      if (all.length > Number(info.declaredTotal)) {
+        const refs = all.map(r => String(r.Stock_No ?? r.stock_no ?? r.stock_ref ?? '').trim()).filter(Boolean);
+        const unique = new Set(refs).size;
+        throw new Error(`Belgium Dia natural feed: ${all.length} rows exceed declared total ${info.declaredTotal} on page ${page} (${refs.length} stock references, ${unique} distinct)`);
+      }
       if (all.length === Number(info.declaredTotal)) {
         Object.assign(info, { pages: String(page), end: 'declared-total' });
         break;
@@ -262,7 +278,7 @@ export async function fetchBelgiumDiaFeed(kind: BelgiumDiaKind): Promise<Raw[]> 
   const snapshot = feedSnapshotInfo[kind];
   if (kind === 'natural' && direct && (page > MAX_PAGES ||
       (snapshot?.source === 'supplier' && snapshot.declaredTotal !== 'none' && all.length !== Number(snapshot.declaredTotal)))) {
-    throw new Error('Belgium Dia natural feed: incomplete snapshot');
+    throw new Error(`Belgium Dia natural feed: incomplete snapshot (${all.length} rows, expected ${snapshot?.declaredTotal}, page ${page})`);
   }
   if (page > MAX_PAGES) {
     console.warn(`Belgium Dia ${kind}: hit the ${MAX_PAGES}-page safety cap; feed may be truncated`);

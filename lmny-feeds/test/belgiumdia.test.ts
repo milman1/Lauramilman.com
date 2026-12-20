@@ -78,6 +78,22 @@ describe('belgiumdia cache fallback', () => {
     }
   });
 
+  it('reports aggregate counts for an overfull response without logging the key or supplier data', async () => {
+    process.env.BELGIUMDIA_API_KEY = 'test-key';
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(json({
+        page_no: 1, total_results: 1, data: [{ Stock_No: 'private-stock' }, { Stock_No: 'private-stock' }],
+      })));
+      await expect(fetchBelgiumDiaFeed('natural')).rejects.toThrow(
+        /^Belgium Dia natural feed: 2 rows exceed declared total 1 on page 1 \(2 stock references, 1 distinct\)$/,
+      );
+      expect(JSON.stringify(log.mock.calls)).not.toMatch(/private-stock|test-key|https:/);
+    } finally {
+      log.mockRestore();
+    }
+  });
+
   it('keeps the direct lab endpoint unchanged', async () => {
     process.env.BELGIUMDIA_API_KEY = 'test-key';
     const request = vi.fn().mockResolvedValueOnce(json({ data: [] }));
