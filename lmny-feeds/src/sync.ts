@@ -179,7 +179,10 @@ async function normalizeWatchFeed(rows: Record<string, unknown>[]): Promise<{
   holds: Hold[];
   tlvWatchListOk: boolean;
 }> {
-  const allowedStocks = await fetchAllowedWatchStocks();
+  const partnerStarted = Date.now();
+  const allowedStocks = await fetchAllowedWatchStocks().finally(() => {
+    console.log('Watch partner lookup duration (ms)', Date.now() - partnerStarted);
+  });
   console.log(`Watch partner allowlist: ${allowedStocks.size} stocks (Belgium Watch / ROMAN only)`);
   let tlvStocks = new Set<string>();
   let tlvWatchListOk = false;
@@ -1339,7 +1342,7 @@ async function main() {
   };
 
   await mkdir(OUT_DIR, { recursive: true });
-  await writeFile(path.join(OUT_DIR, 'report.json'), JSON.stringify({ ...report, reconciliation, directNatural: feedSnapshotInfo.natural, srdOk }, null, 2));
+  await writeFile(path.join(OUT_DIR, 'report.json'), JSON.stringify({ ...report, reconciliation, directNatural: feedSnapshotInfo.natural, rawReportCount: rawReports.size, eligibleReportCount: eligible.size, srdOk }, null, 2));
   await writeFile(path.join(OUT_DIR, 'report.md'), renderMarkdown(report));
 
   // Same shape as the earlier watch backfill's needs_review.csv — one row per
