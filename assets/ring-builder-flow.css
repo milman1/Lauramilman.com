@@ -460,3 +460,10 @@ body:has(#lmny-ring-builder) .breadcrumbs { display:none; }
   #lmny-ring-builder .reference-rail .secondary { padding:10px 3px; white-space:normal; }
   #lmny-ring-builder .band-categories .secondary { font-size:14px; padding:10px 5px; white-space:normal; }
 }
+
+#lmny-ring-builder .setting-card .complete-ring-price { color:var(--espresso,#341f18); margin:8px 0 2px; }
+#lmny-ring-builder .complete-ring-price strong { font-size:1.18rem; font-weight:600; }
+#lmny-ring-builder .setting-card .setting-component { font-size:13px; font-weight:400; }
+#lmny-ring-builder.studio-settings .setting-filters:has([data-ring-budget]) { display:flex; flex-wrap:wrap; max-width:none; gap:10px 20px; }
+#lmny-ring-builder.studio-settings .setting-filters label:has([data-ring-budget]) { flex-wrap:wrap; max-width:100%; }
+#lmny-ring-builder [data-ring-budget] { max-width:100%; min-height:44px; }
