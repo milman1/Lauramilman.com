@@ -10,6 +10,21 @@ const breakdown = runInNewContext(html.slice(html.indexOf('const text ='), html.
   html.slice(html.indexOf('function ringBreakdown'), html.indexOf('function candidateIssues')) + 'ringBreakdown');
 const lot = {lotId:'A1', treatment:'Lab Grown', colored:'0', style:'3 Stones', main:'Main Stone : OV E VS1 1pcs 1.58 cts', side:'Side Stone : HM E VS1 2pcs 0.73 cts', average:'1.58', count:'3', weight:'2.31', color:'E', clarity:'VS1'};
 describe('finished ring intake', () => {
+  it('reads both groups even when a sheet repeats the column name', () => {
+    const records = runInNewContext(html.slice(html.indexOf('const text ='), html.indexOf('const usd =')) +
+      html.slice(html.indexOf('function records'), html.indexOf('const required=')) + 'records');
+    for (const heading of ['Stone Details', 'Stone Details_1']) {
+      const rows = records([['Stone Details', heading], [lot.main,lot.side]], {main:['Stone Details'],side:['Stone Details_1']}, 'ring');
+      expect(rows[0]).toEqual({main:lot.main,side:lot.side});
+    }
+  });
+  it('rejects a supplier CTW claim with missing or conflicting fields', () => {
+    const title='Three Stone Diamond Ring 2.31 CTW';
+    expect(finishedRingIssues(title,{},['RG14WABC']).join()).toContain('numeric total');
+    const fields={carat_weight:'2.31',carat_weight_basis:'total'};
+    expect(finishedRingIssues(title,fields,['RG123']).join()).toContain('principal diamond');
+    expect(finishedRingIssues(title,{...fields,diamond_weight:'1.58'},['RG123']).join()).toContain('Conflicting');
+  });
   it('exports distinct verified weights', () => {
     expect(breakdown(lot)).toMatchObject({basis:'total', center:'1.58', sideTotal:0.73});
     expect(breakdown({...lot,style:'Toi et Moi', count:'2', side:'HM E VS1 1pcs 0.73 cts'})).toMatchObject({center:'',pair:'1.58 + 0.73'});

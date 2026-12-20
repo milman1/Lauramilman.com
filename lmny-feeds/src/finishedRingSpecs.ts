@@ -4,7 +4,7 @@
 export function finishedRingIssues(title: string, fields: Record<string, string>, skus: string[], supplier = false): string[] {
   if (!/\brings?\b/i.test(title) || /\bsettings?\b|semi[- ]?mount/i.test(title)) return [];
   const issues: string[] = [];
-  const fromLot = supplier || skus.some(s => /^RG\d+(?:$|-)/i.test(s));
+  const fromLot = supplier || skus.some(s => /^RG\d/i.test(s));
   const total = title.match(/(\d+(?:\.\d+)?)\s*(?:ctw|ct\.?\s*t\.?w\.?|tcw)\b/i);
   const multi = /(?:\b(?:three|five|[235])[- ]stones?\b|toi et moi)/i.test(title + ' ' + (fields.setting_style ?? ''));
   const basis = fields.carat_weight_basis?.trim().toLowerCase();
@@ -12,9 +12,12 @@ export function finishedRingIssues(title: string, fields: Record<string, string>
   const center = fields.center_diamond_weight;
   const sides = fields.side_diamond_weight;
   const ct = (v: string) => /^\d+(?:\.\d{1,3})?$/.test(v.trim()) ? Math.round(Number(v) * 1000) : NaN;
+  if (fromLot && total && !weight) issues.push('A supplier CTW title needs a verified numeric total');
+  if (fields.carat_weight && fields.diamond_weight && ct(fields.carat_weight) !== ct(fields.diamond_weight)) issues.push('Conflicting ring weight fields');
   if (weight && (fromLot || multi || total) && !['center','total'].includes(basis ?? '')) issues.push('State the verified carat_weight_basis (total or center)');
   if (total && weight && (basis !== 'total' || ct(weight) !== ct(total[1]!))) issues.push('CTW must match verified total weight, never center weight');
   if (weight && !(ct(weight) > 0)) issues.push('Invalid ring weight');
+  if (fromLot && multi && total && !center && !/toi et moi/i.test(title + ' ' + fields.setting_style)) issues.push('Verify the principal diamond separately for multi-stone supplier rings');
   if (multi && basis === 'center' && weight) issues.push('Use a separate center_diamond_weight on multi-stone rings');
   if (center || sides) {
     if (!weight || basis !== 'total' || !center || !(ct(center) > 0) || ct(center) > ct(weight)

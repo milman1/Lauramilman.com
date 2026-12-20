@@ -133,9 +133,13 @@ async function readXLSX(file) {
 function records(rows, definitions, source) {
   if (!rows?.length) throw new Error(source+' file is empty.');
   const headers=rows[0].map(column);
+  // CSV/XLSX exports may repeat a heading instead of adding an _1 suffix.
   const index={};
   for (const [key, names] of Object.entries(definitions)) {
     index[key]=names.map(column).map(name=>headers.indexOf(name)).find(at=>at>=0) ?? -1;
+    if (key === 'side' && index[key] < 0 && headers.includes('stonedetails')) {
+      index[key] = headers.indexOf('stonedetails', headers.indexOf('stonedetails') + 1);
+    }
     if(index[key]<0 && names.required) throw new Error(source+' is missing the '+names[0]+' column.');
   }
   return rows.slice(1).filter(row=>row.some(value=>text(value))).map(row=>
