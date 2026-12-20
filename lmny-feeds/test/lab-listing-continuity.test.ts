@@ -74,6 +74,11 @@ describe('lab supplier continuity', () => {
     const archived = { ...original, status: 'ARCHIVED', sourceStockRef: 'LU-B1' };
     const plan = planStoneListings([offer('A1', 800)], [archived, alternate], healthy);
     expect(plan.kept[0]?.item).toMatchObject({ stockRef: 'A1', sourceStockRef: 'A1' });
+    const { item, priced } = plan.kept[0]!;
+    expect(buildProductSetInput(item, priced, 'now', archived, 'gid://shopify/Location/1')).toMatchObject({
+      id: archived.id, handle: archived.handle, status: 'ACTIVE',
+      variants: [{ id: archived.variantId, inventoryPolicy: 'CONTINUE' }],
+    });
   });
 });
 
@@ -181,7 +186,7 @@ describe('natural and lab identity boundaries', () => {
     expect(item).toMatchObject({ stockRef: 'A1', sourceStockRef: 'SX-B1', supplier: 'SRD' });
     expect(buildProductSetInput(item, priced, 'now', natural)).toMatchObject({
       id: natural.id, handle: 'nd-a1', status: 'ACTIVE',
-      variants: [{ id: natural.variantId, sku: 'A1' }],
+      variants: [{ id: natural.variantId, sku: 'A1', inventoryPolicy: 'CONTINUE' }],
       metafields: expect.arrayContaining([expect.objectContaining({ key: 'stone_availability', value: 'confirmed' })]),
     });
     const rebound = { ...natural, tags: ['lmny-feed'], sourceStockRef: 'SX-B1' };

@@ -15,6 +15,26 @@ it('archives by ID without deleting or changing prices', async () => {
   expect(requests[0].query).not.toContain('productDelete');
 });
 
+it('polls its exact archived-only bulk read and rejects incomplete snapshots', async () => {
+  const requests: any[] = [];
+  const product = {id:'gid://shopify/Product/123',handle:'lg-old',status:'ARCHIVED',productType:'Lab-Grown Diamond'};
+  const variant = {id:'gid://shopify/ProductVariant/456',__parentId:product.id,inventoryPolicy:'CONTINUE',
+    inventoryQuantity:0,availableForSale:true,inventoryItem:{tracked:true}};
+  let completeCount = '2';
+  vi.stubGlobal('fetch', vi.fn(async (url, init) => {
+    if (url==='https://example.com/snapshot.jsonl') return new Response([product,variant].map(row=>JSON.stringify(row)).join('\n'));
+    const request = JSON.parse(init.body); requests.push(request);
+    if (request.query.includes('bulkOperationRunQuery')) return Response.json({data:{bulkOperationRunQuery:{bulkOperation:{id:'gid://shopify/BulkOperation/99'},userErrors:[]}}});
+    return Response.json({data:{bulkOperation:{status:'COMPLETED',url:'https://example.com/snapshot.jsonl',objectCount:completeCount}}});
+  }));
+  const client = new ShopifyClient('example.myshopify.com','test-token');
+  expect(await client.fetchArchivedLooseDiamonds()).toMatchObject([{...product,variants:[{id:variant.id,inventoryPolicy:'CONTINUE'}]}]);
+  expect(requests[0].variables.query).toContain('status:archived');
+  expect(requests[1].variables).toEqual({id:'gid://shopify/BulkOperation/99'});
+  completeCount = '3';
+  await expect(client.fetchArchivedLooseDiamonds()).rejects.toThrow('snapshot incomplete');
+});
+
 it('reads all redirect pages so later-page redirects are not recreated', async () => {
   const requests: any[] = [];
   vi.stubGlobal('fetch', vi.fn(async (_url, init) => {

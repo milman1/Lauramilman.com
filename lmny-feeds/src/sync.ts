@@ -14,6 +14,7 @@ import { supplierBackfillWrites } from './supplierBackfill.js';
 import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, protectIncompleteDiamondFeeds } from './feedSafety.js';
 import { ACCEPTED_DIAMOND_FEED_DROPS } from '../config/pricing.js';
 import { reconcileArchiveRedirects, reconcileStoneRedirects } from './archiveRedirects.js';
+import { planArchivedDiamondAvailability, repairArchivedDiamondAvailability, type ArchiveTarget } from './archivedDiamondAvailability.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
 import { isStockV7Handle } from './stockV7Ownership.js';
 import { catchUpLooseDiamondChannels } from './channelCatchUp.js';
@@ -668,6 +669,38 @@ async function main() {
   let publishedToChannels = 0;
   let skippedDraft = 0;
 
+  // An archived variant can still advertise availableForSale when CONTINUE is
+  // set. Preview a bounded legacy repair even on dry runs; never change the
+  // active zero-quantity rule or treat an incomplete supplier fetch as sold.
+  let archivedAvailability = planArchivedDiamondAvailability([]);
+  const newlyArchived: ArchiveTarget[] = [];
+  const noteNewArchive = (handle: string, id: string) => {
+    const entry = catalogByHandle.get(handle);
+    if (entry?.id === id && entry.variantId) newlyArchived.push({ id, handle, variantId: entry.variantId });
+    else writeErrors.push(`archive availability ${handle}: exact single variant not known; legacy scan will retry`);
+  };
+  if (flags.limit === null) {
+    try {
+      archivedAvailability = planArchivedDiamondAvailability(await shopify.fetchArchivedLooseDiamonds());
+      const preview = `Archived diamond availability${flags.dryRun ? ' (dry run)' : ''}: ${archivedAvailability.correct} already unavailable; ` +
+        `${archivedAvailability.eligible} eligible policy repairs, ${archivedAvailability.targets.length} planned this run; ` +
+        `${archivedAvailability.exceptions.length} inventory/variant exceptions (not changed).`;
+      notes.push(preview);
+      console.log(preview);
+    } catch (err) {
+      const message = `Archived diamond availability snapshot failed: ${String(err)}`;
+      notes.push(message);
+      writeErrors.push(message);
+    }
+  }
+  if (flags.dryRun && flags.limit === null) {
+    await mkdir(OUT_DIR, { recursive: true });
+    await writeFile(path.join(OUT_DIR, 'archived-diamond-availability-plan.json'), JSON.stringify({ dryRun: true,
+      ...archivedAvailability, plannedNewArchives: decisions.filter(d=>d.action === 'archive' &&
+        (kindForHandle(d.handle) === 'natural' || kindForHandle(d.handle) === 'lab')).map(d=>({ handle:d.handle, id:d.productId,
+          variantId:catalogByHandle.get(d.handle)?.variantId })) }, null, 2));
+  }
+
   if (!flags.dryRun) {
     // Assert write scopes before the first real write; fail loudly if missing.
     const scopes = await shopify.grantedScopes();
@@ -916,7 +949,10 @@ async function main() {
       if (!existing || existing.status !== 'ACTIVE' || !statusByHandle.has(handle) || writtenHandles.has(handle)) continue;
       if (sourceHandle(existing) === handleForRef(item.kind, item.sourceStockRef)) continue;
       const failures = await shopify.archiveProduct(existing.id, 'temporarily_unavailable');
-      if (!failures.length) searchStatusByHandle.set(handle, 'ARCHIVED');
+      if (!failures.length) {
+        searchStatusByHandle.set(handle, 'ARCHIVED');
+        noteNewArchive(handle, existing.id);
+      }
       writeErrors.push(`Supplier handoff failed for ${handle}; ${failures.length ? failures.join('; ') : 'listing archived pending retry'}`);
     }
 
@@ -1077,7 +1113,27 @@ async function main() {
       writeErrors.push(...errors.map((e) => `${d.action} ${d.handle}: ${e}`));
       if (errors.length === 0) {
         searchStatusByHandle.set(d.handle, 'ARCHIVED');
+        if (stone === 'natural' || stone === 'lab') noteNewArchive(d.handle, d.productId);
       }
+    }
+    // Newly archived stones take priority over the old backlog. The fresh
+    // policy repair reads ARCHIVED again, so a returned stone is never denied.
+    const archiveTargets = [...new Map([...newlyArchived, ...archivedAvailability.targets].map(t=>[t.id,t])).values()];
+    await mkdir(OUT_DIR, { recursive: true });
+    await writeFile(path.join(OUT_DIR, 'archived-diamond-availability-plan.json'), JSON.stringify({ dryRun: false,
+      ...archivedAvailability, newlyArchived, targets: archiveTargets }, null, 2));
+    try {
+      const availabilityResult = await repairArchivedDiamondAvailability(shopify, archiveTargets);
+      const message = `Archived diamond availability: ${availabilityResult.verified} policy repairs verified; ` +
+        `${availabilityResult.alreadyCorrect} already correct, ${availabilityResult.skipped} no longer archived, ` +
+        `${availabilityResult.errors.length} errors; ${Math.max(0, archivedAvailability.eligible-archivedAvailability.targets.length)} legacy repairs pending.`;
+      notes.push(message, ...availabilityResult.errors);
+      console.log(message);
+      writeErrors.push(...availabilityResult.errors);
+    } catch (err) {
+      const message = `Archive availability verification failed: ${String(err)}`;
+      notes.push(message);
+      writeErrors.push(message);
     }
     const redirectCatalog = catalog.map(entry => ({
       ...entry, status: searchStatusByHandle.get(entry.handle) ?? entry.status,
@@ -1400,4 +1456,3 @@ function csvEscape(value: string): string {
   if (/[",\n\r]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
   return value;
 }
-
