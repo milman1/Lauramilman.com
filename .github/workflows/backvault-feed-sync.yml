@@ -99,6 +99,7 @@ jobs:
           DRY_RUN_INPUT: ${{ inputs.dry_run }}
           DOCUMENTATION_ONLY: ${{ inputs.documentation_only }}
           DOCUMENTATION_PUSH: ${{ github.event_name == 'push' && (contains(github.event.head_commit.added, 'lmny-feeds/src/backvault/documentation-backfill.ts') || contains(github.event.head_commit.modified, 'lmny-feeds/src/backvault/documentation-backfill.ts')) }}
+          FULL_SYNC_PUSH: ${{ github.event_name == 'push' && (contains(github.event.head_commit.added, 'lmny-feeds/.backvault-publish-trigger') || contains(github.event.head_commit.modified, 'lmny-feeds/.backvault-publish-trigger')) }}
         run: |
           if [ "$EVENT" = "pull_request" ]; then
             echo "Mode: documentation audit (read-only)"
@@ -115,9 +116,12 @@ jobs:
           elif [ "$EVENT" = "workflow_dispatch" ] && [ "$DRY_RUN_INPUT" = "false" ]; then
             echo "Mode: LIVE"
             npx tsx src/backvault/sync.ts
-          elif [ "$EVENT" = "schedule" ] || [ "$EVENT" = "push" ]; then
+          elif [ "$EVENT" = "schedule" ] || [ "$FULL_SYNC_PUSH" = "true" ]; then
             echo "Mode: LIVE ($EVENT)"
             npx tsx src/backvault/sync.ts
+          elif [ "$EVENT" = "push" ]; then
+            echo "Unrecognized push trigger; deliberately no catalog writes"
+            exit 1
           else
             echo "Mode: dry run"
             npx tsx src/backvault/sync.ts --dry-run
