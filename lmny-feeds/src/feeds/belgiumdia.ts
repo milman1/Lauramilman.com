@@ -1,7 +1,7 @@
 /**
  * Belgium Dia feed client.
  *
- * Supplier routes (the cache keeps its existing developer-api paths):
+ * Supplier routes (the cache mirrors these paths):
  *   natural: GET https://api.belgiumdia.com/api/v1/inventory/diamond?type=natural&page=N&key=…
  *   lab:     GET /api/developer-api/diamond?type=lab&page=N&key=…
  *   watch:   GET /api/developer-api/watch?key=…
@@ -72,10 +72,10 @@ function requireKey(): string {
 function buildUrl(kind: BelgiumDiaKind, page: number, base = baseUrl()): string {
   const key = requireKey();
   const override = process.env[`BELGIUMDIA_${kind.toUpperCase()}_PATH`];
-  // Preserve the private Worker route. Only direct natural requests use v1.
+  // The same path on the Worker prevents a legacy natural cache hit.
   const naturalV1 = isNaturalSupplier(kind, base);
   const origin = naturalV1 ? NATURAL_API : base;
-  const url = new URL(origin + (override ?? (naturalV1 ? '/api/v1/inventory/diamond' : defaultPath(kind))));
+  const url = new URL(origin + (override ?? defaultPath(kind)));
   if (kind !== 'watch') {
     url.searchParams.set('type', kind === 'natural' ? 'natural' : 'lab');
     url.searchParams.set('page', String(page));
@@ -85,6 +85,7 @@ function buildUrl(kind: BelgiumDiaKind, page: number, base = baseUrl()): string 
 }
 
 function defaultPath(kind: BelgiumDiaKind): string {
+  if (kind === 'natural') return '/api/v1/inventory/diamond';
   return kind === 'watch' ? '/api/developer-api/watch' : '/api/developer-api/diamond';
 }
 

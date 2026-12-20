@@ -530,7 +530,8 @@ direct fallback both fetch natural diamonds from
 numbered pages. For declared natural totals, both paths verify the distinct
 stock count, accept identical repeats once and reject conflicting copies.
 Lab and watch feeds retain their developer-api endpoints on
-`https://belgiumdia.com`. The private Worker routes are unchanged.
+`https://belgiumdia.com`. The Worker mirrors the v1 natural route with
+a separate snapshot key and still accepts the old client path during rollout.
 Optional client path overrides are `BELGIUMDIA_NATURAL_PATH` /
 `BELGIUMDIA_LAB_PATH` / `BELGIUMDIA_WATCH_PATH` for the endpoint paths.
 

@@ -47,7 +47,7 @@ describe('belgiumdia cache fallback', () => {
       { stock_ref: 'N-2' },
     ]);
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
-      'https://cache.example/api/developer-api/diamond?type=natural&page=1&key=test-key',
+      'https://cache.example/api/v1/inventory/diamond?type=natural&page=1&key=test-key',
       ...[1, 2, 3].map(page => `https://api.belgiumdia.com/api/v1/inventory/diamond?type=natural&page=${page}&key=test-key`),
     ]);
   });
