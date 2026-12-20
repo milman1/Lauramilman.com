@@ -774,7 +774,8 @@
   .lmh-carousel--featured .lmh-shelf__head > div:first-child { flex-basis: 100%; }
   .lmh-carousel--featured .lmh-carousel__link { margin-inline: 0 auto; }
   .lmh-carousel--featured .lmh-shelf__track { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0; }
-  .lmh-carousel--featured .lmh-shelf__arrows { display: none; }
+  .lmh-carousel .lmh-shelf__head > .lmh-shelf__arrows,
+  .lmh-carousel--featured .lmh-shelf__head > .lmh-shelf__arrows { display: none; }
   .lmh-carousel--featured .lmh-shelf__track { margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; }
   .lmh-carousel--featured .lmh-shelf__item { flex-basis: 42vw; }
 }
@@ -788,14 +789,14 @@
     left: 8px !important;
     width: auto !important;
     max-width: none !important;
-    max-height: 118px !important;
+    max-height: 96px !important;
     overflow: auto;
     transform: none !important;
     padding: 10px 12px !important;
   }
   #shopify-pc__banner .shopify-pc__banner__body,
   .shopify-pc__banner .shopify-pc__banner__body {
-    max-height: 42px;
+    max-height: 28px;
     overflow: hidden;
   }
   #shopify-pc__banner .shopify-pc__banner__btns,
