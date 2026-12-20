@@ -16,8 +16,8 @@ describe('estate documentation from source descriptions', () => {
   });
   it('records absence separately from service records', () => {
     const fields = read('Cartier LOVE', '<p>Includes its official service papers. Although the original red certificate card is not included, this piece is authentic.</p>');
-    expect(fields.papers?.value).toBe('Service papers included');
-    expect(fields.authentication_document?.value).toBe('Original certificate not included');
+    expect(fields.papers?.value).toBe('Official service papers included');
+    expect(fields.authentication_document?.value).toBe('Original red certificate card not included');
   });
   it('attributes the certificate only to an identified issuer', () => {
     expect(read('Cartier with cert', '<p>Accompanied by its original Cartier certificate.</p>').authentication_document?.value).toBe('Original Cartier certificate included');
@@ -27,6 +27,15 @@ describe('estate documentation from source descriptions', () => {
   it('handles title-only inclusion and conflicting description', () => {
     expect(read('Cartier Box & Papers Bracelet', '').papers?.value).toBe('Papers included');
     expect(read('Cartier Box & Papers Bracelet', '<p>Original box not included.</p>').box?.value).toBe('Original box not included');
+  });
+  it('handles source wording discovered in the live dry run', () => {
+    expect(read('Ring','<p>Perfectly preserved in their original vintage Tiffany box.</p>').box?.value).toBe('Original Tiffany box included');
+    expect(read('Bracelet','<p>Recently serviced by Cartier, it includes official service paperwork and is presented in a red Cartier pouch.</p>').papers?.value).toBe('Official Cartier service papers included');
+    expect(read('Brooch','<p>Brooches come in one David Webb box.</p>').box?.value).toBe('David Webb box included');
+    expect(read('Ring','<p>With receipt of purchase.</p>').papers?.value).toBe('Purchase receipt included');
+    expect(read('Ring','<p>Includes copy of valuation report.</p>').papers?.value).toBe('Copy of valuation report included');
+    expect(read('Ring','<p>With no box or papers.</p>').box?.value).toBe('Box not included');
+    expect(read('Necklace','<p>Box and papers not included.</p>').box?.value).toBe('Box not included');
   });
   it('does not infer physical papers from authenticity or generic/conditional details', () => {
     expect(read('Gold box chain', '<p>Box clasp. All our pieces are authenticated. Original papers may be available. Certificate of authenticity available upon request.</p>')).toEqual({});

@@ -18,36 +18,39 @@ export function plainDocumentationText(html: string): string {
 
 type Kind = 'box' | 'papers' | 'service' | 'certificate' | 'report' | 'pouch' | 'screwdriver' | 'receipt';
 const kinds: Array<{ kind: Kind; key: EstateDocumentKey; pattern: RegExp }> = [
-  { kind: 'box', key: 'box', pattern: /\b(?:presentation |jewelry |gift |original |(?:Cartier|Tiffany|David Webb|Van Cleef(?: & Arpels)?|Bvlgari|Bulgari|Herm[eè]s|Chopard|Chanel|Buccellati|Boucheron) )*box(?:es)?\b(?!\s*(?:clasp|chain|setting|link|lock|cut|design|shaped|style))/gi },
-  { kind: 'service', key: 'papers', pattern: /\b(?:official\s+)?(?:[a-z]+\s+)?service\s+(?:papers|documents|documentation|records|card|certificate)\b/gi },
-  { kind: 'papers', key: 'papers', pattern: /\b(?:original |authenticity |official |Cartier |Tiffany |designer )*(?:papers|paperwork)\b/gi },
+  { kind: 'box', key: 'box', pattern: /\b(?:presentation |jewelry |gift |original |vintage |signed |(?:Cartier|Tiffany(?: & Co\.?)?|David Webb|Van Cleef(?: & Arpels)?|Schlumberger Paris|Bvlgari|Bulgari|Herm[eè]s|Chopard|Chanel|Buccellati|Boucheron) )*(?:necklace |ring |bracelet |earring )?box(?:es)?\b(?!\s*(?:clasp|chain|setting|link|lock|cut|design|shaped|style))/gi },
+  { kind: 'service', key: 'papers', pattern: /\b(?:official\s+)?(?:[a-z]+\s+)?service\s+(?:papers|paperwork|documents|documentation|records|card|certificate)\b/gi },
+  { kind: 'papers', key: 'papers', pattern: /\b(?:original |archive |authenticity |official |Cartier |Tiffany |designer )*(?:papers|paperwork)\b/gi },
   { kind: 'report', key: 'grading_report', pattern: /\b(?:(?:GIA|IGI|AGL|SSEF|G[üu]belin|GCAL|HRD)\s+)(?:(?:diamond|gemstone|grading|laboratory|lab)\s+)?(?:report|certificate|certification)\b|\b(?:grading|gemological|gemmological|laboratory)\s+report\b/gi },
-  { kind: 'certificate', key: 'authentication_document', pattern: /\b(?:original |official |red |signed |Cartier |David Webb |VCA |Van Cleef & Arpels |Tiffany |designer )*(?:certificate(?: of authenticity)?(?: card)?|authenticity card|warranty card|guarantee card|cert)\b(?!\s*(?:number|no\.|of grading))/gi },
-  { kind: 'pouch', key: 'accessories', pattern: /\b(?:original |red |Cartier |Tiffany |designer |travel |protective )*(?:pouch|dust bag)\b/gi },
+  { kind: 'certificate', key: 'authentication_document', pattern: /\b(?:original |official |red |signed |Cartier |David Webb |WEBB |VCA |Van Cleef & Arpels |Tiffany |designer )*(?:certificate(?: of authenticity)?(?: card)?|authenticity card|warranty card|guarantee card|cert)\b(?!\s*(?:number|no\.|of grading))/gi },
+  { kind: 'pouch', key: 'accessories', pattern: /\b(?:original |vintage |black |red |Cartier |Tiffany |David Webb |designer |travel |protective )*(?:pouch|dust bag)\b/gi },
   { kind: 'screwdriver', key: 'accessories', pattern: /\b(?:original |Cartier )*screw\s*driver\b/gi },
-  { kind: 'receipt', key: 'papers', pattern: /\b(?:original |official |Cartier )*(?:service |purchase |sales )receipt\b/gi },
+  { kind: 'receipt', key: 'papers', pattern: /\b(?:original |official |Cartier )*(?:service |purchase |sales )receipt\b|\breceipt of purchase\b|\b(?:copy of )?(?:valuation|appraisal) report\b/gi },
 ];
 
 const uncertain = /\b(?:may|might|possibly|potentially|if available|subject to availability|not (?:confirmed|specified|known|verified|guaranteed)|cannot confirm|whether|(?:available|provided|issued|supplied) (?:on|upon|by) request|can be (?:provided|issued|supplied)|optional|additional fee|upon request|on request|for (?:display|illustration|reference) only|not part of)\b/i;
-const includedBefore = /\b(?:accompanied by|comes? (?:complete )?with|complete with|includes?|including|supplied with|provided with|delivered with|sold with|together with|along with|ships? with|offered with|with|w\/)\s+(?:its |the |an? |both )?/i;
+const includedBefore = /\b(?:accompanied by|(?:comes?|will come) (?:complete )?(?:with|in)|(?:presented|preserved) in|complete with|includes?|including|supplied with|provided with|delivered with|sold with|together with|along with|ships? with|offered with|with|w\/)\s+(?:its |the |an? |both )?/i;
 const includedAfter = /^\s*(?:(?:is|are|was|were)\s+)?(?:included|provided|supplied|accompany|accompanies|come with)\b/i;
 const negativeBefore = /\b(?:without|lacks?|missing|no|does not include|doesn't include|not accompanied by|not supplied with|not include|not have)\s+(?:its |the |an? |both )?[^.;:]{0,45}$/i;
 const negativeAfter = /^\s*(?:(?:is|are|was|were)\s+)?(?:not included|not available|not present|missing|lost|unavailable|absent|not supplied|not provided)\b/i;
-const brandPattern = /\b(Cartier|David Webb|Van Cleef & Arpels|VCA|Tiffany(?: & Co\.?)?|Bvlgari|Bulgari|Herm[eè]s|Chopard|Chanel|Buccellati|Boucheron|Harry Winston|Graff|Audemars Piguet|GIA|IGI|AGL|SSEF|G[üu]belin|GCAL|HRD)\b/i;
+const brandPattern = /\b(Cartier|David Webb|Van Cleef & Arpels|VCA|Tiffany(?: & Co\.?)?|Schlumberger Paris|Olivier Bachet|WEBB|Bvlgari|Bulgari|Herm[eè]s|Chopard|Chanel|Buccellati|Boucheron|Harry Winston|Graff|Audemars Piguet|GIA|IGI|AGL|SSEF|G[üu]belin|GCAL|HRD)\b/i;
 
 function label(kind: Kind, mention: string, sentence: string, offset: number): string {
   const pair = kind === 'papers' ? sentence.slice(Math.max(0, offset - 65), offset).match(/\boriginal\s+(?:[A-Za-z&èé]+\s+){0,5}box\s*(?:&|and|\/)\s*$/i)?.[0] : undefined;
   const original = /\boriginal\b/i.test(mention) || Boolean(pair);
+  const qualifier = original ? 'Original' : /\bvintage\b/i.test(mention) ? 'Vintage' : /\bofficial\b/i.test(mention) ? 'Official' : /\bsigned\b/i.test(mention) ? 'Signed' : '';
   // Only attribute an issuer from the mention or an immediately following explicit "from/by" phrase.
   const issuerText = (pair || '') + mention + (sentence.slice(offset + mention.length).match(/^\s+(?:from|by|issued by)\s+[^,.;]{1,65}/i)?.[0] || '');
   let issuer = issuerText.match(brandPattern)?.[1];
+  if (!issuer && kind === 'service') issuer = sentence.match(/\bserviced by\s+([^,.;]{1,35})/i)?.[1]?.match(brandPattern)?.[1];
   if (issuer && /^(vca|van cleef & arpels)$/i.test(issuer) && /heritage department/i.test(issuerText)) issuer = 'Van Cleef & Arpels Heritage Department';
   else if (issuer && /^vca$/i.test(issuer)) issuer = 'Van Cleef & Arpels';
+  else if (issuer && /^webb$/i.test(issuer)) issuer = 'David Webb';
   const names: Record<Kind, string> = {
-    box: 'box', papers: 'papers', service: 'service papers', certificate: /\b(?:warranty|guarantee|authenticity) card\b/i.test(mention) ? mention.match(/\b(?:warranty|guarantee|authenticity) card\b/i)![0].toLowerCase() : /\bcertificate of authenticity\b/i.test(mention) ? 'certificate of authenticity' : 'certificate',
-    report: 'grading report', pouch: /dust bag/i.test(mention) ? 'dust bag' : /\bred\b/i.test(mention) ? 'red pouch' : 'pouch', screwdriver: 'screwdriver', receipt: /service/i.test(mention) ? 'service receipt' : /purchase|sales/i.test(mention) ? 'purchase receipt' : 'receipt',
+    box: 'box', papers: /\barchive\b/i.test(mention) ? 'archive paperwork' : 'papers', service: 'service papers', certificate: /\b(?:warranty|guarantee|authenticity) card\b/i.test(mention) ? mention.match(/\b(?:warranty|guarantee|authenticity) card\b/i)![0].toLowerCase() : /\bcertificate of authenticity\b/i.test(mention) ? 'certificate of authenticity' : /red certificate card/i.test(mention) ? 'red certificate card' : /red certificate/i.test(mention) ? 'red certificate' : 'certificate',
+    report: 'grading report', pouch: /dust bag/i.test(mention) ? 'dust bag' : /\bred\b/i.test(mention) ? 'red pouch' : 'pouch', screwdriver: 'screwdriver', receipt: /valuation|appraisal/i.test(mention) ? (/copy/i.test(mention) ? 'copy of valuation report' : 'valuation report') : /service/i.test(mention) ? 'service receipt' : /purchase|sales/i.test(mention) ? 'purchase receipt' : 'receipt',
   };
-  return [original ? 'Original' : '', issuer || '', names[kind]].filter(Boolean).join(' ').replace(/^./, c => c.toUpperCase());
+  return [qualifier, issuer || '', names[kind]].filter(Boolean).join(' ').replace(/^./, c => c.toUpperCase());
 }
 
 /** Source assertions only. A styling phrase ("box clasp"), policy, or
@@ -56,7 +59,7 @@ function label(kind: Kind, mention: string, sentence: string, offset: number): s
 export function extractEstateDocumentation(title: string, bodyHtml: string): { fields: EstateDocumentation; evidence: DocumentationEvidence[] } {
   const result = new Map<Kind, DocumentationEvidence[]>();
   const titleText = plainDocumentationText(title);
-  const body = plainDocumentationText(bodyHtml);
+  const body = plainDocumentationText(bodyHtml).replace(/& Co\./gi, '& Co');
   const chunks = [
     { source: 'title' as const, text: titleText },
     ...body.split(/[\n;]+|(?<=[.!?])\s+(?=[A-Z])|(?<=\.)\s*(?=(?:Stock|Condition|Signed|Metal Type|Measurements):)/).map(text => ({ source: 'description' as const, text })),
@@ -80,7 +83,7 @@ export function extractEstateDocumentation(title: string, bodyHtml: string): { f
           || /(?:^|[.!?]\s*)with\s*$/i.test(before.trim());
         const titlePair = source === 'title' && /\bbox\s*(?:&|and|\/)\s*papers\b/i.test(text);
         const statedPair = /\b(?:box\s*(?:&|and|\/)\s*papers|papers\s*(?:&|and|\/)\s*box)\b/i.test(text) && (source === 'title' || /\b(?:with|included|comes|includes|accompanied)\b/i.test(text) || text.length < 65);
-        const shortFact = source === 'description' && explicitLabel && text.length < 100 &&
+        const shortFact = source === 'description' && (explicitLabel || /^\s*in\s*$/i.test(before)) && text.length < 100 &&
           !/\b(?:clasp|chain|style|paperclip|available separately|photograph|pictured|illustration|for reference|may be)\b/i.test(text);
         if (!negated && (uncertain.test(localBefore + mention + after.slice(0, 35)) || !(assertion || includedAfter.test(after) || shortFact || (titlePair || statedPair) && (kind === 'box' || kind === 'papers')))) continue;
         if (!negated && /\b(?:separately|replacement available|for an additional|available upon request|available on request)\b/i.test(after.slice(0, 65))) continue;

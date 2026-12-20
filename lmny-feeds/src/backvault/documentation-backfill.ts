@@ -6,14 +6,14 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { ShopifyClient, exchangeClientCredentials } from '../shopify.js';
-import { fetchBackVaultAllProducts } from './feed.js';
+import { fetchBackVaultAllProducts, fetchBackVaultProductJs } from './feed.js';
 import { ESTATE_DOCUMENT_KEYS, extractEstateDocumentation, mergeEstateDocumentation, replaceEstateDocumentation, plainDocumentationText, type EstateDocumentation, type EstateDocumentKey } from './documentation.js';
 import { assertScrubbed } from './scrub.js';
 import type { RawBackVaultProduct } from './types.js';
 
 type Field = { type: string; value: string };
 type Product = { id: string; handle: string; title: string; status: string; descriptionHtml: string; source: {value: string} | null; variants: {nodes: {sku: string | null}[]} } & Partial<Record<EstateDocumentKey, Field | null>>;
-type Plan = { id: string; handle: string; descriptionHtml: string; fields: EstateDocumentation; sourceFields: EstateDocumentation; evidence: ReturnType<typeof extractEstateDocumentation>['evidence']; changed: boolean; sourceSku: string; sourceMentions: string[] };
+type Plan = { id: string; handle: string; descriptionHtml: string; fields: EstateDocumentation; sourceFields: EstateDocumentation; evidence: ReturnType<typeof extractEstateDocumentation>['evidence']; changed: boolean; sourceSku: string; sourceMentions: string[]; sourceMatched: boolean };
 const live = process.argv.includes('--apply');
 const selection = 'id handle title status descriptionHtml source:metafield(namespace:"backvault_feed",key:"source_handle"){value} variants(first:1){nodes{sku}} ' +
   ESTATE_DOCUMENT_KEYS.map(k => k + ':metafield(namespace:"custom",key:"' + k + '"){type value}').join(' ');
@@ -54,16 +54,28 @@ async function main() {
     if (byHandle.has(p.handle)) throw new Error('Duplicate source handle: '+p.handle);
     byHandle.set(p.handle,p);
   }
-  const plans: Plan[] = [], skipped: {handle:string;reason:string}[] = [], errors: string[] = [];
+  const plans: Plan[] = [], skipped: {handle:string;reason:string}[] = [], sourceUnavailable: {handle:string;reason:string}[] = [], errors: string[] = [];
   for (const p of products) {
     const sourceHandle = p.source?.value;
-    const source = sourceHandle ? byHandle.get(sourceHandle) : undefined;
-    if (!source || p.handle !== 'bv-'+sourceHandle?.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')) { skipped.push({handle:p.handle,reason:'Exact source handle not found'}); continue; }
+    if (!sourceHandle || p.handle !== 'bv-'+sourceHandle.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')) { skipped.push({handle:p.handle,reason:'Store source handle mismatch'}); continue; }
+    let source = byHandle.get(sourceHandle);
+    // A product missing from the paginated catalogue may still have an
+    // accessible canonical product endpoint. Reuse the existing feed client.
+    if (!source) {
+      try {
+        const raw = await fetchBackVaultProductJs(sourceHandle) as {handle?:string;title?:string;description?:string;variants?:RawBackVaultProduct['variants']} | null;
+        if (raw?.handle === sourceHandle && raw.title && Array.isArray(raw.variants) && raw.description) {
+          source = {handle:raw.handle,title:raw.title,body_html:raw.description,variants:raw.variants} as RawBackVaultProduct;
+        }
+      } catch (e) { console.log('Individual source lookup unavailable for '+p.handle+': '+String(e)); }
+    }
     const sku = p.variants.nodes[0]?.sku?.trim();
-    const sourceSkus = source.variants.map(v=>v.sku?.trim()).filter(Boolean);
-    if (sku && sourceSkus.length && !sourceSkus.some(s=>s?.toLowerCase()===sku.toLowerCase())) { skipped.push({handle:p.handle,reason:'SKU mismatch'}); continue; }
-    if (typeof source.body_html !== 'string' || !source.body_html.trim()) { skipped.push({handle:p.handle,reason:'Source description unavailable'}); continue; }
-    const parsed = extractEstateDocumentation(source.title,source.body_html);
+    const sourceSkus = source?.variants.map(v=>v.sku?.trim()).filter(Boolean) || [];
+    const sourceMatched = Boolean(source && typeof source.body_html === 'string' && source.body_html.trim() && (!sku || !sourceSkus.length || sourceSkus.some(s=>s?.toLowerCase()===sku.toLowerCase())));
+    if (!sourceMatched) sourceUnavailable.push({handle:p.handle,reason:source?'Source description or exact SKU unavailable':'Exact source listing unavailable'});
+    // For an unavailable source, preserve previously recorded docs and clean
+    // the generic message. Never add a new inclusion or absence claim.
+    const parsed = sourceMatched ? extractEstateDocumentation(source!.title, source!.body_html!) : {fields:{},evidence:[]};
     const previous: EstateDocumentation = {};
     for (const k of ESTATE_DOCUMENT_KEYS) if (p[k]?.value) previous[k] = p[k]!;
     const fields = mergeEstateDocumentation(parsed.fields,previous);
@@ -72,27 +84,27 @@ async function main() {
       descriptionHtml = replaceEstateDocumentation(p.descriptionHtml, fields);
       assertScrubbed({descriptionHtml});
     } catch (e) { skipped.push({handle:p.handle,reason:String(e)}); continue; }
-    const sourceMentions = plainDocumentationText(source.body_html).split(/[\n;]+|(?<=[.!?])\s+(?=[A-Z])/)
+    const sourceMentions = plainDocumentationText(sourceMatched ? source!.body_html! : '').split(/[\n;]+|(?<=[.!?])\s+(?=[A-Z])/)
       .filter(t=>/\b(?:box|papers|certificate|cert|report|pouch|screw\s*driver|receipt)\b/i.test(t))
       .map(t=>t.slice(0,300));
-    const plan = {id:p.id, handle:p.handle, sourceSku:sku || sourceSkus[0] || '', descriptionHtml, fields, sourceFields:parsed.fields, evidence:parsed.evidence, sourceMentions, changed:false};
+    const plan = {id:p.id, handle:p.handle, sourceSku:sku || sourceSkus[0] || '', descriptionHtml, fields, sourceFields:parsed.fields, evidence:parsed.evidence, sourceMentions, sourceMatched, changed:false};
     plan.changed = !same(p,plan);
     plans.push(plan);
   }
   const changes = plans.filter(p=>p.changed);
   // Confirm known documents first, enabling the initial 5-product checkpoint.
   changes.sort((a,b)=>Number(Boolean(Object.keys(b.sourceFields).length))-Number(Boolean(Object.keys(a.sourceFields).length)));
-  const summary = { mode:live?'live':'dry-run', vendorRows:rows.length, activeEstate:products.length, exactMatches:plans.length, sourceDocumented:plans.filter(p=>Object.keys(p.sourceFields).length).length, effectiveDocumented:plans.filter(p=>Object.keys(p.fields).length).length, changed:changes.length,
-    unchanged:plans.length-changes.length, plannedSample:changes.slice(0,5).map(p=>({handle:p.handle, fields:p.fields})), skipped, written:0, verified:0, errors };
+  const summary = { mode:live?'live':'dry-run', vendorRows:rows.length, activeEstate:products.length, exactMatches:plans.filter(p=>p.sourceMatched).length, sourceDocumented:plans.filter(p=>Object.keys(p.sourceFields).length).length, effectiveDocumented:plans.filter(p=>Object.keys(p.fields).length).length, changed:changes.length,
+    unchanged:plans.length-changes.length, plannedSample:changes.slice(0,5).map(p=>({handle:p.handle, fields:p.fields})), skipped, sourceUnavailable, written:0, verified:0, errors };
   async function report() {
     await writeFile('out/estate-documentation-report.json',JSON.stringify({summary,plans},null,2));
-    const lines = Object.entries(summary).filter(([k])=>!['plannedSample','skipped','errors'].includes(k)).map(([k,v])=>'- '+k+': '+v);
-    lines.push('', '### First five proposed changes', ...summary.plannedSample.map(p=>'- '+p.handle+' — '+JSON.stringify(p.fields)), '', '### Exceptions', ...skipped.map(x=>'- '+x.handle+': '+x.reason), ...errors.map(x=>'- '+x));
+    const lines = Object.entries(summary).filter(([k])=>!['plannedSample','skipped','sourceUnavailable','errors'].includes(k)).map(([k,v])=>'- '+k+': '+v);
+    lines.push('', '### First five proposed changes', ...summary.plannedSample.map(p=>'- '+p.handle+' — '+JSON.stringify(p.fields)), '', '### Exceptions', ...skipped.map(x=>'- '+x.handle+': '+x.reason), ...sourceUnavailable.map(x=>'- '+x.handle+': '+x.reason+'; no new claims'), ...errors.map(x=>'- '+x));
     await writeFile('out/estate-documentation-report.md','# Estate documentation repair\n'+lines.join('\n')+'\n');
     console.log(JSON.stringify(summary));
   }
   await report();
-  if (plans.length < products.length * .9) throw new Error('Source-match coverage below 90%; no writes');
+  if (summary.exactMatches < products.length * .9) throw new Error('Source-match coverage below 90%; no writes');
   if (!live) return;
 
   async function verify(batch:Plan[]) {

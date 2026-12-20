@@ -81,7 +81,7 @@ describe('buildProductSetInput', () => {
     expect(contentHashFor(original)).not.toBe(contentHashFor(revised));
     const update = buildProductSetInput(revised, '2026-12-19T00:00:00.000Z', {id:'1', imageCount:1, documentation:{box:{type:'single_line_text_field',value:'Original box included'}}});
     expect(update.descriptionHtml).toContain('Original box not included');
-    expect(update.descriptionHtml).toContain('Service papers included');
+    expect(update.descriptionHtml).toContain('Official service papers included');
   });
 
   it('carries verified estate documentation through a supplier refresh', () => {
