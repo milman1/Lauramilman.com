@@ -5,6 +5,7 @@ import { publicationMatchesChannel } from '../config/channels.js';
 import { APP_NAMESPACE, COLORED_NATURAL_COLLECTION, COLORED_NATURAL_HANDLE, COLORED_NATURAL_TAG, COLORED_NATURAL_TEMPLATE, CUSTOM_NAMESPACE, SUPPLIER_KEY, FEED_TAG, MEDIA_MISSING_TAG, METAFIELD_NAMESPACE, OTHER_WATCH_BRAND_TAG, OTHER_WATCH_BRANDS_COLLECTION, PRODUCT_TYPES } from './product.js';
 import type { BrokenMedia, CatalogEntry } from './types.js';
 import type { DiamondRedirectSpecs } from './archiveRedirects.js';
+import { ARCHIVED_DIAMOND_QUERY, parseArchivedDiamondRows, type ArchiveDiamond } from './archivedDiamondAvailability.js';
 import {
   isUploadifyNamespace,
   UPLOADIFY_ACTIVE_KEY,
@@ -712,6 +713,32 @@ export class ShopifyClient {
     if (!url) return []; // zero results → Shopify provides no file
     const lines = await downloadJsonl(url);
     return parseFeedCatalogRows(lines);
+  }
+
+  /** The archived-only scan also covers colored-diamond listings outside fetchCatalog. */
+  async fetchArchivedLooseDiamonds(): Promise<ArchiveDiamond[]> {
+    const result = await this.gql<{bulkOperationRunQuery:{bulkOperation:{id:string}|null;userErrors:{message:string}[]}}>(
+      `mutation($query:String!) { bulkOperationRunQuery(query:$query,groupObjects:true) { bulkOperation { id } userErrors { message } } }`,
+      {query: ARCHIVED_DIAMOND_QUERY});
+    const id = result.bulkOperationRunQuery.bulkOperation?.id;
+    if (!id || result.bulkOperationRunQuery.userErrors.length) throw new Error('Archived diamond bulk snapshot could not start');
+    // Poll this operation, not currentBulkOperation: another supplier job
+    // can begin a bulk read while this scan is queued.
+    for (let i=0;i<120;i++) {
+      if (i) await sleep(5000);
+      const {bulkOperation:op} = await this.gql<{bulkOperation:{status:string;url:string|null;objectCount:string}|null}>(
+        `query($id:ID!) { bulkOperation(id:$id) { status url objectCount } }`,{id});
+      if (!op) throw new Error('Archived diamond bulk snapshot status missing');
+      if (op.status === 'COMPLETED') {
+        if (!op.url && Number(op.objectCount) === 0) return [];
+        if (!op.url) throw new Error('Archived diamond bulk snapshot file missing');
+        const rows = await downloadJsonl(op.url);
+        if (rows.length !== Number(op.objectCount)) throw new Error('Archived diamond bulk snapshot incomplete');
+        return parseArchivedDiamondRows(rows);
+      }
+      if (!['CREATED','RUNNING'].includes(op.status)) throw new Error(`Archived diamond bulk snapshot ${op.status}`);
+    }
+    throw new Error('Archived diamond bulk snapshot timed out');
   }
 
   /**
