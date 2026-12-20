@@ -88,10 +88,9 @@ describe('feed snapshot completeness record', () => {
     process.env.BELGIUMDIA_API_KEY = 'test-key';
     vi.stubGlobal('fetch', vi.fn()
       .mockResolvedValueOnce(json({ total: 2, data: [{ stock_ref: 'N-1' }] }))
-      .mockResolvedValueOnce(json({ total: 2, data: [{ stock_ref: 'N-2' }] }))
-      .mockResolvedValueOnce(json({ total: 2, data: [] })));
+      .mockResolvedValueOnce(json({ total: 2, data: [{ stock_ref: 'N-2' }] })));
     await fetchBelgiumDiaFeed('natural');
-    expect(feedSnapshotInfo.natural).toEqual({ source: 'supplier', declaredTotal: '2', pages: '3', end: 'empty-page' });
+    expect(feedSnapshotInfo.natural).toEqual({ source: 'supplier', declaredTotal: '2', pages: '2', end: 'declared-total' });
   });
 
   it('says unknown for snapshots cached before the record existed', async () => {

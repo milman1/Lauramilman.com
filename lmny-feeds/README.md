@@ -382,7 +382,7 @@ Required Actions secrets:
 | `SHOPIFY_STORE_DOMAIN` | e.g. `laura-milman.myshopify.com` |
 | `SHOPIFY_ADMIN_TOKEN` | Admin API token (`shpat_…`). **Or** use the client-credentials pair below |
 | `SHOPIFY_CLIENT_ID` + `SHOPIFY_CLIENT_SECRET` | Dev Dashboard app Client ID + Secret; exchanged for a 24h token at runtime |
-| `BELGIUMDIA_API_KEY` | Secret only — never logged, sent via header |
+| `BELGIUMDIA_API_KEY` | Actions secret for the supplier query parameter. Never log the request URL. |
 
 The Shopify app must include `write_products`, `write_publications`,
 `write_inventory`, and `read_locations` (or `write_locations`). Live sync
@@ -524,8 +524,15 @@ npm run backfill:lab-pricing      # SYNC_FEEDS=lab; resumable via content_hash
 
 Spot-check `out/report.md` lab bands before republishing.
 
-Optional overrides: `BELGIUMDIA_API_URL` (repo Actions **variable**; defaults to
-`https://api.belgiumdia.com`), and `BELGIUMDIA_NATURAL_PATH` /
+Set `BELGIUMDIA_API_URL` to the cache Worker origin only. The Worker and
+direct fallback both fetch natural diamonds from
+`https://api.belgiumdia.com/api/v1/inventory/diamond` with `type=natural` and
+numbered pages. For declared natural totals, both paths verify the distinct
+stock count, accept identical repeats once and reject conflicting copies.
+Lab and watch feeds retain their developer-api endpoints on
+`https://belgiumdia.com`. The Worker mirrors the v1 natural route with
+a separate snapshot key and still accepts the old client path during rollout.
+Optional client path overrides are `BELGIUMDIA_NATURAL_PATH` /
 `BELGIUMDIA_LAB_PATH` / `BELGIUMDIA_WATCH_PATH` for the endpoint paths.
 
 ## The Back Vault sync (`src/backvault/`)
