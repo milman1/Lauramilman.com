@@ -59,6 +59,22 @@ describe('archived loose diamond availability', () => {
     expect(gql).toHaveBeenCalledTimes(1);
   });
 
+  it('refuses a truncated or newly untracked variant list after the archive scan', async () => {
+    const truncated = archived(10);
+    const untracked = archived(11);
+    const plan = planArchivedDiamondAvailability([truncated, untracked]);
+    expect(plan.targets).toHaveLength(2);
+    const partial = returned(truncated);
+    partial.variants.pageInfo.hasNextPage = true;
+    untracked.variants[0]!.inventoryItem = {tracked:false};
+    const gql = vi.fn(async () => ({nodes:[partial, returned(untracked)]}));
+    const result = await repairArchivedDiamondAvailability(
+      {gql} as unknown as Pick<ShopifyClient, 'gql'>, plan.targets);
+    expect(result.verified).toBe(0);
+    expect(result.errors).toHaveLength(2);
+    expect(gql).toHaveBeenCalledTimes(1);
+  });
+
   it('does not count an accepted mutation if fresh readback still advertises availability', async () => {
     const lab = archived(1);
     const gql = vi.fn(async (query:string)=>query.includes('productVariantsBulkUpdate') ?
