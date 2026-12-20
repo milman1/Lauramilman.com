@@ -246,7 +246,7 @@
             "image_alt": "A woman's hand wearing an emerald-cut diamond engagement ring with a diamond wedding band beside it, and a tennis bracelet, on a black tailored jacket",
             "image_focus": "right",
             "heading": "Make it a Ring This Holiday Season.",
-            "subtext": "10% off eligible bridal styles automatically at checkout through December 31.",
+            "subtext": "Exceptional diamonds, timeless settings and the guidance of your personal jeweler.",
             "button_label": "Shop Finished Rings",
             "button_link": "/collections/finished-engagement-rings",
             "second_button_label": "Build Your Ring",
@@ -531,6 +531,7 @@
         "browse_row": "shapes",
         "title_emphasis": "",
         "text": "Lab-grown center diamond included.",
+        "holiday_bridal_offer": "Save 10% on eligible bridal styles through December 31. Applied automatically at checkout. Offers cannot be combined.",
         "featured_layout": true,
         "link_text": "View all rings",
         "link_url": "/collections/finished-engagement-rings"
