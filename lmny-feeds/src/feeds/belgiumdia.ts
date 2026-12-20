@@ -1,8 +1,8 @@
 /**
  * Belgium Dia feed client.
  *
- * Live API shape (belgiumdia.com developer API):
- *   natural: GET /api/developer-api/diamond?type=natural&page=N&key=…
+ * Supplier routes (the cache mirrors these paths):
+ *   natural: GET https://api.belgiumdia.com/api/v1/inventory/diamond?type=natural&page=N&key=…
  *   lab:     GET /api/developer-api/diamond?type=lab&page=N&key=…
  *   watch:   GET /api/developer-api/watch?key=…
  *
@@ -13,11 +13,18 @@
  * The diamond endpoints are paginated; watch is a single request.
  */
 
+// @ts-expect-error Shared native JavaScript from the Cloudflare Worker.
+import { completeNaturalRows } from '../../cloudflare-worker/complete-feed.js';
+
 type Raw = Record<string, unknown>;
 
 export type BelgiumDiaKind = 'natural' | 'lab' | 'watch';
 
 const DEFAULT_BASE_URL = 'https://belgiumdia.com';
+const NATURAL_API = 'https://api.belgiumdia.com';
+function isNaturalSupplier(kind: BelgiumDiaKind, base: string) {
+  return kind === 'natural' && (base === DEFAULT_BASE_URL || base === NATURAL_API);
+}
 /** Safety cap so a misbehaving pager can't loop forever (~3,800 naturals). */
 const MAX_PAGES = 500;
 
@@ -33,6 +40,7 @@ export interface FeedSnapshotInfo {
   pages: string;
   end: string;
   fetchedAt?: string;
+  declaredPages?: number;
 }
 export const feedSnapshotInfo: Partial<Record<BelgiumDiaKind, FeedSnapshotInfo>> = {};
 
@@ -64,7 +72,10 @@ function requireKey(): string {
 function buildUrl(kind: BelgiumDiaKind, page: number, base = baseUrl()): string {
   const key = requireKey();
   const override = process.env[`BELGIUMDIA_${kind.toUpperCase()}_PATH`];
-  const url = new URL(base + (override ?? defaultPath(kind)));
+  // The same path on the Worker prevents a legacy natural cache hit.
+  const naturalV1 = isNaturalSupplier(kind, base);
+  const origin = naturalV1 ? NATURAL_API : base;
+  const url = new URL(origin + (override ?? defaultPath(kind)));
   if (kind !== 'watch') {
     url.searchParams.set('type', kind === 'natural' ? 'natural' : 'lab');
     url.searchParams.set('page', String(page));
@@ -74,6 +85,7 @@ function buildUrl(kind: BelgiumDiaKind, page: number, base = baseUrl()): string 
 }
 
 function defaultPath(kind: BelgiumDiaKind): string {
+  if (kind === 'natural') return '/api/v1/inventory/diamond';
   return kind === 'watch' ? '/api/developer-api/watch' : '/api/developer-api/diamond';
 }
 
@@ -116,7 +128,7 @@ async function fetchPage(
   if (forceDirect) {
     return { rows: await fetchPageFrom(kind, page, DEFAULT_BASE_URL), direct: true };
   }
-  const usingCache = baseUrl() !== DEFAULT_BASE_URL;
+  const usingCache = baseUrl() !== DEFAULT_BASE_URL && !isNaturalSupplier(kind, baseUrl());
   try {
     const rows = await fetchPageFrom(kind, page, baseUrl());
     // The Worker reports a cold cache as HTTP 200 {data:[]}. On page 1 that
@@ -170,8 +182,33 @@ async function fetchPageFrom(kind: BelgiumDiaKind, page: number, base: string): 
     // Status only — never the URL (it carries the key).
     throw new Error(`Belgium Dia ${kind} feed: HTTP ${res.status}`);
   }
-  const payload = await res.json();
+  const payload = await res.json().catch(() => {
+    throw new Error(`Belgium Dia ${kind} feed: invalid JSON`);
+  });
   const rows = extractRows(payload);
+  if (isNaturalSupplier(kind, base)) {
+    const pageData = payload as { success?: boolean; error?: unknown; message?: string; page_no?: unknown; total_page?: unknown; total_results?: unknown } | null;
+    if (pageData?.success === false || pageData?.error || /limit|error|unauthor|forbidden/i.test(String(pageData?.message ?? ''))) {
+      throw new Error('Belgium Dia natural feed: supplier refused request');
+    }
+    if (pageData?.page_no != null && Number(pageData.page_no) !== page) {
+      throw new Error('Belgium Dia natural feed: unexpected page number');
+    }
+    if (pageData?.total_page != null || (page > 1 && feedSnapshotInfo.natural?.declaredPages != null)) {
+      const count = Number(pageData?.total_page);
+      if (pageData?.total_results == null || pageData.page_no == null || !Number.isSafeInteger(count) || count < page || count > MAX_PAGES ||
+          (page > 1 && feedSnapshotInfo.natural?.declaredPages !== count)) {
+        throw new Error('Belgium Dia natural feed: inconsistent page count');
+      }
+    }
+    if (pageData?.total_results != null) {
+      const declared = Number(pageData.total_results);
+      if (!Number.isSafeInteger(declared) || declared < 0 ||
+          (page > 1 && feedSnapshotInfo.natural?.declaredTotal !== String(declared))) {
+        throw new Error('Belgium Dia natural feed: invalid or changing total');
+      }
+    }
+  }
   if (rows === null) {
     throw new Error(`Belgium Dia ${kind} feed: could not locate a row array in the response shape`);
   }
@@ -186,6 +223,10 @@ async function fetchPageFrom(kind: BelgiumDiaKind, page: number, base: string): 
           fetchedAt: res.headers.get('X-Feed-Fetched-At') ?? undefined,
         }
       : { source: 'supplier', declaredTotal: declaredTotalOf(payload), pages: 'unknown', end: 'unknown' };
+    const pages = (payload as { total_page?: unknown } | null)?.total_page;
+    if (isNaturalSupplier(kind, base) && pages != null) {
+      Object.assign(feedSnapshotInfo[kind]!, { declaredPages: Number(pages) });
+    }
   }
   return rows;
 }
@@ -226,6 +267,22 @@ export async function fetchBelgiumDiaFeed(kind: BelgiumDiaKind): Promise<Raw[]> 
     }
     prevSig = sig;
     all.push(...rows);
+    if (kind === 'natural' && direct && info?.source === 'supplier' && info.declaredTotal !== 'none') {
+      if (all.length >= Number(info.declaredTotal)) {
+        if (info.declaredPages != null && info.declaredPages !== page) {
+          throw new Error('Belgium Dia natural feed: total reached before declared last page');
+        }
+        const distinct: Raw[] = completeNaturalRows(all, Number(info.declaredTotal));
+        console.log(`Belgium Dia natural: ${all.length} rows, ${distinct.length} distinct, ${all.length - distinct.length} identical repeats`);
+        Object.assign(info, { pages: String(page), end: 'declared-total' });
+        return distinct;
+      }
+    }
+  }
+  const snapshot = feedSnapshotInfo[kind];
+  if (kind === 'natural' && direct && (page > MAX_PAGES ||
+      (snapshot?.source === 'supplier' && snapshot.declaredTotal !== 'none' && all.length !== Number(snapshot.declaredTotal)))) {
+    throw new Error(`Belgium Dia natural feed: incomplete snapshot (${all.length} rows, expected ${snapshot?.declaredTotal}, page ${page})`);
   }
   if (page > MAX_PAGES) {
     console.warn(`Belgium Dia ${kind}: hit the ${MAX_PAGES}-page safety cap; feed may be truncated`);

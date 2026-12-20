@@ -51,10 +51,15 @@ const KEY_KV = 'auth:key';
 /** KV marker throttling adoption probes, so junk keys can't burn the limit. */
 const PROBE_KV = 'auth:probing';
 
+// The previous cache may still be fresh for three hours after deployment.
+function snapshotKey(kind) {
+  return kind === 'natural' ? 'feed:v2:natural:inventory-v1' : `feed:v2:${kind}`;
+}
+
 function upstreamUrl(kind, key, page = 1) {
-  const url = new URL(
-    UPSTREAM + (kind === 'watch' ? '/api/developer-api/watch' : '/api/developer-api/diamond'),
-  );
+  const url = kind === 'natural'
+    ? new URL('https://api.belgiumdia.com/api/v1/inventory/diamond')
+    : new URL(UPSTREAM + (kind === 'watch' ? '/api/developer-api/watch' : '/api/developer-api/diamond'));
   if (kind !== 'watch') {
     url.searchParams.set('type', kind);
     url.searchParams.set('page', String(page));
@@ -95,7 +100,7 @@ function classifyBody(buf) {
 /** Store a feed body gzipped, streamed through the native codec. */
 async function storeFeed(kind, env, buf, rows, stats = {}) {
   const gz = new Blob([buf]).stream().pipeThrough(new CompressionStream('gzip'));
-  await env.FEED_CACHE.put(`feed:v2:${kind}`, gz, {
+  await env.FEED_CACHE.put(snapshotKey(kind), gz, {
     metadata: {
       fetchedAt: new Date().toISOString(), bytes: buf.byteLength, complete: true, rows,
       declaredTotal: stats.declaredTotal ?? null, pages: stats.pages ?? null, end: stats.end ?? null,
@@ -205,7 +210,7 @@ export default {
     if (url.pathname === '/__status') {
       const status = {};
       for (const kind of FEEDS) {
-        const { metadata } = await env.FEED_CACHE.getWithMetadata(`feed:v2:${kind}`);
+        const { metadata } = await env.FEED_CACHE.getWithMetadata(snapshotKey(kind));
         status[kind] = metadata ?? null;
       }
       return new Response(JSON.stringify(status, null, 2), {
@@ -213,9 +218,10 @@ export default {
       });
     }
 
-    // Route exactly like the real API, so BELGIUMDIA_API_URL is the only change.
+    // Keep legacy clients working while v1 rolls out. Never route lab through natural.
     let kind;
     if (url.pathname === '/api/developer-api/watch') kind = 'watch';
+    else if (url.pathname === '/api/v1/inventory/diamond' && url.searchParams.get('type') === 'natural') kind = 'natural';
     else if (url.pathname === '/api/developer-api/diamond') {
       kind = url.searchParams.get('type') === 'lab' ? 'lab' : 'natural';
     } else {
@@ -224,7 +230,7 @@ export default {
 
     const page = url.searchParams.get('page') ?? '1';
     if (!/^[1-9][0-9]*$/.test(page)) return new Response('Invalid page', { status: 400 });
-    let snapshot = await env.FEED_CACHE.getWithMetadata(`feed:v2:${kind}`, { type: 'arrayBuffer' });
+    let snapshot = await env.FEED_CACHE.getWithMetadata(snapshotKey(kind), { type: 'arrayBuffer' });
     const usable = s => s.value && s.metadata?.complete === true &&
       Date.now() - Date.parse(s.metadata.fetchedAt) < 3 * 60 * 60 * 1000;
     if (!usable(snapshot)) {
@@ -232,7 +238,7 @@ export default {
       // last complete snapshot intact, but expired snapshots fail closed.
       try { await refreshFeed(kind, env, presented || (await activeKey(env))); }
       catch { return new Response('Complete feed snapshot unavailable', { status: 503 }); }
-      snapshot = await env.FEED_CACHE.getWithMetadata(`feed:v2:${kind}`, { type: 'arrayBuffer' });
+      snapshot = await env.FEED_CACHE.getWithMetadata(snapshotKey(kind), { type: 'arrayBuffer' });
       if (!usable(snapshot)) return new Response('Complete feed snapshot unavailable', { status: 503 });
     }
     // The cache combines every upstream page into page one. Only a verified
