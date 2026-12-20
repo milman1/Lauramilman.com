@@ -206,7 +206,7 @@
     endif
   endif
 
-  assign spec_defs = 'brand:Brand,model:Model,reference:Reference,year:Year,diamond_shape:Diamond Shape,carat_weight:Carat Weight,case_size:Case Size,metal:Metal,metal_weight:Metal Weight,measurements:Measurements,dial:Dial,bezel:Bezel,bracelet:Bracelet,clarity:Clarity,color:Color,condition:Condition,condition_grade:Condition Grade,setting_style:Setting Style,length:Length,box:Box,papers:Papers,original_tag:Original Tag,link:Link,stock_number:Stock #' | split: ','
+  assign spec_defs = 'brand:Brand,model:Model,reference:Reference,year:Year,diamond_shape:Diamond Shape,carat_weight:Carat Weight,case_size:Case Size,metal:Metal,metal_weight:Metal Weight,measurements:Measurements,dial:Dial,bezel:Bezel,bracelet:Bracelet,clarity:Clarity,color:Color,condition:Condition,condition_grade:Condition Grade,setting_style:Setting Style,length:Length,box:Box,papers:Papers,authentication_document:Certificate,grading_report:Grading report,accessories:Accessories,original_tag:Original Tag,link:Link,stock_number:Stock #' | split: ','
   if finished_ring_layout and is_watch != 'true'
     assign finished_specs = 'diamond_shape:Shape,carat_weight:Center Diamond,color:Color,clarity:Clarity,metal:Metal,setting_style:Setting' | split: ','
     assign spec_defs = spec_defs | join: '|' | remove: 'diamond_shape:Diamond Shape|' | remove: 'carat_weight:Carat Weight|' | remove: 'setting_style:Setting Style|' | split: '|'
@@ -726,13 +726,7 @@
       -%}
       {%- if is_estate_feed and is_watch != 'true' -%}
         <div class="pdp-estate-clarity">
-          {%- if product.metafields.custom.box == blank or product.metafields.custom.papers == blank -%}
-            <p>
-              {%- if product.metafields.custom.box == blank -%}Original box: not confirmed. {% endif -%}
-              {%- if product.metafields.custom.papers == blank -%}Original papers: not confirmed. {% endif -%}
-              <a href="#PdpInquire">Ask us to verify what is included</a> and request a close-up condition report before purchasing.
-            </p>
-          {%- endif -%}
+          <p><strong>Authenticated estate jewelry.</strong> See the item specifications and description for packaging and accompanying documents.</p>
           <p>In-stock pieces leave our workshop within 2–3 business days. <a href="/pages/shipping-returns">Shipping details</a>.</p>
         </div>
       {%- endif -%}
@@ -754,7 +748,7 @@
                 class="accordion-content rte"
                 id="PdpDescription"
                 {% if spec_rows != blank %}data-strip-duplicate-specs{% endif %}
-              >{%- if stated_prose != blank -%}<p>{{ stated_prose }}</p>{%- else -%}{{ product_description }}{%- endif -%}</div>
+              >{%- if stated_prose != blank and is_estate_feed == false -%}<p>{{ stated_prose }}</p>{%- else -%}{{ product_description }}{%- endif -%}</div>
               {%- if spec_rows != blank -%}
               <script>
                 (function () {
