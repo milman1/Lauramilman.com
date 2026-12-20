@@ -13,6 +13,9 @@
  * The diamond endpoints are paginated; watch is a single request.
  */
 
+// @ts-expect-error Shared native JavaScript from the Cloudflare Worker.
+import { completeNaturalRows } from '../../cloudflare-worker/complete-feed.js';
+
 type Raw = Record<string, unknown>;
 
 export type BelgiumDiaKind = 'natural' | 'lab' | 'watch';
@@ -37,6 +40,7 @@ export interface FeedSnapshotInfo {
   pages: string;
   end: string;
   fetchedAt?: string;
+  declaredPages?: number;
 }
 export const feedSnapshotInfo: Partial<Record<BelgiumDiaKind, FeedSnapshotInfo>> = {};
 
@@ -182,24 +186,19 @@ async function fetchPageFrom(kind: BelgiumDiaKind, page: number, base: string): 
   });
   const rows = extractRows(payload);
   if (isNaturalSupplier(kind, base)) {
-    const pageData = payload as { success?: boolean; error?: unknown; message?: string; page_no?: unknown; total_results?: unknown } | null;
-    // Only numeric counts for diagnosing inconsistent supplier pagination.
-    // Never log response data, product identifiers, URLs or auth parameters.
-    const meta = payload as Record<string, unknown> | null;
-    const count = (field: string) => {
-      const value = meta?.[field];
-      return value != null && Number.isSafeInteger(Number(value)) && Number(value) >= 0 ? Number(value) : null;
-    };
-    console.log('Belgium Dia natural v1 page', JSON.stringify({
-      requested: page, returned: count('page_no'), pages: count('total_page'),
-      perPage: count('per_page'), totalResults: count('total_results'), total: count('total'),
-      rows: rows?.length ?? null, dataRows: Array.isArray(meta?.data) ? meta.data.length : null,
-    }));
+    const pageData = payload as { success?: boolean; error?: unknown; message?: string; page_no?: unknown; total_page?: unknown; total_results?: unknown } | null;
     if (pageData?.success === false || pageData?.error || /limit|error|unauthor|forbidden/i.test(String(pageData?.message ?? ''))) {
       throw new Error('Belgium Dia natural feed: supplier refused request');
     }
     if (pageData?.page_no != null && Number(pageData.page_no) !== page) {
       throw new Error('Belgium Dia natural feed: unexpected page number');
+    }
+    if (pageData?.total_page != null || (page > 1 && feedSnapshotInfo.natural?.declaredPages != null)) {
+      const count = Number(pageData?.total_page);
+      if (pageData?.total_results == null || pageData.page_no == null || !Number.isSafeInteger(count) || count < page || count > MAX_PAGES ||
+          (page > 1 && feedSnapshotInfo.natural?.declaredPages !== count)) {
+        throw new Error('Belgium Dia natural feed: inconsistent page count');
+      }
     }
     if (pageData?.total_results != null) {
       const declared = Number(pageData.total_results);
@@ -223,6 +222,10 @@ async function fetchPageFrom(kind: BelgiumDiaKind, page: number, base: string): 
           fetchedAt: res.headers.get('X-Feed-Fetched-At') ?? undefined,
         }
       : { source: 'supplier', declaredTotal: declaredTotalOf(payload), pages: 'unknown', end: 'unknown' };
+    const pages = (payload as { total_page?: unknown } | null)?.total_page;
+    if (isNaturalSupplier(kind, base) && pages != null) {
+      Object.assign(feedSnapshotInfo[kind]!, { declaredPages: Number(pages) });
+    }
   }
   return rows;
 }
@@ -264,14 +267,14 @@ export async function fetchBelgiumDiaFeed(kind: BelgiumDiaKind): Promise<Raw[]> 
     prevSig = sig;
     all.push(...rows);
     if (kind === 'natural' && direct && info?.source === 'supplier' && info.declaredTotal !== 'none') {
-      if (all.length > Number(info.declaredTotal)) {
-        const refs = all.map(r => String(r.Stock_No ?? r.stock_no ?? r.stock_ref ?? '').trim()).filter(Boolean);
-        const unique = new Set(refs).size;
-        throw new Error(`Belgium Dia natural feed: ${all.length} rows exceed declared total ${info.declaredTotal} on page ${page} (${refs.length} stock references, ${unique} distinct)`);
-      }
-      if (all.length === Number(info.declaredTotal)) {
+      if (all.length >= Number(info.declaredTotal)) {
+        if (info.declaredPages != null && info.declaredPages !== page) {
+          throw new Error('Belgium Dia natural feed: total reached before declared last page');
+        }
+        const distinct: Raw[] = completeNaturalRows(all, Number(info.declaredTotal));
+        console.log(`Belgium Dia natural: ${all.length} rows, ${distinct.length} distinct, ${all.length - distinct.length} identical repeats`);
         Object.assign(info, { pages: String(page), end: 'declared-total' });
-        break;
+        return distinct;
       }
     }
   }

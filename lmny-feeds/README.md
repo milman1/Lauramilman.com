@@ -527,7 +527,9 @@ Spot-check `out/report.md` lab bands before republishing.
 Set `BELGIUMDIA_API_URL` to the cache Worker origin only. The Worker and
 direct fallback both fetch natural diamonds from
 `https://api.belgiumdia.com/api/v1/inventory/diamond` with `type=natural` and
-numbered pages. Lab and watch feeds retain their developer-api endpoints on
+numbered pages. For declared natural totals, both paths verify the distinct
+stock count, accept identical repeats once and reject conflicting copies.
+Lab and watch feeds retain their developer-api endpoints on
 `https://belgiumdia.com`. The private Worker routes are unchanged.
 Optional client path overrides are `BELGIUMDIA_NATURAL_PATH` /
 `BELGIUMDIA_LAB_PATH` / `BELGIUMDIA_WATCH_PATH` for the endpoint paths.

@@ -25,6 +25,18 @@ describe('complete feed snapshots', () => {
       expect.objectContaining({ metadata: expect.objectContaining({ complete: true, rows: 2 }) }));
   });
 
+  it('keeps one exact repeat in a complete natural snapshot and rejects conflicting copies', async () => {
+    const a = { Stock_No: 'A', Amount: 100 };
+    const b = { Stock_No: 'B', Amount: 200 };
+    const c = { Stock_No: 'C', Amount: 300 };
+    const snapshot = (copy: typeof b) => collectFeed('natural', async (page: number) => json({
+      page_no: page, total_page: 2, total_results: 3, data: page === 1 ? [a, b] : [copy, c],
+    }));
+    await expect(snapshot({ ...b })).resolves.toEqual([a, b, c]);
+    await expect(snapshot({ ...b, Amount: 201 })).rejects.toThrow(/conflicting duplicate/);
+    await expect(snapshot({ ...b, Stock_No: 'D' })).rejects.toThrow(/distinct/);
+  });
+
   it('refuses a natural snapshot with a missing page', async () => {
     await expect(collectFeed('natural', async (page: number) =>
       json({ page_no: page === 1 ? 1 : 3, total_results: 2, data: [{ id: page }] })))

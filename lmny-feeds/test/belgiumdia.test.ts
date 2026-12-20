@@ -78,19 +78,21 @@ describe('belgiumdia cache fallback', () => {
     }
   });
 
-  it('reports aggregate counts for an overfull response without logging the key or supplier data', async () => {
+  it('accepts only identical overlaps that reconcile to the declared distinct count', async () => {
     process.env.BELGIUMDIA_API_KEY = 'test-key';
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-    try {
-      vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(json({
-        page_no: 1, total_results: 1, data: [{ Stock_No: 'private-stock' }, { Stock_No: 'private-stock' }],
-      })));
-      await expect(fetchBelgiumDiaFeed('natural')).rejects.toThrow(
-        /^Belgium Dia natural feed: 2 rows exceed declared total 1 on page 1 \(2 stock references, 1 distinct\)$/,
-      );
-      expect(JSON.stringify(log.mock.calls)).not.toMatch(/private-stock|test-key|https:/);
-    } finally {
-      log.mockRestore();
+    const one = { Stock_No: 'A', Amount: 500 };
+    const two = { Stock_No: 'B', Amount: 600 };
+    const three = { Stock_No: 'C', Amount: 700 };
+    const page = (page_no: number, data: unknown[]) => json({ page_no, total_page: 2, total_results: 3, data });
+    for (const overlap of [two, { ...two, Amount: 800 }, { ...two, Stock_No: 'D' }, null]) {
+      vi.stubGlobal('fetch', vi.fn()
+        .mockResolvedValueOnce(page(1, [one, two]))
+        .mockResolvedValueOnce(page(2, overlap ? [overlap, three] : [two])));
+      if (overlap === two) {
+        await expect(fetchBelgiumDiaFeed('natural')).resolves.toEqual([one, two, three]);
+      } else {
+        await expect(fetchBelgiumDiaFeed('natural')).rejects.toThrow(/conflicting duplicate stock|distinct/);
+      }
     }
   });
 
