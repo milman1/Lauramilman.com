@@ -5,6 +5,7 @@
  * is not an import approval. Full saved-product review uses jewelry:gate.
  */
 import { copyIssues, discoveryCategory } from './jewelryGate.js';
+import { finishedRingIssues } from './finishedRingSpecs.js';
 import { settingShapeIssues } from './settingCenterShape.js';
 import { taxonomyForProductType, isRecognizedJewelryCategory } from './taxonomy.js';
 
@@ -294,6 +295,18 @@ function validateDraftRows(rows: string[][], col: { handle: number; status: numb
     }
     if (!get(first.row, 'Title')) add(handle, first.n, 'Title', 'Product row required');
     if (images.size < 3) add(handle, first.n, 'Image Src', 'At least three distinct accurate images required');
+    const ringFields: Record<string, string> = {};
+    headers.forEach((header, index) => {
+      const key = header.match(/(?:^|custom\.)(carat_weight_basis|carat_weight|diamond_weight|center_diamond_weight|side_diamond_weight|color|stone_type|setting_style)\)?$/i)?.[1]?.toLowerCase();
+      if (!key) return;
+      for (const entry of entries) {
+        const value = cell(entry.row, index);
+        if (!value) continue;
+        if (ringFields[key] && ringFields[key] !== value) add(handle, entry.n, key, 'Conflicting product specifications across rows');
+        ringFields[key] = value;
+      }
+    });
+    for (const message of finishedRingIssues(get(first.row, 'Title'), ringFields, [...skus])) add(handle, first.n, 'Ring specifications', message);
     const shapeCol = headers.findIndex(header => /diamond_shape/i.test(header));
     const shapeValue = shapeCol >= 0 ? entries.map(entry => cell(entry.row, shapeCol)).find(value => value) ?? '' : '';
     for (const message of settingShapeIssues({

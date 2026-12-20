@@ -6,6 +6,30 @@ Scope: finished house jewelry, chains, lab-grown finished pieces and ring
 settings. Watches, loose stones, vintage, estate and pre-owned products use
 their existing workflows. Never activate unrelated existing drafts or archives.
 
+## Finished rings from supplier lots
+
+Run the [stock checker](../../lmny-feeds/docs/skylab-stock-checker.html) on
+the current source export and Shopify snapshot before preparing a draft.
+Match the SKU and the exact lot ID. Keep the candidate file private. It
+contains supplier costs and still needs the draft preparation below.
+
+- Map verified total diamond weight to the decimal field `custom.carat_weight`
+  and set `custom.carat_weight_basis` to `total`. For a verified center-only
+  weight, use `center` and omit CTW claims. Use only one basis per field.
+- For a verified combined total, use separate `custom.center_diamond_weight`
+  and `custom.side_diamond_weight` text fields with numeric carat values
+  without units. The latter covers all accents together. Require matching
+  stone counts and weights from the detailed groups. An average alone
+  cannot establish the center. Never derive side weights by subtraction.
+- For paired stones, retain both individual weights in the description
+  and in `custom.jewelry_specifications` rows. Leave the center field empty.
+- Resolve mixed gems, conflicting grades, unmatched lots and incomplete
+  groups against the exact source before admitting a Review row. Never
+  copy a supplier title into the customer listing without checking the
+  title, description, SEO, image descriptions and specification rows.
+- Apply these same checks for connector uploads. Recheck the live product
+  and structured data after the update.
+
 ## Workflow
 
 The local command is the default path. From `lmny-feeds`, run `npm ci`. Use

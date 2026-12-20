@@ -133,9 +133,13 @@ async function readXLSX(file) {
 function records(rows, definitions, source) {
   if (!rows?.length) throw new Error(source+' file is empty.');
   const headers=rows[0].map(column);
+  // CSV/XLSX exports may repeat a heading instead of adding an _1 suffix.
   const index={};
   for (const [key, names] of Object.entries(definitions)) {
     index[key]=names.map(column).map(name=>headers.indexOf(name)).find(at=>at>=0) ?? -1;
+    if (key === 'side' && index[key] < 0 && headers.includes('stonedetails')) {
+      index[key] = headers.indexOf('stonedetails', headers.indexOf('stonedetails') + 1);
+    }
     if(index[key]<0 && names.required) throw new Error(source+' is missing the '+names[0]+' column.');
   }
   return rows.slice(1).filter(row=>row.some(value=>text(value))).map(row=>
@@ -147,7 +151,7 @@ const supplierHeaders={
   sku:required('Sku #','SKU'),sku2:['Sku_02'],lot:required('Lot Name'),title:required('Title'),
   location:required('Location'),availability:required('Avability','Availability'),stock:required('Stock'),cost:required('Total Price'),
   type:required('Jewelry Type'),style:required('Jewelry Subtype'),size:required('Jewelry Size'),metal:required('Metal Type'),
-  shape:required('Diamond Shape'),weight:required('Total Diamond Weight'),center:['Avg Center Weight'],count:['Total Diamond Pcs'],
+  shape:required('Diamond Shape'),weight:required('Total Diamond Weight'),average:['Avg Center Weight'],colored:['Total Colored Stone Weight'],lotId:['Lot ID'],count:['Total Diamond Pcs'],
   treatment:required('Treatment'),report:['Report'],lab:['Lab Name'],color:['Color'],clarity:['Clarity'],
   main:['Stone Details'],side:['Stone Details_1'],image1:required('Image File'),image2:['Image File_1'],image3:['Image File_2'],
   image4:['Image File_3'],video:required('Video File')
@@ -173,6 +177,30 @@ function shopifyIndex(rows){
     }
   }
   return {exact,lots,products};
+}
+
+// Use individual stone groups, never the average or supplier title, as component evidence.
+function ringBreakdown(item) {
+  const review = why => ({issue: why});
+  if (!/^lab[ -]?grown$/i.test(item.treatment) || number(item.colored)!==0 ||
+      /sapphire|ruby|gemstone/i.test([item.main,item.side,item.title,item.color].join(' ')))
+    return review('Verify gemstone identity and separate mixed stone weights');
+  const groups = raw => text(raw).replace(/^(main|side) stone\s*:\s*/i,'').split('/').filter(x=>x.trim()).map(x=>
+    x.trim().match(/^\S+\s+([D-Z])\s+(IF|FL|VVS[12]?|VS[12]?|SI[12]?|I[123]?)\s+(\d+)\s*pcs?\s+(\d+(?:\.\d{1,3})?)\s*cts?$/i));
+  const main=groups(item.main), side=groups(item.side), all=main.concat(side);
+  if (!item.lotId || !main.length || all.some(g=>!g || !(+g[3]>0) || !(+g[4]>0)))
+    return review('Verify lot ID and individual stone groups');
+  const sum=(rows,i)=>rows.reduce((n,g)=>n+Math.round(+g[i]*1000),0)/1000;
+  if (sum(all,3)!==number(item.count) || sum(all,4)!==number(item.weight)) return review('Verify component counts and total weight');
+  const paired=/toi et moi/i.test(item.style);
+  if (paired ? all.length!==2 || sum(all,3)!==2 : main.length!==1 || +main[0][3]!==1)
+    return review('Verify the number of principal stones');
+  const grade=item.color.toUpperCase().match(/^([D-Z])(?:\s*[-–]\s*([D-Z]))?$/);
+  if (!grade || all.some(g=>g[1]<grade[1] || g[1]>(grade[2]||grade[1]))) return review('Review conflicting color grades');
+  if (!item.clarity || all.some(g=>g[2]!==item.clarity.toUpperCase())) return review('Review conflicting clarity grades');
+  if (!paired && item.average && number(item.average)!==+main[0][4]) return review('Center weight conflicts with main stone');
+  return {basis:'total', center:paired?'':main[0][4], sideTotal:paired||!side.length?'':sum(side,4),
+    pair:paired?all.map(g=>g[4]).join(' + '):''};
 }
 
 function candidateIssues(item){
@@ -239,10 +267,15 @@ function compare(supplier,shopify){
   return supplier.map(item=>{
     const row={...item, result:'Excluded', why:'', match:null};
     const finish=(result,why,match=null)=>Object.assign(row,{result,why,match});
-    const engagement=/^ring$/i.test(item.type) && /solitaire|hidden halo|\b3 stones\b|three.stone|side.stone|diamond shank|^halo$/i.test(item.style);
+    const engagement=/^ring$/i.test(item.type) && /solitaire|hidden halo|toi et moi|\b[35] stones\b|three.stone|side.stone|diamond shank|^halo$/i.test(item.style);
     const band=/eternity band|wedding band/i.test(item.type);
     if (!engagement && !band) return finish('Excluded','Outside engagement ring and wedding band styles');
     if (!/^(stock|in stock)$/i.test(item.availability) || item.location.toLowerCase()!=='new york' || !(number(item.stock)>0) || !(number(item.cost)>0)) return finish('Excluded','Requires priced New York stock');
+    if (engagement) {
+      const facts=ringBreakdown(item);
+      if (facts.issue) return finish('Review',facts.issue);
+      Object.assign(row,facts);
+    }
     if (!/^lab[ -]?grown$/i.test(item.treatment)) return finish('Excluded','Lab-grown diamond intake only');
     row.retail=Math.round(Math.round(number(item.cost) * 100) * 2.25) / 100;
     const lotMatch=lots.get(normalize(item.lot))?.[0] || exact.get(normalize(item.lot))?.[0];
@@ -323,8 +356,8 @@ function csvCell(value){
   return '"'+raw.replaceAll('"','""')+'"';
 }
 $('export').addEventListener('click',()=>{
-  const keys=['title','lot','sku','sku2','type','style','metal','shape','size','weight','center','count','color','clarity','lab','report','location','stock','cost','retail','image1','image2','image3','image4','video','why'];
-  const headings=['Title','Supplier lot','Supplier group SKU','Option code','Type','Style','Metal','Shape','US size','Total carat weight','Center weight field','Diamond count','Color','Clarity','Lab','Report','Location','Exported stock (verify exact lot)','Supplier cost USD','Estimated retail USD','Photo 1','Photo 2','Photo 3','Photo 4','Video','Result'];
+  const keys=['title','lot','sku','sku2','type','style','metal','shape','size','lotId','weight','basis','center','sideTotal','pair','count','color','clarity','lab','report','location','stock','cost','retail','image1','image2','image3','image4','video','why'];
+  const headings=['Title','Supplier lot','Supplier group SKU','Option code','Type','Style','Metal','Shape','US size','Lot ID','Total carat weight','carat_weight_basis','center_diamond_weight','side_diamond_weight','Paired diamonds (ct each)','Diamond count','Color','Clarity','Lab','Report','Location','Exported stock (verify exact lot)','Supplier cost USD','Estimated retail USD','Photo 1','Photo 2','Photo 3','Photo 4','Video','Result'];
   const rows=[headings,...comparison.filter(item=>item.result==='Candidate'&&matchesReportFilter(item)).map(item=>keys.map(key=>item[key]))];
   const blob=new Blob(['\uFEFF'+rows.map(row=>row.map(csvCell).join(',')).join('\r\n')],{type:'text/csv'});
   const url=URL.createObjectURL(blob), link=document.createElement('a');
