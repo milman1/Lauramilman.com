@@ -814,18 +814,15 @@
   #shopify-pc__banner .shopify-pc__banner__btns,
   .shopify-pc__banner .shopify-pc__banner__btns {
     display: flex !important;
-    flex-wrap: wrap;
+    flex-direction: row !important;
+    flex-wrap: nowrap;
     justify-content: flex-end;
     gap: 6px;
     margin-left: auto;
   }
   #shopify-pc__banner .shopify-pc__banner__btn-manage-prefs,
   .shopify-pc__banner .shopify-pc__banner__btn-manage-prefs {
-    order: 3;
-    flex-basis: 100%;
-    min-height: 28px !important;
-    padding: 0 !important;
-    font-size: 11px !important;
+    display: none !important;
   }
   #shopify-pc__banner button,
   .shopify-pc__banner button {
