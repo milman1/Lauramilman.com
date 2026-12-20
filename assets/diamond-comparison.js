@@ -104,7 +104,9 @@
     const picks = [];
     const pick = (label, test) => {
       const stone = nearest.find(s => !picks.includes(s) && test(s));
-      if (stone) { stone.reason = label; picks.push(stone); }
+      if (!stone) return;
+      stone.reason = label;
+      picks.push(stone);
     };
     pick('Lower price', s => s.price < price);
     pick('Higher carat weight', s => Number(s.carat) > carat);
