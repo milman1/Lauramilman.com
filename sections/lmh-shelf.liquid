@@ -26,22 +26,40 @@
 
   {%- for block in section.blocks -%}
     <div class="lmh-shelf__panel" role="tabpanel" id="LmhShelfPanel-{{ block.id }}" aria-labelledby="LmhShelfTab-{{ block.id }}" data-shelf-panel="{{ block.id }}"{% unless forloop.first %} hidden{% endunless %}>
-      <ul class="lmh-shelf__track" role="list">
-        {%- assign shown = 0 -%}
-        {%- assign limit = block.settings.limit | default: 10 -%}
-        {%- for product in block.settings.collection.products -%}
-          {%- if shown >= limit -%}{%- break -%}{%- endif -%}
-          {%- if product.available -%}
-            {%- assign shown = shown | plus: 1 -%}
-            <li class="lmh-shelf__item">{%- render 'lmh-card', card_product: product, card_title: '', card_sub: '', sizes: '(max-width: 749px) 168px, 20vw' -%}</li>
+      {%- if block.type == 'shapes' -%}
+        <ul class="lmh-shelf__shapes" role="list">
+          {%- assign shape_links = block.settings.links | newline_to_br | split: '<br />' -%}
+          {%- for line in shape_links -%}
+            {%- assign parts = line | strip | split: '|' -%}
+            {%- if parts.size >= 2 -%}
+              <li><a class="lmh-chip" href="{{ parts[1] | strip }}">{{ parts[0] | strip | escape }}</a></li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+      {%- else -%}
+        <ul class="lmh-shelf__track" role="list">
+          {%- assign shown = 0 -%}
+          {%- assign limit = block.settings.limit | default: 10 -%}
+          {%- for product in block.settings.collection.products -%}
+            {%- if shown >= limit -%}{%- break -%}{%- endif -%}
+            {%- if product.available -%}
+              {%- assign shown = shown | plus: 1 -%}
+              <li class="lmh-shelf__item">{%- render 'lmh-card', card_product: product, card_title: '', card_sub: '', sizes: '(max-width: 749px) 42vw, 18vw' -%}</li>
+            {%- endif -%}
+          {%- endfor -%}
+          {%- if block.settings.collection != blank -%}
+            <li class="lmh-shelf__item lmh-shelf__item--all"><a class="lmh-shelf__all" href="{{ block.settings.collection.url }}"><span>{{ block.settings.link_text | default: 'Shop all' | escape }}</span>{% render 'lmh-arrow' %}</a></li>
           {%- endif -%}
-        {%- endfor -%}
-        {%- if block.settings.collection != blank -%}
-          <li class="lmh-shelf__item lmh-shelf__item--all"><a class="lmh-shelf__all" href="{{ block.settings.collection.url }}"><span>{{ block.settings.link_text | default: 'Shop all' | escape }}</span>{% render 'lmh-arrow' %}</a></li>
-        {%- endif -%}
-      </ul>
+        </ul>
+      {%- endif -%}
     </div>
   {%- endfor -%}
+  {%- if section.settings.link_1_text != blank or section.settings.link_2_text != blank -%}
+    <p class="lmh-shelf__starts">
+      {%- if section.settings.link_1_text != blank -%}<a class="lmh-arrow" href="{{ section.settings.link_1_url }}">{{ section.settings.link_1_text | escape }} {% render 'lmh-arrow' %}</a>{%- endif -%}
+      {%- if section.settings.link_2_text != blank -%}<a class="lmh-arrow" href="{{ section.settings.link_2_url }}">{{ section.settings.link_2_text | escape }} {% render 'lmh-arrow' %}</a>{%- endif -%}
+    </p>
+  {%- endif -%}
 </section>
 
 <script>
@@ -63,7 +81,8 @@
       panels.forEach(function (p) {
         var on = p.getAttribute('data-shelf-panel') === id;
         p.hidden = !on;
-        if (on) p.querySelector('.lmh-shelf__track').scrollLeft = 0;
+        var track = p.querySelector('.lmh-shelf__track');
+        if (on && track) track.scrollLeft = 0;
       });
     }
     tabs.forEach(function (t) {
@@ -71,7 +90,7 @@
     });
     function scrollBy(dir) {
       var track = active().querySelector('.lmh-shelf__track');
-      track.scrollBy({ left: dir * track.clientWidth * 0.8, behavior: 'smooth' });
+      if (track) track.scrollBy({ left: dir * track.clientWidth * 0.8, behavior: 'smooth' });
     }
     var prev = root.querySelector('[data-shelf-prev]');
     var next = root.querySelector('[data-shelf-next]');
@@ -86,7 +105,11 @@
   "tag": "div",
   "settings": [
     { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
-    { "type": "text", "id": "title", "label": "Heading", "default": "Shop by piece" }
+    { "type": "text", "id": "title", "label": "Heading", "default": "Shop by piece" },
+    { "type": "text", "id": "link_1_text", "label": "First start link" },
+    { "type": "url", "id": "link_1_url", "label": "First start link URL" },
+    { "type": "text", "id": "link_2_text", "label": "Second start link" },
+    { "type": "url", "id": "link_2_url", "label": "Second start link URL" }
   ],
   "blocks": [
     {
@@ -97,6 +120,14 @@
         { "type": "collection", "id": "collection", "label": "Collection", "info": "In-stock pieces from this collection, in its own order." },
         { "type": "range", "id": "limit", "label": "Pieces to show", "min": 4, "max": 16, "step": 1, "default": 10 },
         { "type": "text", "id": "link_text", "label": "Last card text", "default": "Shop all" }
+      ]
+    },
+    {
+      "type": "shapes",
+      "name": "Shape links",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Tab name", "default": "By shape" },
+        { "type": "textarea", "id": "links", "label": "Links, one per line as Label|/collections/handle" }
       ]
     }
   ],

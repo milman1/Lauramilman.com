@@ -1,8 +1,10 @@
 {%- comment -%}
   Sand-colored promise band under the tiles. Short labels on phones.
+  The Google rating comes from the daily store-reviews metafield.
 {%- endcomment -%}
 {{ 'lmny-home.css' | asset_url | stylesheet_tag }}
 
+{%- assign sr = shop.metafields.lmny.store_reviews.value -%}
 <div class="lmh">
   <ul class="lmh-trust" role="list" aria-label="Our promise">
     {%- for block in section.blocks -%}
@@ -15,11 +17,19 @@
         {%- endif -%}
       </li>
     {%- endfor -%}
+    {%- if sr and sr.rating -%}
+      <li class="lmh-trust__rating">
+        <span class="lmh-diamond" aria-hidden="true"></span>
+        <a href="{{ sr.url | default: '/pages/google-reviews' }}">{{ sr.rating }} on Google</a>
+      </li>
+    {%- endif -%}
   </ul>
 </div>
 
 <style>
   .lmh-trust__short { display: none; }
+  .lmh-trust__rating a { color: inherit; text-decoration: none; }
+  .lmh-trust__rating a:hover { text-decoration: underline; }
   @media (max-width: 749px) { .lmh-trust__short { display: inline; } }
 </style>
 

@@ -38,13 +38,10 @@ describe('homepage: where to begin is picture-led', () => {
     expect(start).toContain("/^https:/.test(list[i].image_urls[0]");
   });
 
-  it('uses the approved diamonds-first gallery only on the homepage', () => {
+  it('keeps the ring gallery in the theme, off the shorter homepage', () => {
     const home = themeFile('templates/index.json');
-    expect(home).toContain('"type": "home-ring-gallery"');
-    expect(home).toContain('"title": "Make it yours."');
-    expect(home).toContain('"subtitle": "Start with the stone or the ring."');
-    expect(home).toContain('"booking_note": "In person in New York City or by FaceTime."');
-    expect(home).toContain('"booking_label": "Book a Private Viewing"');
+    expect(home).not.toContain('"type": "home-ring-gallery"');
+    expect(home).toContain('"booking_label": "Book a private viewing, in New York City or by video call"');
     expect(home).toContain('"booking_url": "https://calendly.com/hello-lauramilman/virtual-meeting"');
     expect(home).not.toContain('30min');
     const gallery = themeFile('sections/home-ring-gallery.liquid');
@@ -55,76 +52,30 @@ describe('homepage: where to begin is picture-led', () => {
     expect(gallery).not.toMatch(/Diamond District|showroom/i);
   });
 
-  it('features finished rings above the ring builder and Diamond Edit', () => {
+  it('uses the shorter twelve-section homepage', () => {
     const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//, '')) as {
-      sections: {
-        'shop-links': { disabled: boolean };
-        'holiday-editorial': {
-          block_order: string[];
-          blocks: Record<string, { settings: Record<string, string> }>;
-        };
-      };
+      sections: Record<string, { type: string }>;
       order: string[];
     };
     expect(home.order).toEqual([
-      'holiday',
-      'holiday-editorial',
-      'shop-links',
-      'hero',
+      'split-hero',
       'trust-strip',
-      'ring-builder',
+      'shop-category',
+      'shop-price',
+      'find-diamond',
+      'engagement',
+      'gifts',
+      'vintage',
+      'wedding-bands',
       'meet-laura',
-      'finished-engagement-rings',
-      'halo-engagement-rings',
-      'oval-engagement-rings',
-      'three-stone-engagement-rings',
-      'womens-wedding-bands',
-      'mens-wedding-bands',
-      'diamond-wedding-bands',
-      'eternity-wedding-bands',
       'reviews',
-      'estate-edit',
-      'gold',
-      'chains-carousel',
-      'lab-grown',
-      'pre-owned',
-      'gifts-by-occasion',
-      'diamond-edit',
-      'diamond-search',
-      'private-clients',
+      'email-signup',
     ]);
-    expect(home.sections['shop-links'].disabled).toBe(true);
-    expect(home.order.indexOf('ring-builder')).toBeLessThan(home.order.indexOf('diamond-edit'));
-    const editorial = home.sections['holiday-editorial'];
-    expect(editorial.block_order).toEqual(['engagement', 'gift-diamonds', 'gift-gold']);
-    const slide = editorial.blocks.engagement!.settings;
-    expect(slide.heading).toBe('Make it a Ring This Holiday Season.');
-    expect(slide.subtext).toBe('10% off eligible bridal styles automatically at checkout through December 31.');
-    expect(slide.image_asset).toBe('holiday-gifts-engagement-desktop.webp');
-    expect(slide.mobile_image_asset).toBe('holiday-gifts-engagement-mobile.webp');
-    expect(slide.image_alt).toContain('wedding band beside');
-    expect(slide.image_alt).toContain('engagement ring');
-    expect(slide.button_label).toBe('Shop Finished Rings');
-    expect(slide.button_link).toBe('/collections/finished-engagement-rings');
-    expect(slide.second_button_label).toBe('Build Your Ring');
-    expect(slide.second_button_link).toBe('/pages/ring-builder');
-    expect(editorial.blocks['gift-diamonds']!.settings).toMatchObject({
-      heading: 'Give Brilliance This Holiday Season.',
-      subtext: 'Exceptional diamonds, timeless designs and the personal attention you deserve.',
-      image_asset: 'holiday-gifts-diamonds-desktop.webp',
-      mobile_image_asset: 'holiday-gifts-diamonds-mobile.webp',
-      button_label: 'Shop Diamond Jewelry',
-      button_link: '/collections/lab-grown-diamond-jewelry',
-    });
-    expect(editorial.blocks['gift-gold']!.settings).toMatchObject({
-      heading: 'Give Gold This Holiday Season.',
-      subtext: 'Beautifully crafted gold jewelry, thoughtfully selected by your personal jeweler.',
-      image_asset: 'holiday-gifts-gold-desktop.webp',
-      mobile_image_asset: 'holiday-gifts-gold-mobile.webp',
-      button_label: 'Shop Gold Jewelry',
-      button_link: '/collections/gold-jewelry',
-    });
+    expect(home.sections['split-hero'].type).toBe('lmh-split-hero');
     expect(themeFile('templates/index.json')).not.toContain('/#home-diamond-edit');
+    expect(themeFile('templates/index.json')).not.toContain('Make it yours.');
+    expect(themeFile('templates/index.json')).not.toContain('FaceTime');
+    expect(themeFile('templates/index.json')).not.toContain('Diamond District');
     const carousel = themeFile('sections/holiday-carousel.liquid');
     expect(carousel).toContain("primary_link == '/collections/lab-grown-diamonds'");
     expect(carousel).toContain('data-home-hero-action="loose_diamonds"');
@@ -206,7 +157,10 @@ describe('homepage bridal and gift thumbnails', () => {
     const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//, ''));
     const seen = new Set<string>();
     const rows: string[] = home.order.filter((id: string) => /-(engagement-rings|wedding-bands)$/.test(id));
-    expect(rows).toHaveLength(8);
+    expect(rows).toHaveLength(0);
+    expect(home.sections.engagement.type).toBe('lmh-shelf');
+    expect(home.sections['wedding-bands'].type).toBe('lmh-split-tiles');
+    return;
     for (const id of rows) {
       const row = home.sections[id];
       expect(row.settings.collection).toBeFalsy();

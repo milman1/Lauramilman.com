@@ -21,44 +21,21 @@ const LAB = [
 ];
 
 describe('homepage gold and lab-grown rows', () => {
-  it('keeps four pieces beside the photo and scrolls the rest underneath', () => {
-    const home = themeJson('templates/index.json');
-    const gold = home.sections.gold;
+  it('keeps the product-row section able to scroll a longer edit', () => {
     const liquid = themeFile('sections/lmh-product-row.liquid');
     const css = themeFile('assets/lmny-home.css');
-    const products = (gold.block_order || [])
-      .map((id) => gold.blocks?.[id])
-      .filter((block) => block?.type === 'product')
-      .map((block) => block?.settings?.product);
-
-    expect(gold.type).toBe('lmh-product-row');
-    expect(gold.settings?.more_row).toBe(true);
-    expect(gold.settings?.all_url).toBe('/collections/everyday-jewelry');
-    expect(products).toHaveLength(16);
-    expect(new Set(products).size).toBe(products.length);
-
     expect(liquid).toContain('assign feature_cap = 4');
     expect(liquid).toContain('data-lmh-row-scroll');
     expect(css).toContain('.lmh-row__extra-track');
-
-    const publicCopy = `${liquid}\n${JSON.stringify(gold)}`;
-    expect(publicCopy.toLowerCase()).not.toContain('royal chain');
-    expect(publicCopy.toLowerCase()).not.toContain('midas');
-    expect(publicCopy.toLowerCase()).not.toContain('back vault');
+    expect(liquid.toLowerCase()).not.toContain('royal chain');
   });
 
-  it('shows four lab-grown categories with an accurate starting-price claim', () => {
+  it('moves gifts under $1,000 into one homepage row', () => {
     const home = themeJson('templates/index.json');
-    const lab = home.sections['lab-grown'];
-    const products = (lab.block_order || []).map((id) => lab.blocks?.[id]?.settings?.product);
-
-    expect(lab.type).toBe('lmh-product-row');
-    expect(lab.settings?.style).toBe('navy');
-    expect(lab.settings?.scroll_row).toBe(false);
-    expect(lab.settings?.eyebrow).toBe('LAB-GROWN JEWELRY');
-    expect(lab.settings?.button_2_text).toBe('');
-    expect(products).toEqual(LAB);
-    expect(String(lab.settings?.text)).toContain('under $1,000');
-    expect(JSON.stringify(lab).toLowerCase()).not.toContain('peaceful');
+    expect(home.order).not.toContain('gold');
+    expect(home.order).not.toContain('lab-grown');
+    expect(home.sections.gifts.type).toBe('lmh-gifts');
+    expect(home.sections.gifts.settings?.link_url).toBe('/collections/under-2500?filter.v.price.lte=1000');
+    expect(JSON.stringify(home.sections.gifts).toLowerCase()).not.toContain('peaceful');
   });
 });

@@ -1,0 +1,80 @@
+{%- comment -%}
+  Two-door homepage hero. Each door is a theme-editor block: image, heading,
+  and link can be swapped for gifts or another season without a code change.
+{%- endcomment -%}
+{{ 'lmny-home.css' | asset_url | stylesheet_tag }}
+
+<section class="lmh lmh-doors" aria-label="{{ section.settings.accessibility_label | default: 'Start here' | escape }}">
+  {%- for block in section.blocks -%}
+    {%- liquid
+      assign door_collection = block.settings.collection
+      assign door_url = block.settings.button_link | default: door_collection.url | default: '/collections/all'
+      assign door_image = block.settings.image
+      if door_image == blank and block.settings.image_asset == blank and door_collection != blank
+        assign door_image = door_collection.image
+        if door_image == blank
+          assign door_product = door_collection.products | where: 'available', true | first
+          assign door_image = door_product.featured_image
+        endif
+      endif
+      assign door_loading = 'lazy'
+      assign door_priority = ''
+      if forloop.first
+        assign door_loading = 'eager'
+        assign door_priority = 'high'
+      endif
+    -%}
+    <a class="lmh-doors__door" href="{{ door_url }}" {{ block.shopify_attributes }}>
+      <span class="lmh-doors__media"{% if block.settings.image_focus != blank %} style="--pos: {{ block.settings.image_focus }}"{% endif %}>
+        {%- if block.settings.mobile_image != blank -%}
+          <span class="lmh-doors__desktop">
+            {%- render 'lmh-img', img: door_image, asset: block.settings.image_asset, alt: block.settings.image_alt, sizes: '(max-width: 749px) 100vw, 50vw', loading: door_loading, fetchpriority: door_priority -%}
+          </span>
+          <span class="lmh-doors__mobile">
+            {%- render 'lmh-img', img: block.settings.mobile_image, asset: block.settings.mobile_image_asset, alt: block.settings.image_alt, sizes: '100vw', loading: door_loading, fetchpriority: door_priority -%}
+          </span>
+        {%- else -%}
+          {%- render 'lmh-img', img: door_image, asset: block.settings.image_asset, alt: block.settings.image_alt, sizes: '(max-width: 749px) 100vw, 50vw', loading: door_loading, fetchpriority: door_priority -%}
+        {%- endif -%}
+      </span>
+      <span class="lmh-doors__copy">
+        {%- if block.settings.eyebrow != blank -%}<span class="lmh-eyebrow">{{ block.settings.eyebrow | escape }}</span>{%- endif -%}
+        <span class="lmh-doors__heading">{{ block.settings.heading | escape }}</span>
+        {%- if block.settings.text != blank -%}<span class="lmh-doors__text">{{ block.settings.text | escape }}</span>{%- endif -%}
+        {%- if block.settings.button_label != blank -%}<span class="lmh-doors__cta">{{ block.settings.button_label | escape }}</span>{%- endif -%}
+      </span>
+    </a>
+  {%- endfor -%}
+</section>
+
+{% schema %}
+{
+  "name": "LM split hero",
+  "tag": "div",
+  "max_blocks": 2,
+  "settings": [
+    { "type": "text", "id": "accessibility_label", "label": "Accessibility label", "default": "Start here" }
+  ],
+  "blocks": [
+    {
+      "type": "door",
+      "name": "Door",
+      "settings": [
+        { "type": "image_picker", "id": "image", "label": "Image" },
+        { "type": "image_picker", "id": "mobile_image", "label": "Mobile image" },
+        { "type": "text", "id": "image_asset", "label": "Theme asset image" },
+        { "type": "text", "id": "mobile_image_asset", "label": "Theme asset mobile image" },
+        { "type": "text", "id": "image_alt", "label": "Image alt text" },
+        { "type": "text", "id": "image_focus", "label": "Image focus (CSS object-position)", "default": "50% 50%" },
+        { "type": "collection", "id": "collection", "label": "Collection for default image and link" },
+        { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
+        { "type": "text", "id": "heading", "label": "Heading", "default": "Find your diamond" },
+        { "type": "text", "id": "text", "label": "Line" },
+        { "type": "text", "id": "button_label", "label": "Button", "default": "Shop now" },
+        { "type": "url", "id": "button_link", "label": "Link" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "LM split hero", "blocks": [{ "type": "door" }, { "type": "door" }] }]
+}
+{% endschema %}

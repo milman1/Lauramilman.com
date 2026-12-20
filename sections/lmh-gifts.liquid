@@ -1,0 +1,100 @@
+{%- comment -%}
+  Gifts: occasion tiles, then one swipeable product row.
+{%- endcomment -%}
+{{ 'lmny-home.css' | asset_url | stylesheet_tag }}
+
+<section class="lmh lmh-gifts" aria-labelledby="LmhGifts-{{ section.id }}">
+  <div class="lmh-shelf__head">
+    <div>
+      {%- if section.settings.eyebrow != blank -%}<p class="lmh-eyebrow">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+      <h2 class="lmh-h2" id="LmhGifts-{{ section.id }}">{{ section.settings.title | escape }}</h2>
+    </div>
+    {%- if section.settings.link_text != blank -%}
+      <a class="lmh-arrow" href="{{ section.settings.link_url | default: '/collections/under-2500' }}">{{ section.settings.link_text | escape }} {% render 'lmh-arrow' %}</a>
+    {%- endif -%}
+  </div>
+
+  <div class="lmh-gifts__tiles">
+    {%- for block in section.blocks -%}
+      {%- if block.type == 'tile' -%}
+        {%- liquid
+          assign tile_collection = block.settings.collection
+          assign tile_url = block.settings.url | default: tile_collection.url | default: '#'
+          assign tile_title = block.settings.title | default: tile_collection.title
+          assign tile_image = block.settings.image
+          if tile_image == blank and block.settings.image_asset == blank and tile_collection != blank
+            assign tile_image = tile_collection.image
+            if tile_image == blank
+              assign tile_product = tile_collection.products | where: 'available', true | first
+              assign tile_image = tile_product.featured_image
+            endif
+          endif
+        -%}
+        <a class="lmh-gifts__tile" href="{{ tile_url }}" {{ block.shopify_attributes }}>
+          <span class="lmh-gifts__media">
+            {%- render 'lmh-img', img: tile_image, asset: block.settings.image_asset, alt: block.settings.image_alt, sizes: '(max-width: 749px) 46vw, 22vw' -%}
+          </span>
+          <span class="lmh-gifts__label">{{ tile_title | escape }}</span>
+        </a>
+      {%- endif -%}
+    {%- endfor -%}
+  </div>
+
+  <ul class="lmh-shelf__track lmh-gifts__track" role="list">
+    {%- assign shown = 0 -%}
+    {%- assign limit = section.settings.collection_limit | default: 8 -%}
+    {%- if section.settings.collection != blank -%}
+      {%- for product in section.settings.collection.products -%}
+        {%- if shown >= limit -%}{%- break -%}{%- endif -%}
+        {%- if product.available and product.featured_image != blank -%}
+          {%- assign shown = shown | plus: 1 -%}
+          <li class="lmh-shelf__item">{%- render 'lmh-card', card_product: product, card_title: '', card_sub: '', sizes: '(max-width: 749px) 42vw, 18vw' -%}</li>
+        {%- endif -%}
+      {%- endfor -%}
+    {%- endif -%}
+    {%- for block in section.blocks -%}
+      {%- if block.type == 'product' and block.settings.product != blank and block.settings.product.available -%}
+        <li class="lmh-shelf__item" {{ block.shopify_attributes }}>{%- render 'lmh-card', card_product: block.settings.product, card_title: block.settings.title, card_sub: '', sizes: '(max-width: 749px) 42vw, 18vw' -%}</li>
+      {%- endif -%}
+    {%- endfor -%}
+  </ul>
+</section>
+
+{% schema %}
+{
+  "name": "LM gifts",
+  "tag": "div",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Gifts" },
+    { "type": "text", "id": "title", "label": "Heading", "default": "Gifts and pieces under $1,000" },
+    { "type": "text", "id": "link_text", "label": "Link", "default": "Shop gifts under $1,000" },
+    { "type": "url", "id": "link_url", "label": "Link URL" },
+    { "type": "collection", "id": "collection", "label": "Product row collection" },
+    { "type": "range", "id": "collection_limit", "label": "Pieces in the row", "min": 4, "max": 12, "step": 1, "default": 8 }
+  ],
+  "blocks": [
+    {
+      "type": "tile",
+      "name": "Occasion",
+      "settings": [
+        { "type": "text", "id": "title", "label": "Title" },
+        { "type": "url", "id": "url", "label": "Link" },
+        { "type": "collection", "id": "collection", "label": "Collection" },
+        { "type": "image_picker", "id": "image", "label": "Image" },
+        { "type": "text", "id": "image_asset", "label": "Theme asset image" },
+        { "type": "text", "id": "image_alt", "label": "Image alt text" }
+      ]
+    },
+    {
+      "type": "product",
+      "name": "Product",
+      "settings": [
+        { "type": "product", "id": "product", "label": "Product" },
+        { "type": "text", "id": "title", "label": "Short title" }
+      ]
+    }
+  ],
+  "max_blocks": 16,
+  "presets": [{ "name": "LM gifts" }]
+}
+{% endschema %}

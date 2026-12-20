@@ -1,0 +1,45 @@
+{%- comment -%}
+  Homepage email signup. Uses Shopify's native customer form.
+{%- endcomment -%}
+{{ 'lmny-home.css' | asset_url | stylesheet_tag }}
+
+<section class="lmh lmh-email" aria-labelledby="LmhEmail-{{ section.id }}">
+  <div class="lmh-email__copy">
+    <h2 class="lmh-h2" id="LmhEmail-{{ section.id }}">{{ section.settings.title | escape }}</h2>
+    {%- if section.settings.text != blank -%}<p>{{ section.settings.text | escape }}</p>{%- endif -%}
+  </div>
+  {%- form 'customer', id: 'LmhEmailForm', class: 'lmh-email__form' -%}
+    <input type="hidden" name="contact[tags]" value="newsletter">
+    <label class="visually-hidden" for="LmhEmail-{{ section.id }}-input">Email address</label>
+    <input
+      id="LmhEmail-{{ section.id }}-input"
+      type="email"
+      name="contact[email]"
+      placeholder="{{ section.settings.placeholder | default: 'Your email address' | escape }}"
+      required
+      autocomplete="email"
+    >
+    <button type="submit">{{ section.settings.button_text | default: 'Join' | escape }}</button>
+    {%- if form.posted_successfully? -%}
+      <p class="lmh-email__ok">{{ section.settings.success_message | default: 'You are on the list.' | escape }}</p>
+    {%- endif -%}
+    {%- if form.errors -%}
+      <p class="lmh-email__err">{{ form.errors.messages['email'] }}</p>
+    {%- endif -%}
+  {%- endform -%}
+</section>
+
+{% schema %}
+{
+  "name": "LM email signup",
+  "tag": "div",
+  "settings": [
+    { "type": "text", "id": "title", "label": "Heading", "default": "New arrivals, first look at vintage" },
+    { "type": "text", "id": "text", "label": "Line", "default": "Notes from Laura on new pieces and vintage arrivals." },
+    { "type": "text", "id": "placeholder", "label": "Placeholder", "default": "Your email address" },
+    { "type": "text", "id": "button_text", "label": "Button", "default": "Join" },
+    { "type": "text", "id": "success_message", "label": "Success message", "default": "You are on the list." }
+  ],
+  "presets": [{ "name": "LM email signup" }]
+}
+{% endschema %}

@@ -189,62 +189,47 @@ def strip_liquid_comments(text: str) -> str:
 
 
 def test_homepage_walks_stones_rings_then_the_house() -> None:
-    """Merchant-approved order (2026-10-11): the banner, Meet Laura, the stone search,
-    rings, shop the house, a scrollable shelf, reviews, then gold, Rolex, watches
-    with signed jewelry and the lab-grown row."""
+    """Shorter homepage: split hero, trust, category, price, diamond finder,
+    one engagement row, gifts, vintage, bands, Laura, reviews, email."""
     data = load_json(ROOT / "templates/index.json")
     order = data["order"]
     sections = data["sections"]
     assert order == [
-        "hero", "meet-laura", "loose-stones", "rings-your-way", "worlds",
-        "trust-strip", "shelf", "reviews", "gold", "rolex", "wear-together",
-        "pre-owned", "lab-grown", "loose-diamonds", "private-clients",
-        "engagement", "brand-story",
+        "split-hero", "trust-strip", "shop-category", "shop-price",
+        "find-diamond", "engagement", "gifts", "vintage", "wedding-bands",
+        "meet-laura", "reviews", "email-signup",
     ]
     types = {key: sections[key]["type"] for key in order}
-    assert types["hero"] == "lmh-hero"
+    assert types["split-hero"] == "lmh-split-hero"
+    assert types["trust-strip"] == "lmh-trust"
+    assert types["shop-category"] == "lmh-split-tiles"
+    assert types["find-diamond"] == "lmh-find-diamond"
+    assert types["engagement"] == "lmh-shelf"
+    assert types["gifts"] == "lmh-gifts"
     assert types["meet-laura"] == "lmh-meet"
-    assert types["loose-stones"] == "lmh-stones"
-    assert types["rings-your-way"] == "lmh-split-tiles"
-    assert types["shelf"] == "lmh-shelf"
-    assert types["worlds"] == "lmh-worlds"
-    assert types["gold"] == types["rolex"] == types["lab-grown"] == "lmh-product-row"
-    assert types["wear-together"] == "lmh-wear-together"
-    assert types["pre-owned"] == "lmh-preowned"
-    # The older comparison, engagement and story blocks repeat the new sections: hidden, not deleted.
-    assert types["loose-diamonds"] == "lmh-diamond-choice"
-    for hidden in ("loose-diamonds", "engagement", "brand-story"):
-        assert sections[hidden].get("disabled") is True, hidden
-    assert types["private-clients"] == "lmh-private-band"
-    assert types["engagement"] == "lmh-engagement"
-    # Gold links land on chains while the gold-jewelry collection is empty.
-    assert sections["gold"]["settings"]["all_url"] == "/collections/chains"
-    chips = [b for b in sections["gold"]["blocks"].values() if b["type"] == "chip"]
-    assert len(chips) >= 4
-    # No price-capped edit on the homepage: the house is not sold as "under $2,500".
+    assert types["reviews"] == "lmh-reviews"
+    assert types["email-signup"] == "lmh-email-band"
     text = (ROOT / "templates/index.json").read_text()
-    assert "under-2500" not in text
-    for removed in ("testimonials", "closing-cta", "philosophy-quote", "diamond-destination", "collections-grid", "newsletter"):
-        assert all(section["type"] != removed for section in sections.values())
-    # Watch copy states only what the listing record confirms.
-    assert "Timepieces, authenticated" not in text
-    assert "lmny-rope-1-8-mm-ch014" not in text
-    # The signup the preview puts in the footer is there.
+    assert "Make it yours." not in text
+    assert "FaceTime" not in text
+    assert "Diamond District" not in text
+    assert "form 'customer'" in (ROOT / "sections/lmh-email-band.liquid").read_text()
     assert "form 'customer'" in (ROOT / "sections/footer.liquid").read_text()
+    for removed in ("testimonials", "closing-cta", "philosophy-quote", "diamond-destination", "collections-grid"):
+        assert all(section["type"] != removed for section in sections.values())
 
 def test_hero_is_the_split_layout() -> None:
-    hero = load_json(ROOT / "templates/index.json")["sections"]["hero"]
-    settings = hero["settings"]
-    assert hero["type"] == "lmh-hero"
-    assert settings["title_emphasis"]
-    assert settings["primary_url"] == "/collections/lab-grown-diamonds"
-    assert settings["secondary_url"] == "/collections/rings"
-    assert (ROOT / "assets" / settings["image_asset"]).exists()
-    # Phones get the preview's pills under the header.
-    pills = [b["settings"]["text"] for b in hero["blocks"].values() if b["type"] == "pill"]
-    assert pills[:5] == ["Loose Lab-Grown", "Rings", "Ring Settings", "Under $1,000", "Watches"]
-    liquid = (ROOT / "sections/lmh-hero.liquid").read_text()
-    assert "lmh-hero__media" in liquid
+    hero = load_json(ROOT / "templates/index.json")["sections"]["split-hero"]
+    assert hero["type"] == "lmh-split-hero"
+    doors = [hero["blocks"][key]["settings"] for key in hero["block_order"]]
+    assert [door["heading"] for door in doors] == ["Find your diamond", "Make it a ring"]
+    assert doors[0]["button_link"] == "/collections/lab-grown-diamonds"
+    assert doors[1]["button_link"] == "/collections/engagement-rings"
+    for door in doors:
+        assert (ROOT / "assets" / door["image_asset"]).exists()
+    liquid = (ROOT / "sections/lmh-split-hero.liquid").read_text()
+    assert "lmh-doors__door" in liquid
+    assert '"type": "image_picker"' in liquid
 
 
 def test_homepage_theme_images_exist() -> None:
@@ -424,9 +409,10 @@ def test_reviews_are_branded_cards_of_real_reviews_only() -> None:
     review_sections = [s for s in sections.values() if s["type"] in ("lmh-reviews", "client-reviews", "google-reviews-strip")]
     # One reviews section on the homepage: never both, never neither.
     assert len(review_sections) == 1
-    # The live Google widget shows reviews word for word; branded cards stay
-    # hidden until a real review is entered.
-    assert "sk-ww-google-reviews" in (ROOT / "sections/lmh-reviews.liquid").read_text()
+    # Homepage reviews are native cards from the store-reviews metafield.
+    reviews = (ROOT / "sections/lmh-reviews.liquid").read_text()
+    assert "lmny.store_reviews" in reviews
+    assert "sk-ww-google-reviews" not in reviews
     liquid = (ROOT / "sections/client-reviews.liquid").read_text()
     assert "{%- if cr_count > 0 -%}" in liquid
     assert "sociablekit" not in liquid
@@ -438,15 +424,13 @@ def test_reviews_are_branded_cards_of_real_reviews_only() -> None:
 
 
 def test_lab_grown_rail_mixes_categories_in_a_carousel() -> None:
-    lab = load_json(ROOT / "templates/index.json")["sections"]["lab-grown"]
-    assert lab["settings"]["style"] == "navy"
-    handles = [b["settings"]["product"] for b in lab["blocks"].values() if b["type"] == "product"]
-    assert len(handles) >= 4
-    # Under-$1,000 pieces across categories: at least three different kinds.
-    kinds = [k for k in ("earring", "bracelet", "necklace", "pendant", "ring", "band") if any(k in h for h in handles)]
+    gifts = load_json(ROOT / "templates/index.json")["sections"]["gifts"]
+    assert gifts["type"] == "lmh-gifts"
+    assert gifts["settings"]["link_url"] == "/collections/under-2500?filter.v.price.lte=1000"
+    handles = [b["settings"]["product"] for b in gifts["blocks"].values() if b["type"] == "product"]
+    kinds = [k for k in ("earring", "bracelet", "necklace", "pendant", "ring", "band", "studs") if any(k in h for h in handles)]
     assert len(kinds) >= 3, kinds
-    # Cards scroll sideways on phones.
-    assert "lmh-scroll" in (ROOT / "sections/lmh-product-row.liquid").read_text()
+    assert "lmh-shelf__track" in (ROOT / "sections/lmh-gifts.liquid").read_text()
 
 
 def test_section_schemas_pass_shopify_upload_rules() -> None:
@@ -466,20 +450,12 @@ def test_section_schemas_pass_shopify_upload_rules() -> None:
 
 def test_homepage_pairs_watches_with_signed_jewelry() -> None:
     data = load_json(ROOT / "templates/index.json")
-    order = data["order"]
-    pre = data["sections"]["pre-owned"]
-    assert order.index("wear-together") < order.index("pre-owned") < order.index("lab-grown")
-    blocks = list(pre["blocks"].values())
-    watch_chips = [b["settings"]["text"] for b in blocks if b["type"] == "watch_chip"]
-    jewelry_chips = [b["settings"]["text"] for b in blocks if b["type"] == "jewelry_chip"]
-    assert {"Rolex", "Cartier"} <= set(watch_chips)
-    assert {"Cartier", "Van Cleef & Arpels"} <= set(jewelry_chips)
-    assert sum(b["type"] == "watch_product" for b in blocks) == 4
-    assert sum(b["type"] == "jewelry_product" for b in blocks) == 4
-    # Brand chips point at real collections, not query strings the theme ignores.
-    for b in blocks:
-        if b["type"].endswith("_chip"):
-            assert "?" not in b["settings"]["url"], b["settings"]["url"]
+    cats = [b["settings"]["title"] for b in data["sections"]["shop-category"]["blocks"].values()]
+    assert "Watches" in cats
+    assert "Vintage & designer" in cats
+    vintage = [b["settings"]["title"] for b in data["sections"]["vintage"]["blocks"].values()]
+    assert {"Cartier", "Van Cleef & Arpels", "Tiffany & Co.", "David Webb"} <= set(vintage)
+    assert data["sections"]["shop-category"]["blocks"]["cat-watches"]["settings"]["url"] == "/collections/time-pieces"
 
 def test_lab_grown_collection_uses_the_clean_handle() -> None:
     for path in (

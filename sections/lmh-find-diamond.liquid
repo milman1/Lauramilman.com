@@ -1,0 +1,153 @@
+{%- comment -%}
+  Homepage diamond entry: shape tiles, a lab-grown / natural switch, and a
+  few presets that open the existing diamond search. No embedded filter form.
+{%- endcomment -%}
+{{ 'lmny-home.css' | asset_url | stylesheet_tag }}
+
+{%- liquid
+  assign lab_url = section.settings.lab_url | default: '/collections/lab-grown-diamonds'
+  assign natural_url = section.settings.natural_url | default: '/collections/natural-diamonds'
+-%}
+
+<section class="lmh lmh-find" aria-labelledby="LmhFind-{{ section.id }}" data-lmh-find data-lab-url="{{ lab_url }}" data-natural-url="{{ natural_url }}">
+  <div class="lmh-find__head">
+    <div>
+      {%- if section.settings.eyebrow != blank -%}<p class="lmh-eyebrow">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+      <h2 class="lmh-h2" id="LmhFind-{{ section.id }}">{{ section.settings.title | escape }}</h2>
+    </div>
+    <div class="lmh-find__toggle" role="group" aria-label="Diamond type">
+      <button type="button" class="lmh-chip lmh-chip--on" data-find-kind="lab" aria-pressed="true">{{ section.settings.lab_label | default: 'Lab-grown' | escape }}</button>
+      <button type="button" class="lmh-chip" data-find-kind="natural" aria-pressed="false">{{ section.settings.natural_label | default: 'Natural' | escape }}</button>
+    </div>
+  </div>
+
+  <ul class="lmh-find__shapes" role="list">
+    {%- for block in section.blocks -%}
+      {%- if block.type == 'shape' and block.settings.shape != blank -%}
+        <li {{ block.shopify_attributes }}>
+          <a class="lmh-find__shape" href="{{ lab_url }}?shape={{ block.settings.shape | url_encode }}" data-find-shape="{{ block.settings.shape | escape }}">
+            {%- render 'diamond-shape-icon', shape: block.settings.shape -%}
+            <span>{{ block.settings.shape | escape }}</span>
+          </a>
+        </li>
+      {%- endif -%}
+    {%- endfor -%}
+  </ul>
+
+  <div class="lmh-find__presets">
+    {%- for block in section.blocks -%}
+      {%- if block.type == 'preset' and block.settings.label != blank -%}
+        {%- liquid
+          assign preset_url = lab_url
+          assign preset_query = ''
+          if block.settings.shape != blank
+            assign preset_query = preset_query | append: 'shape=' | append: block.settings.shape | append: '&'
+          endif
+          if block.settings.min_carat != blank
+            assign preset_query = preset_query | append: 'min_carat=' | append: block.settings.min_carat | append: '&'
+          endif
+          if block.settings.max_carat != blank
+            assign preset_query = preset_query | append: 'max_carat=' | append: block.settings.max_carat | append: '&'
+          endif
+          if block.settings.max_price != blank
+            assign preset_query = preset_query | append: 'max_price=' | append: block.settings.max_price | append: '&'
+          endif
+          if preset_query != blank
+            assign preset_url = lab_url | append: '?' | append: preset_query
+          endif
+        -%}
+        <a class="lmh-chip" href="{{ preset_url }}" data-find-preset data-shape="{{ block.settings.shape | escape }}" data-min-carat="{{ block.settings.min_carat | escape }}" data-max-carat="{{ block.settings.max_carat | escape }}" data-max-price="{{ block.settings.max_price | escape }}" {{ block.shopify_attributes }}>{{ block.settings.label | escape }}</a>
+      {%- endif -%}
+    {%- endfor -%}
+    {%- if section.settings.all_text != blank -%}
+      <a class="lmh-arrow" href="{{ lab_url }}" data-find-all>{{ section.settings.all_text | escape }} {% render 'lmh-arrow' %}</a>
+    {%- endif -%}
+  </div>
+
+  {%- if section.settings.proof != blank -%}
+    <p class="lmh-find__proof">{{ section.settings.proof | escape }}</p>
+  {%- endif -%}
+</section>
+
+<script>
+  (function () {
+    var root = document.currentScript.previousElementSibling;
+    if (!root || !root.hasAttribute('data-lmh-find')) return;
+    var kind = 'lab';
+    function base() {
+      return kind === 'natural' ? root.getAttribute('data-natural-url') : root.getAttribute('data-lab-url');
+    }
+    function withQuery(path, params) {
+      var q = [];
+      Object.keys(params).forEach(function (key) {
+        if (params[key]) q.push(encodeURIComponent(key) + '=' + encodeURIComponent(params[key]));
+      });
+      return q.length ? path + '?' + q.join('&') : path;
+    }
+    function refresh() {
+      root.querySelectorAll('[data-find-shape]').forEach(function (link) {
+        link.setAttribute('href', withQuery(base(), { shape: link.getAttribute('data-find-shape') }));
+      });
+      root.querySelectorAll('[data-find-preset]').forEach(function (link) {
+        link.setAttribute('href', withQuery(base(), {
+          shape: link.getAttribute('data-shape'),
+          min_carat: link.getAttribute('data-min-carat'),
+          max_carat: link.getAttribute('data-max-carat'),
+          max_price: link.getAttribute('data-max-price')
+        }));
+      });
+      var all = root.querySelector('[data-find-all]');
+      if (all) all.setAttribute('href', base());
+    }
+    root.querySelectorAll('[data-find-kind]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        kind = btn.getAttribute('data-find-kind');
+        root.querySelectorAll('[data-find-kind]').forEach(function (other) {
+          var on = other === btn;
+          other.classList.toggle('lmh-chip--on', on);
+          other.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        refresh();
+      });
+    });
+  })();
+</script>
+
+{% schema %}
+{
+  "name": "LM find your diamond",
+  "tag": "div",
+  "settings": [
+    { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Loose diamonds" },
+    { "type": "text", "id": "title", "label": "Heading", "default": "Find your diamond" },
+    { "type": "text", "id": "lab_label", "label": "Lab-grown label", "default": "Lab-grown" },
+    { "type": "text", "id": "natural_label", "label": "Natural label", "default": "Natural" },
+    { "type": "url", "id": "lab_url", "label": "Lab-grown search" },
+    { "type": "url", "id": "natural_url", "label": "Natural search" },
+    { "type": "text", "id": "all_text", "label": "Search link", "default": "Open the diamond search" },
+    { "type": "text", "id": "proof", "label": "Proof line", "default": "Each loose diamond is listed with its IGI or GIA certificate." }
+  ],
+  "blocks": [
+    {
+      "type": "shape",
+      "name": "Shape",
+      "settings": [
+        { "type": "text", "id": "shape", "label": "Shape", "default": "Oval" }
+      ]
+    },
+    {
+      "type": "preset",
+      "name": "Preset",
+      "settings": [
+        { "type": "text", "id": "label", "label": "Label", "default": "2 ct oval" },
+        { "type": "text", "id": "shape", "label": "Shape" },
+        { "type": "text", "id": "min_carat", "label": "Minimum carat" },
+        { "type": "text", "id": "max_carat", "label": "Maximum carat" },
+        { "type": "text", "id": "max_price", "label": "Maximum price" }
+      ]
+    }
+  ],
+  "max_blocks": 16,
+  "presets": [{ "name": "LM find your diamond" }]
+}
+{% endschema %}

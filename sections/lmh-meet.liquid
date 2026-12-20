@@ -1,6 +1,6 @@
 {%- comment -%}
-  "Meet Laura Milman": a heading, one line and a link, centered. With a
-  portrait picked it sits at left and the copy at right; stacks on phones.
+  Laura and a private viewing in one homepage section. Portrait, founder
+  line, and a booking button that names New York City or a video call.
 {%- endcomment -%}
 {{ 'lmny-home.css' | asset_url | stylesheet_tag }}
 
@@ -9,12 +9,15 @@
   if section.settings.image != blank or section.settings.image_asset != blank
     assign has_photo = true
   endif
+  assign booking_url = section.settings.booking_url | default: 'https://calendly.com/hello-lauramilman/virtual-meeting'
 -%}
 <section class="lmh lmh-meet{% unless has_photo %} lmh-meet--text{% endunless %}" aria-labelledby="LmhMeet-{{ section.id }}">
   {%- if has_photo -%}
     <div class="lmh-meet__media">
       {%- render 'lmh-img', img: section.settings.image, asset: section.settings.image_asset, alt: section.settings.image_alt, sizes: '(max-width: 749px) 100vw, 50vw' -%}
     </div>
+  {%- else -%}
+    <div class="lmh-meet__media lmh-meet__media--slot" aria-hidden="true"></div>
   {%- endif -%}
   <div class="lmh-meet__copy">
     <h2 class="lmh-h2" id="LmhMeet-{{ section.id }}">{{ section.settings.title | escape }}</h2>
@@ -22,25 +25,26 @@
     {%- if section.settings.link_text != blank -%}
       <a class="lmh-arrow" href="{{ section.settings.link_url | default: '/pages/about' }}">{{ section.settings.link_text | escape }} {% render 'lmh-arrow' %}</a>
     {%- endif -%}
-    <p><a class="lmh-arrow" href="{{ routes.root_url }}pages/private-clients#LmConsultContact">Plan a private consultation</a></p>
+    {%- if section.settings.booking_label != blank -%}
+      <a class="lmh-btn lmh-btn--dark" href="{{ booking_url }}" target="_blank" rel="noopener">{{ section.settings.booking_label | escape }}</a>
+    {%- endif -%}
   </div>
 </section>
-{% if request.page_type == 'index' %}
-  {% render 'uncommon-diamonds' %}
-{% endif %}
 
 {% schema %}
 {
   "name": "LM meet Laura",
   "tag": "div",
   "settings": [
-    { "type": "image_picker", "id": "image", "label": "Portrait", "info": "Optional. Leave empty to show the text centered on its own." },
+    { "type": "image_picker", "id": "image", "label": "Portrait", "info": "Optional. Leave empty to keep the image slot." },
     { "type": "text", "id": "image_asset", "label": "Theme asset image" },
     { "type": "text", "id": "image_alt", "label": "Image alt text", "default": "Laura Milman" },
     { "type": "text", "id": "title", "label": "Heading", "default": "Meet Laura Milman" },
-    { "type": "text", "id": "text", "label": "Line", "default": "Discover the story behind the jewelry." },
+    { "type": "textarea", "id": "text", "label": "Story" },
     { "type": "text", "id": "link_text", "label": "Link text", "default": "Read Laura's Story" },
-    { "type": "url", "id": "link_url", "label": "Link" }
+    { "type": "url", "id": "link_url", "label": "Link" },
+    { "type": "text", "id": "booking_label", "label": "Booking button", "default": "Book a private viewing, in New York City or by video call" },
+    { "type": "url", "id": "booking_url", "label": "Booking link" }
   ],
   "presets": [{ "name": "LM meet Laura" }]
 }

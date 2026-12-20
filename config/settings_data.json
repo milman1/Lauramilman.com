@@ -34,7 +34,7 @@
       "header": {
         "type": "header",
         "settings": {
-          "announce_text": "In New York City or by FaceTime",
+          "announce_text": "In New York City or by video call",
           "announce_link_text": "Book a consultation",
           "announce_link_short": "Book",
           "announce_url": "/pages/private-clients",
