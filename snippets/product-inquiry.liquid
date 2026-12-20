@@ -146,6 +146,10 @@
           <select name="contact[service]" data-piece-intent style="width:100%;min-height:44px;font:inherit;font-size:16px;background:white;color:inherit">
             <option value="{% if is_loose_diamond %}Stone question{% else %}Product question{% endif %}">Ask about this piece</option>
             {% if is_loose_diamond %}<option value="compare">Compare three diamonds</option>{% endif %}
+            {%- assign inquiry_collections = product.collections | map: 'handle' -%}
+            {%- if inquiry_collections contains 'finished-engagement-rings' -%}
+              <option value="Setting only without center stone">Request a setting without the center stone</option>
+            {%- endif -%}
             <option value="video">Request a personal video</option>
             <option value="fit">Check size or fit</option>
             <option value="source">Source a similar piece</option>

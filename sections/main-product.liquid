@@ -689,6 +689,18 @@
 
       {%- endform -%}
 
+      {%- assign bridal_handles = product.collections | map: 'handle' -%}
+      {%- if bridal_handles contains 'finished-engagement-rings' -%}
+        {%- unless product.tags contains 'ring-setting' or is_vintage == 'true' -%}
+          {% render 'standalone-setting', product: product %}
+        {%- endunless -%}
+      {%- elsif product.tags contains 'ring-setting' -%}
+        {%- assign complete_ring = product.metafields.custom.finished_ring.value -%}
+        {%- if complete_ring.available -%}
+          <a href="{{ complete_ring.url }}">View the complete ring with its center diamond</a>
+        {%- endif -%}
+      {%- endif -%}
+
       {%- if compact_purchase_layout -%}
         {{ trust_strip }}
         {%- unless is_watch == 'true' or is_vintage == 'true' or is_high_jewelry == 'true' -%}
