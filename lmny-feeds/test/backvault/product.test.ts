@@ -69,6 +69,21 @@ describe('contentHashFor', () => {
 });
 
 describe('buildProductSetInput', () => {
+  it('imports documentation from full supplier prose and detects a documentation-only change', () => {
+    const original = item({ descriptionHtml: '<p>Accompanied by its original Cartier box and papers.</p>' });
+    const revised = item({ descriptionHtml: '<p>Original box not included. Includes official service papers.</p>' });
+    const input = buildProductSetInput(original, '2026-12-19T00:00:00.000Z');
+    expect(input.metafields).toEqual(expect.arrayContaining([
+      { namespace: 'custom', key: 'box', type: 'single_line_text_field', value: 'Original Cartier box included' },
+      { namespace: 'custom', key: 'papers', type: 'single_line_text_field', value: 'Original Cartier papers included' },
+    ]));
+    expect(input.descriptionHtml).toContain('Original Cartier box included. Original Cartier papers included.');
+    expect(contentHashFor(original)).not.toBe(contentHashFor(revised));
+    const update = buildProductSetInput(revised, '2026-12-19T00:00:00.000Z', {id:'1', imageCount:1, documentation:{box:{type:'single_line_text_field',value:'Original box included'}}});
+    expect(update.descriptionHtml).toContain('Original box not included');
+    expect(update.descriptionHtml).toContain('Service papers included');
+  });
+
   it('carries verified estate documentation through a supplier refresh', () => {
     const type = 'single_line_text_field';
     const input = buildProductSetInput(item(), '2026-12-04T00:00:00.000Z', {
@@ -84,7 +99,7 @@ describe('buildProductSetInput', () => {
       { namespace: 'custom', key: 'authentication_document', type, value: 'Certificate included' },
     ]));
     expect(input.descriptionHtml).toContain('Original box included. Certificate included.');
-    expect(input.descriptionHtml).not.toContain('Please ask us to confirm');
+    expect(input.descriptionHtml).not.toContain('Original packaging and accompanying documents are not specified');
     expect(input.metafields).not.toEqual(expect.arrayContaining([
       expect.objectContaining({ key: 'papers' }),
     ]));
@@ -124,7 +139,7 @@ describe('buildProductSetInput', () => {
     expect(input.title).toBe('Pre-Owned Cartier Love Bracelet');
     expect(String(input.descriptionHtml)).toContain('is offered by Laura Milman New York');
     expect(String(input.descriptionHtml)).toMatch(/^<p><strong>Authenticity<\/strong>/);
-    expect(String(input.descriptionHtml)).toContain('Please ask us to confirm');
+    expect(String(input.descriptionHtml)).toContain('Original packaging and accompanying documents are not specified');
     expect(String(input.descriptionHtml)).not.toContain('independently authenticated');
     expect(String(input.descriptionHtml)).not.toContain('<h3>Specifications</h3>');
     expect(input.seo).toEqual({

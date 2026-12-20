@@ -4,6 +4,8 @@ import { taxonomyGidForProductType } from '../taxonomy.js';
 import { EBAY_CONDITION_PREOWNED } from '../ebayCondition.js';
 import { extractEbayWatchSpecifics } from '../ebayWatchSpecifics.js';
 import { assertScrubbed } from './scrub.js';
+import { documentationParagraph, ESTATE_DOCUMENT_KEYS, mergeEstateDocumentation, extractEstateDocumentation, type EstateDocumentation } from './documentation.js';
+export { ESTATE_DOCUMENT_KEYS, type EstateDocumentation } from './documentation.js';
 import { assertHouseSettingSkuNotInFeed } from '../settingCenterShape.js';
 import { buildJewelryListing, conditionMetafield } from './listing.js';
 import type { BackVaultItem } from './types.js';
@@ -21,8 +23,6 @@ export const LEGACY_FEED_TAG = 'backvault-feed';
 export const BACKVAULT_SUPPLIER = 'The Back Vault';
 export const CUSTOM_NAMESPACE = 'custom';
 export const METAFIELD_NAMESPACE = 'backvault_feed';
-export const ESTATE_DOCUMENT_KEYS = ['box', 'papers', 'authentication_document', 'grading_report'] as const;
-export type EstateDocumentation = Partial<Record<typeof ESTATE_DOCUMENT_KEYS[number], { type: string; value: string }>>;
 
 /** Bump when the payload shape changes, so an unchanged supplier row still refreshes once. */
 export const PRODUCT_SCHEMA_VERSION = 7;
@@ -140,6 +140,7 @@ export function metafieldsFor(item: BackVaultItem, hash: string, syncedAt: strin
 
 export function contentHashFor(item: BackVaultItem): string {
   const listing = buildJewelryListing(item);
+  const documentation = extractEstateDocumentation(item.title, item.descriptionHtml).fields;
   return contentHash({
     schemaVersion: PRODUCT_SCHEMA_VERSION,
     handle: handleFor(item),
@@ -156,6 +157,8 @@ export function contentHashFor(item: BackVaultItem): string {
     competitorPrice: item.competitorPriceUsd ?? null,
     images: item.imageUrls,
     specs: item.specs,
+    // Metadata changes in the full supplier prose must trigger a refresh.
+    ...(Object.keys(documentation).length ? { documentation } : {}),
   });
 }
 
@@ -178,26 +181,13 @@ export interface ExistingProduct {
 // template change alone never rewrites the entire one-of-one catalogue.
 function estateCopy(
   listing: ReturnType<typeof buildJewelryListing>,
-  documentation: MetafieldValue[],
+  documentation: EstateDocumentation,
 ) {
   const facts = listing.descriptionHtml.replace(/<p>Authenticated and hand-inspected[^<]*<\/p>$/, '');
-  const details = documentation.map(({ value }) =>
-    value.trim().replace(/[.]$/, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '.',
-  );
-  // Some listings state inclusions in the name only. Condition notes
-  // already appear in facts. Never promote a certificate to original papers.
-  if (!/\b(?:no|without|missing|not|replacement)\b/i.test(listing.title) && !details.length && !/\b(box|papers|certificate)\b/i.test(facts)) {
-    if (/\bBox (?:&|And) Papers (?:[\w-]+ ){0,3}\w+$/i.test(listing.title)) details.push('Box and papers included.');
-    else if (/\bWith Box(?: [\w-]+){0,3}$/i.test(listing.title)) details.push('Box included.');
-    else if (/\bWith Certificate(?: [\w-]+){0,3}$/i.test(listing.title)) details.push('Certificate included. Issuer not confirmed.');
-  }
-  const documents = details.join(' ') || (/\b(box|papers|certificate)\b/i.test(facts)
-    ? 'Please see the condition note above for documentation details.'
-    : 'Please ask us to confirm whether an original box, papers or a certificate accompany this piece.');
   const descriptionHtml = [
     '<p><strong>Authenticity</strong> This piece was authenticated before it was offered for sale.</p>',
     facts.replace(/<\/p><p>/g, '</p> <p>'),
-    '<p><strong>Packaging and documentation</strong> ' + documents + '</p>',
+    documentationParagraph(documentation),
   ].join(' ');
 
   const watch = listing.productType === 'Watch';
@@ -253,14 +243,16 @@ export function buildProductSetInput(
   const baseTags = hasImages ? tags : [...tags.filter((t) => t !== 'ebay'), 'media-missing'];
   const finalTags = [...new Set(existing?.hasLegacyTag ? [...baseTags, LEGACY_FEED_TAG] : baseTags)].sort();
   const documentation: MetafieldValue[] = [];
+  const sourceDocumentation = extractEstateDocumentation(item.title, item.descriptionHtml).fields;
+  const effectiveDocumentation = mergeEstateDocumentation(sourceDocumentation, existing?.documentation);
   for (const key of ESTATE_DOCUMENT_KEYS) {
-    const field = existing?.documentation?.[key];
+    const field = effectiveDocumentation[key];
     if (!field?.value) continue;
     assertScrubbed({ [key]: field.value });
     documentation.push({ namespace: CUSTOM_NAMESPACE, key, type: field.type, value: field.value });
   }
 
-  const copy = estateCopy(listing, documentation);
+  const copy = estateCopy(listing, effectiveDocumentation);
   assertScrubbed({ description: copy.descriptionHtml, seoTitle: copy.seo.title, seoDescription: copy.seo.description });
   const input: Record<string, unknown> = {
     handle,

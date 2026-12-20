@@ -65,7 +65,7 @@ in metafields, so nothing is parsed or inferred from the title.
     assign schema_mpn = product.metafields.custom.reference.value | default: ''
   endif
 
-  assign prop_defs = 'model:Model,reference:Reference,year:Year,diamond_shape:Diamond shape,carat_weight:Carat weight,case_size:Case size,metal:Metal,dial:Dial,bezel:Bezel,bracelet:Bracelet,color:Color,clarity:Clarity,cut:Cut,condition:Condition,condition_grade:Condition grade,setting_style:Setting style,length:Length,box:Box,papers:Papers' | split: ','
+  assign prop_defs = 'model:Model,reference:Reference,year:Year,diamond_shape:Diamond shape,carat_weight:Carat weight,case_size:Case size,metal:Metal,dial:Dial,bezel:Bezel,bracelet:Bracelet,color:Color,clarity:Clarity,cut:Cut,condition:Condition,condition_grade:Condition grade,setting_style:Setting style,length:Length,box:Box,papers:Papers,authentication_document:Certificate,grading_report:Grading report,accessories:Accessories' | split: ','
   assign feed_defs = 'lab:Grading lab,cert_number:Certificate number,polish:Polish,symmetry:Symmetry,fluorescence:Fluorescence,measurements:Measurements' | split: ','
 -%}
 
