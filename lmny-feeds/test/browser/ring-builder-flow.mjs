@@ -629,6 +629,17 @@ console.log('PASS colored natural and lab-grown matches, collection pagination, 
  await cards.first().waitFor();
  assert.equal(await p.locator('[data-flow-dock]').isHidden(),true,'the gallery remains unobstructed until review');
  assert.deepEqual((await cards.locator('h3').allTextContents()).slice(0,3), ['Oval Solitaire','Oval Hidden Halo','Oval Three-Stone']);
+ const budgetSelect=p.locator('[data-ring-budget]');
+ const allCards=await cards.count();
+ await budgetSelect.selectOption('2-3');
+ const totals=await cards.locator('.complete-ring-price strong').allTextContents();
+ for(const label of totals) {
+   const dollars=Number(label.replace(/[^0-9.]/g,''));
+   assert(dollars>=2000 && dollars<3000);
+ }
+ assert.equal(await cards.count(),totals.length);
+ await budgetSelect.selectOption('');
+ assert.equal(await cards.count(),allCards);
  const shared=cards.filter({has:p.locator('option[value="design-rg1674"]')});
  assert.equal(await shared.count(),1);
  const options=shared.locator('[data-design-option]');
