@@ -901,7 +901,7 @@ Every run writes `out/report.json` (audit trail artifact) and renders
 
 - Watch body trust line (`CONFIG.trustLine` / `TRUST_LINE`) stays off until
   confirmed for feed inventory. Watch SEO descriptions end with
-  `Exchanges only within 7 days of delivery.`
+  `Final sale.` (watches are final sale since 2026-12-03)
 - Watch `OG Tag` is not on the Belgium Dia developer API — omitted from
   listings until another source exists. Dial / Bezel / Bracelet / Metal / MM /
   Links come from the feed and refresh on schema-version bumps.
