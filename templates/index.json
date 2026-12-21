@@ -9,206 +9,6 @@
  */
 {
   "sections": {
-    "holiday": {
-      "type": "holiday-carousel",
-      "disabled": true,
-      "blocks": {
-        "slide-jewelry": {
-          "type": "slide",
-          "settings": {
-            "image_asset": "holiday-velvet-desktop.webp",
-            "mobile_image_asset": "holiday-velvet-mobile.webp",
-            "image_alt": "Diamond jewelry holiday display",
-            "image_focus": "center",
-            "copy_side": "left",
-            "show_snow": true,
-            "eyebrow": "Black Friday",
-            "heading": "Black Friday Sale",
-            "subtext": "20% off all jewelry, now through December 1. Use code LMNY20.",
-            "button_label": "Shop jewelry",
-            "button_link": "/discount/LMNY20?redirect=/collections/all"
-          }
-        },
-        "slide-rings": {
-          "type": "slide",
-          "settings": {
-            "image_asset": "holiday-ring-desktop.webp",
-            "mobile_image_asset": "holiday-ring-mobile.webp",
-            "image_alt": "Diamond ring holiday display",
-            "image_focus": "right",
-            "copy_side": "left",
-            "show_snow": true,
-            "eyebrow": "Rings",
-            "heading": "Rings",
-            "subtext": "20% off finished rings and settings with code LMNY20.",
-            "button_label": "Shop rings",
-            "button_link": "/discount/LMNY20?redirect=/collections/rings"
-          }
-        },
-        "slide-earrings": {
-          "type": "slide",
-          "settings": {
-            "image_asset": "holiday-earrings-desktop.webp",
-            "mobile_image_asset": "holiday-earrings-mobile.webp",
-            "image_alt": "Diamond earrings holiday display",
-            "image_focus": "right",
-            "copy_side": "left",
-            "show_snow": true,
-            "eyebrow": "Earrings",
-            "heading": "Earrings",
-            "subtext": "20% off diamond and gold earrings with code LMNY20.",
-            "button_label": "Shop earrings",
-            "button_link": "/discount/LMNY20?redirect=/collections/all-earrings"
-          }
-        },
-        "slide-bracelets": {
-          "type": "slide",
-          "settings": {
-            "image_asset": "home-bracelets.webp",
-            "image_alt": "Stack of gold bracelets with colored stones",
-            "image_focus": "center",
-            "copy_side": "left",
-            "show_snow": true,
-            "eyebrow": "Bracelets",
-            "heading": "Bracelets",
-            "subtext": "20% off gold and diamond bracelets with code LMNY20.",
-            "button_label": "Shop bracelets",
-            "button_link": "/discount/LMNY20?redirect=/collections/all-bracelets"
-          }
-        },
-        "slide-necklaces": {
-          "type": "slide",
-          "settings": {
-            "image_asset": "holiday-necklace-desktop.webp",
-            "mobile_image_asset": "holiday-necklace-mobile.webp",
-            "image_alt": "Diamond necklace holiday display",
-            "image_focus": "right",
-            "copy_side": "left",
-            "show_snow": true,
-            "eyebrow": "Necklaces",
-            "heading": "Necklaces",
-            "subtext": "20% off fine necklaces and pendants with code LMNY20.",
-            "button_label": "Shop necklaces",
-            "button_link": "/discount/LMNY20?redirect=/collections/necklaces"
-          }
-        },
-        "slide-blue": {
-          "type": "slide",
-          "settings": {
-            "image_asset": "holiday-blue-desktop.webp",
-            "mobile_image_asset": "holiday-blue-mobile.webp",
-            "image_alt": "Blue diamond holiday display",
-            "image_focus": "center",
-            "copy_side": "left",
-            "show_snow": true,
-            "eyebrow": "Blue",
-            "heading": "Blue, for the season",
-            "subtext": "Blue loose diamonds. 20% off any setting with code LMNY20.",
-            "button_label": "Shop colored diamonds",
-            "button_link": "/discount/LMNY20?redirect=/collections/colored-lab-grown-diamonds"
-          }
-        },
-        "slide-red": {
-          "type": "slide",
-          "settings": {
-            "image_asset": "holiday-red-desktop.webp",
-            "mobile_image_asset": "holiday-red-mobile.webp",
-            "image_alt": "Red diamond holiday display",
-            "image_focus": "right",
-            "copy_side": "left",
-            "show_snow": true,
-            "eyebrow": "Red",
-            "heading": "Red, for the holidays",
-            "subtext": "Red loose diamonds. 20% off any setting with code LMNY20.",
-            "button_label": "Shop colored diamonds",
-            "button_link": "/discount/LMNY20?redirect=/collections/colored-lab-grown-diamonds"
-          }
-        },
-        "slide-green": {
-          "type": "slide",
-          "settings": {
-            "image_asset": "holiday-green-desktop.webp",
-            "mobile_image_asset": "holiday-green-mobile.webp",
-            "image_alt": "Green diamond holiday display",
-            "image_focus": "center",
-            "copy_side": "left",
-            "show_snow": true,
-            "eyebrow": "Green",
-            "heading": "Green, beside the diamonds",
-            "subtext": "Green loose diamonds. 20% off any setting with code LMNY20.",
-            "button_label": "Shop colored diamonds",
-            "button_link": "/discount/LMNY20?redirect=/collections/colored-lab-grown-diamonds"
-          }
-        },
-        "slide-yellow": {
-          "type": "slide",
-          "settings": {
-            "image_asset": "holiday-yellow-desktop.webp",
-            "mobile_image_asset": "holiday-yellow-mobile.webp",
-            "image_alt": "Yellow diamond holiday display",
-            "image_focus": "center",
-            "copy_side": "left",
-            "show_snow": true,
-            "eyebrow": "Yellow",
-            "heading": "A warm yellow light",
-            "subtext": "Yellow loose diamonds. 20% off any setting with code LMNY20.",
-            "button_label": "Shop yellow diamonds",
-            "button_link": "/discount/LMNY20?redirect=/collections/fancy-yellow-diamonds"
-          }
-        },
-        "slide-velvet": {
-          "type": "slide",
-          "settings": {
-            "image_asset": "holiday-velvet-desktop.webp",
-            "mobile_image_asset": "holiday-velvet-mobile.webp",
-            "image_alt": "Diamond jewelry holiday display",
-            "image_focus": "center",
-            "copy_side": "left",
-            "show_snow": true,
-            "eyebrow": "Lab-grown",
-            "heading": "20% off lab-grown diamond jewelry",
-            "subtext": "Lab-grown diamond rings, earrings, necklaces and bracelets. Use code LMNY20, now through December 1.",
-            "button_label": "Shop diamond jewelry",
-            "button_link": "/discount/LMNY20?redirect=/collections/lab-grown-diamond-jewelry"
-          }
-        },
-        "slide-gifts": {
-          "type": "slide",
-          "settings": {
-            "image_asset": "holiday-velvet-desktop.webp",
-            "mobile_image_asset": "holiday-velvet-mobile.webp",
-            "image_alt": "Diamond jewelry holiday display",
-            "image_focus": "center",
-            "copy_side": "left",
-            "show_snow": true,
-            "eyebrow": "Black Friday",
-            "heading": "Ends December 1",
-            "subtext": "Black Friday 20% off all jewelry with code LMNY20.",
-            "button_label": "Shop gifts",
-            "button_link": "/discount/LMNY20?redirect=/collections/everyday-jewelry"
-          }
-        }
-      },
-      "block_order": [
-        "slide-jewelry",
-        "slide-rings",
-        "slide-earrings",
-        "slide-bracelets",
-        "slide-necklaces",
-        "slide-blue",
-        "slide-red",
-        "slide-green",
-        "slide-yellow",
-        "slide-velvet",
-        "slide-gifts"
-      ],
-      "settings": {
-        "autoplay": true,
-        "interval": 6,
-        "accessibility_label": "Holiday",
-        "sale_visibility": "during"
-      }
-    },
     "holiday-editorial": {
       "type": "holiday-carousel",
       "blocks": {
@@ -246,7 +46,7 @@
             "image_alt": "A woman's hand wearing an emerald-cut diamond engagement ring with a diamond wedding band beside it, and a tennis bracelet, on a black tailored jacket",
             "image_focus": "right",
             "heading": "Make it a Ring This Holiday Season.",
-            "subtext": "10% off eligible bridal styles automatically at checkout through December 31.",
+            "subtext": "Finished rings and a ring builder, chosen with Laura.",
             "button_label": "Shop Finished Rings",
             "button_link": "/collections/finished-engagement-rings",
             "second_button_label": "Build Your Ring",
@@ -478,7 +278,7 @@
         "image_asset": "",
         "image_alt": "Laura Milman",
         "title": "Meet Laura Milman",
-        "text": "Laura brings more than 30 years of experience in New York’s Diamond District to every consultation. Compare diamonds, choose a setting or find a rare piece with her at a private viewing in New York City or by video call.",
+        "text": "Laura brings more than 30 years of experience to every consultation. Compare diamonds, choose a setting or find a rare piece with her at a private viewing in New York City or by video call.",
         "link_text": "Read Laura's Story",
         "link_url": "/pages/about"
       }
@@ -1018,11 +818,25 @@
           }
         }
       },
-      "block_order": ["push-gifts", "anniversaries", "just-because"],
+      "block_order": [
+        "push-gifts",
+        "anniversaries",
+        "just-because"
+      ],
       "settings": {
         "title": "Gifts by occasion",
         "style": "warm",
         "layout": "standard"
+      }
+    },
+    "email-signup": {
+      "type": "newsletter",
+      "settings": {
+        "title": "First look at new arrivals and vintage",
+        "description": "Notes from Laura on new pieces and vintage arrivals. Unsubscribe anytime.",
+        "placeholder": "Your email address",
+        "button_text": "Join",
+        "success_message": "You are on the list."
       }
     },
     "reviews": {
@@ -1031,8 +845,7 @@
         "eyebrow": "Google reviews · shown unedited",
         "title": "Recent reviews",
         "link_text": "Read all reviews",
-        "link_url": "/pages/google-reviews",
-        "embed_id": "25717519"
+        "link_url": "/pages/google-reviews"
       }
     },
     "shop-links": {
@@ -1611,12 +1424,12 @@
         "eyebrow": "Private Clients",
         "title": "Bespoke,",
         "title_emphasis": "by appointment.",
-        "text": "Private viewings in New York, diamond and gemstone sourcing, and one-of-a-kind commissions crafted in Italy.",
+        "text": "Private viewings in New York City or by video call, diamond and gemstone sourcing, and one-of-a-kind commissions crafted in Italy.",
         "address": "1185 6th Avenue, Floor 3\nNew York, NY 10036",
         "email": "hello@lauramilman.com",
-        "button_text": "Book a Consultation",
+        "button_text": "Book a private viewing",
         "button_url": "/pages/private-clients",
-        "note": "Complimentary · No obligation"
+        "note": "New York City or by video call"
       }
     },
     "estate-edit": {
@@ -1677,13 +1490,13 @@
     }
   },
   "order": [
-    "holiday",
     "holiday-editorial",
     "shop-links",
     "hero",
     "trust-strip",
     "ring-builder",
     "meet-laura",
+    "private-clients",
     "finished-engagement-rings",
     "halo-engagement-rings",
     "oval-engagement-rings",
@@ -1693,6 +1506,7 @@
     "diamond-wedding-bands",
     "eternity-wedding-bands",
     "reviews",
+    "email-signup",
     "estate-edit",
     "gold",
     "chains-carousel",
@@ -1700,7 +1514,6 @@
     "pre-owned",
     "gifts-by-occasion",
     "diamond-edit",
-    "diamond-search",
-    "private-clients"
+    "diamond-search"
   ]
 }

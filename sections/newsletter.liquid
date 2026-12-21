@@ -3,7 +3,7 @@
   Espresso background, two-column layout with Shopify customer form
 {%- endcomment -%}
 
-<section class="lm-newsletter" aria-label="Newsletter signup">
+<section class="lm-newsletter{% if request.page_type == 'index' %} lm-newsletter--compact{% endif %}" aria-label="Newsletter signup">
   <div class="lm-newsletter__container">
 
     <div class="lm-newsletter__text">
@@ -45,6 +45,23 @@
   .lm-newsletter {
     background: var(--espresso, #2C1810);
     padding: 5rem 2rem;
+  }
+
+  .lm-newsletter--compact {
+    padding: 28px 20px;
+  }
+
+  .lm-newsletter--compact .lm-newsletter__container {
+    gap: 16px;
+  }
+
+  .lm-newsletter--compact .lm-newsletter__title {
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    margin-bottom: 6px;
+  }
+
+  .lm-newsletter--compact .lm-newsletter__desc {
+    font-size: 14px;
   }
 
   .lm-newsletter__container {

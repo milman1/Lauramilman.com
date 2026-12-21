@@ -56,13 +56,19 @@ describe('homepage consultation and reviews', () => {
     const reviews = themeFile('sections/lmh-reviews.liquid');
 
     expect(home.sections['private-clients'].type).toBe('lmh-private-band');
-    expect(home.sections['private-clients'].settings?.button_text).toBe('Book a Consultation');
-    expect(home.order.indexOf('private-clients')).toBe(home.order.length - 1);
-    expect(home.order.indexOf('private-clients')).toBeGreaterThan(home.order.indexOf('meet-laura'));
+    expect(home.sections['private-clients'].settings?.button_text).toBe('Book a private viewing');
+    expect(home.sections['private-clients'].settings?.note).toBe('New York City or by video call');
+    expect(home.order.indexOf('private-clients')).toBe(home.order.indexOf('meet-laura') + 1);
+    expect(home.order.indexOf('email-signup')).toBe(home.order.indexOf('reviews') + 1);
+    expect(themeFile('sections/header.liquid')).toContain('10 percent off loose diamonds with');
+    expect(themeFile('sections/header.liquid')).toContain('10 percent off bridal, applied automatically');
+    expect(themeFile('sections/header.liquid')).not.toContain('10% off loose diamonds');
     expect(home.sections.reviews.type).toBe('lmh-reviews');
     expect(home.sections.reviews.settings?.title).toBe('Recent reviews');
-    expect(home.sections.reviews.settings?.embed_id).toBe('25717519');
-    expect(reviews).toContain('sk-ww-google-reviews');
+    expect(home.sections.reviews.settings?.embed_id).toBeUndefined();
+    expect(reviews).toContain('lmny.store_reviews');
+    expect(reviews).not.toContain('sk-ww-google-reviews');
+    expect(reviews).not.toContain('sociablekit');
     expect(JSON.stringify(home.sections.reviews)).not.toContain('Alexandra K.');
   });
 });

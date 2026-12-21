@@ -424,9 +424,11 @@ def test_reviews_are_branded_cards_of_real_reviews_only() -> None:
     review_sections = [s for s in sections.values() if s["type"] in ("lmh-reviews", "client-reviews", "google-reviews-strip")]
     # One reviews section on the homepage: never both, never neither.
     assert len(review_sections) == 1
-    # The live Google widget shows reviews word for word; branded cards stay
-    # hidden until a real review is entered.
-    assert "sk-ww-google-reviews" in (ROOT / "sections/lmh-reviews.liquid").read_text()
+    # Homepage reviews are native cards from the store-reviews metafield.
+    reviews = (ROOT / "sections/lmh-reviews.liquid").read_text()
+    assert "lmny.store_reviews" in reviews
+    assert "sk-ww-google-reviews" not in reviews
+    assert "sociablekit" not in reviews
     liquid = (ROOT / "sections/client-reviews.liquid").read_text()
     assert "{%- if cr_count > 0 -%}" in liquid
     assert "sociablekit" not in liquid

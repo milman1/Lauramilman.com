@@ -362,6 +362,26 @@
 .lmh-reviews__head > div { display: flex; flex-direction: column; gap: 8px; }
 .lmh-reviews .lmh-h2 { font-size: clamp(30px, 2.64vw, 36px); line-height: 1.05; }
 .lmh-reviews__widget { min-height: 0; overflow: hidden; }
+.lmh-reviews--native {
+  max-width: none;
+  width: auto;
+  margin: 0;
+  padding: 40px var(--lmh-gutter);
+  background: var(--lmh-ivory);
+  color: var(--lmh-espresso);
+}
+.lmh-reviews--native .lmh-h2 { color: var(--lmh-espresso); }
+.lmh-reviews--native .lmh-eyebrow,
+.lmh-reviews--native .lmh-arrow { color: var(--lmh-bronze) !important; }
+.lmh-reviews__score { margin: 0 0 18px; font-size: 15px; color: var(--lmh-body); }
+.lmh-reviews__quotes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.lmh-reviews__quotes li { background: var(--lmh-cream); border: 1px solid var(--lmh-line); padding: 20px; }
+.lmh-reviews__quotes blockquote { margin: 0 0 12px; font-family: var(--lmh-serif); font-size: 22px; line-height: 1.3; color: var(--lmh-espresso); }
+.lmh-reviews__quotes p { margin: 0; font-size: 12px; color: var(--lmh-muted); }
+@media (max-width: 749px) {
+  .lmh-reviews--native { padding-left: 20px; padding-right: 20px; }
+  .lmh-reviews__quotes { grid-template-columns: 1fr; }
+}
 
 /* =============================================================
    TABLET
@@ -694,7 +714,7 @@
   .lmh-row__scrollnav { display: none; }
   .lmh-row__extra-track { gap: 12px; margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; }
   .lmh-row__extra-track > li,
-  .lmh-row--navy .lmh-row__extra-track > li { flex-basis: 168px; }
+  .lmh-row--navy .lmh-row__extra-track > li { flex-basis: 42vw; }
 }
 
 /* shelf: tabs plus a swipeable row of in-stock pieces */
@@ -719,7 +739,7 @@
   .lmh-shelf { padding: 44px 20px; gap: 18px; }
   .lmh-shelf__arrows { display: none; }
   .lmh-shelf__track { gap: 12px; margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; }
-  .lmh-shelf__item { flex-basis: 168px; }
+  .lmh-shelf__item { flex-basis: 42vw; }
   .lmh-shelf .lmh-card__title { font-size: 17px; }
 }
 
@@ -754,7 +774,61 @@
   .lmh-carousel--featured .lmh-shelf__head > div:first-child { flex-basis: 100%; }
   .lmh-carousel--featured .lmh-carousel__link { margin-inline: 0 auto; }
   .lmh-carousel--featured .lmh-shelf__track { margin-inline: 0; padding-inline: 0; scroll-padding-inline: 0; }
-  .lmh-carousel--featured .lmh-shelf__item { flex-basis: calc((100% - 12px) / 2); }
+  .lmh-carousel .lmh-shelf__head > .lmh-shelf__arrows,
+  .lmh-carousel--featured .lmh-shelf__head > .lmh-shelf__arrows { display: none; }
+  .lmh-carousel--featured .lmh-shelf__track { margin-inline: -20px; padding-inline: 20px; scroll-padding-inline: 20px; }
+  .lmh-carousel--featured .lmh-shelf__item { flex-basis: 42vw; }
+}
+
+@media (max-width: 749px) {
+  #shopify-pc__banner.shopify-pc__banner__dialog,
+  .shopify-pc__banner.shopify-pc__banner__dialog {
+    top: auto !important;
+    right: 8px !important;
+    bottom: 8px !important;
+    left: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible;
+    transform: none !important;
+    padding: 8px 10px !important;
+  }
+  #shopify-pc__banner .shopify-pc__banner__wrapper,
+  .shopify-pc__banner .shopify-pc__banner__wrapper {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 8px;
+  }
+  #shopify-pc__banner .shopify-pc__banner__body p,
+  .shopify-pc__banner .shopify-pc__banner__body p {
+    display: none;
+  }
+  #shopify-pc__banner .shopify-pc__banner__body h2,
+  .shopify-pc__banner .shopify-pc__banner__body h2 {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  #shopify-pc__banner .shopify-pc__banner__btns,
+  .shopify-pc__banner .shopify-pc__banner__btns {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-left: auto;
+  }
+  #shopify-pc__banner .shopify-pc__banner__btn-manage-prefs,
+  .shopify-pc__banner .shopify-pc__banner__btn-manage-prefs {
+    display: none !important;
+  }
+  #shopify-pc__banner button,
+  .shopify-pc__banner button {
+    min-height: 36px !important;
+    padding: 6px 10px !important;
+  }
 }
 
 /* warm variants: espresso is kept for the banner and the footer */
