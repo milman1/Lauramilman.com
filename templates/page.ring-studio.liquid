@@ -1,0 +1,45 @@
+{% layout none %}
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ring Studio | Laura Milman New York</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="{{ shop.url }}{{ page.url }}">
+<style>
+*{box-sizing:border-box}body{--line:#dfd7cf;margin:0;color:#35241b;background:#fffdf9;font:15px/1.4 Arial,sans-serif}header{display:flex;justify-content:space-between;align-items:center;padding:18px 5%;border-bottom:1px solid var(--line)}header a:first-child{font:26px Georgia;text-decoration:none}.label{font-size:11px;letter-spacing:2px;text-transform:uppercase}button,a{font:inherit;cursor:pointer;color:inherit}button{border:none;background:none}h1{font:normal 40px/1.08 Georgia;margin:16px 0}button:hover,.link{text-decoration:underline;text-underline-offset:4px}.spec,.row{display:flex;justify-content:space-between;gap:8px;align-items:center}.spec{padding:12px 0;border-bottom:1px solid var(--line)}.muted,small{font-size:13px;color:#66594d}.cta{display:block;background:#39261e;color:white;padding:16px;text-align:center;text-decoration:none}.link{font-size:14px}#catalog select{max-width:100%}#detail>div{min-width:0}#cards button{min-width:0}#cards button span{overflow-wrap:anywhere}
+</style></head><body><header><a href="{{ routes.root_url }}">Laura <i>Milman</i></a><a href="/pages/contact">Ask Laura ↗</a></header>
+<noscript><a href="{{ page.url }}">Return to the ring builder</a></noscript>
+<style>
+#catalog{max-width:1280px;margin:auto;padding:26px 4% 70px}#catalog h1{font-size:clamp(30px,4vw,46px)}#catalog select,#catalog input{border:1px solid #ccbeb1;width:100%;background:white;color:inherit;font:inherit;padding:11px;border-radius:3px;min-width:0}
+#catalog label{display:block;font-size:13px;margin:14px 0 5px}#catalog .filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:18px 0}
+#cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 14px;margin:20px 0}
+#cards button{text-align:left;display:flex;flex-direction:column;gap:7px;line-height:1.4;font-size:14px;padding:0}
+#cards img,#detail img,#detail video{width:100%;aspect-ratio:1;object-fit:contain;background:#f6f2eb;mix-blend-mode:multiply}
+#cards small{color:#766454}#detail{display:grid;grid-template-columns:1.1fr 1fr;gap:5%;margin:24px 0}#catalog [hidden],body [hidden]{display:none!important}#catalog .row{flex-wrap:wrap}#catalog .link{display:inline-block;margin:6px 0}#catalog p{line-height:1.5}#catalog .cta{margin-top:15px}#catalog .spec span:last-child{text-align:right}#catalog button:disabled{opacity:.4}#catalog .cta:disabled{cursor:default}
+@media(max-width:760px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#catalog .filters{grid-template-columns:1fr 1fr}#catalog input{grid-column:span 2}#detail{display:block}#detail img,#detail video{max-height:310px}#catalog{padding:18px 5% 60px}#cards button{font-size:12px}#catalog .spec{font-size:13px}}
+</style>
+<section id="catalog" hidden>
+<div class="row"><span class="label">The setting collection</span><a href="{{ page.url }}" class="link">Back to builder</a></div>
+<div id="list">
+<h1>Start with a setting</h1>
+<p id="source"></p>
+<div class="filters"><input type="search" id="term" placeholder="Search settings" aria-label="Search settings"><select id="shape" aria-label="Shape"><option value="">All shapes</option></select><select id="order" aria-label="Price order"><option value="low">Lowest price</option><option value="high">Highest price</option></select></div>
+<div id="count" role="status"></div><div id="cards"></div>
+<div class="row"><button id="before" class="link">← Previous</button><span id="num"></span><button id="after" class="link">Next →</button></div>
+</div>
+<div id="item" hidden>
+<button class="link" id="backlist">← All settings</button>
+<div id="detail"><div id="visual"></div><div>
+<h1 id="name"></h1><p id="ref"></p>
+<label for="metal">Metal</label><select id="metal"></select>
+<label for="finger">US ring size</label><select id="finger"></select>
+<label for="origin">Center diamond</label><select id="origin"><option>Lab-Grown</option><option>Natural</option></select>
+<label for="weight">Center weight</label><select id="weight"><option value="">All carat weights</option><option value="0">Under 1 ct</option><option value="1">1 to 1.99 ct</option><option value="2" selected>2 to 2.99 ct</option><option value="3">3 to 3.99 ct</option><option value="4">4 to 4.99 ct</option><option value="5">5 ct and above</option></select>
+<label for="stone">Select a diamond</label><select id="stone"></select>
+<div class="row" id="paging"><button id="less" class="link">← Previous diamonds</button><button id="more" class="link">More diamonds →</button></div>
+<div id="quote" aria-live="polite"></div>
+<p class="muted">The photograph illustrates the setting. The center diamond is priced separately and may look different. Laura must confirm dimensions, fit and availability. Taxes and discounts are excluded.</p>
+<a id="check" class="cta" rel="noopener">Review your ring →</a>
+<div class="row"><a class="link" id="product" target="_blank" rel="noopener">View setting ↗</a><a class="link" id="loose" target="_blank" rel="noopener">View diamond ↗</a></div>
+<p id="warning" role="status"></p>
+</div></div></div></section>
+<script src="{{ 'lmny-setting-catalog.js' | asset_url }}" defer></script></body></html>

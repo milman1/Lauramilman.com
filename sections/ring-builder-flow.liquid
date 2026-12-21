@@ -10,6 +10,9 @@
   <div class="intro">
     <h1>{{ 'ring_flow.title' | t }}</h1>
     <p class="quiet">{{ 'ring_flow.intro' | t }}</p>
+    {% if cart.currency.iso_code == 'USD' %}
+      <a href="{{ page.url }}?view=ring-studio" style="display:inline-block;padding:8px 12px;text-decoration:underline;text-underline-offset:4px">Browse all settings in the Ring Studio →</a>
+    {% endif %}
     <nav aria-label="{{ 'ring_flow.title' | t | escape }}">
       <span data-stage="1" class="active">1 · {{ 'ring_flow.choose' | t }}</span>
       <span data-stage="2">2 · {{ 'ring_flow.pair' | t }}</span>
@@ -107,7 +110,8 @@
       "pear":{{ 'lmny-inspiration-pear.webp' | asset_url | json }}
     },"apiBase":{{ section.settings.api_base_url | json }},"apiKey":{{ section.settings.api_anon_key | json }},"currency":{{ cart.currency.iso_code | default: shop.currency | json }},"root":{{ routes.root_url | json }},"cartUrl":{{ routes.cart_url | json }},"contact":{{ section.settings.contact_url | default: '/pages/contact' | json }},"appointment":{{ section.settings.appointment_url | default: '/pages/private-clients' | json }},"virtualMeeting":{{ section.settings.virtual_meeting_url | default: 'https://calendly.com/hello-lauramilman/virtual-meeting' | json }},"sizeGuide":{{ section.settings.size_guide_url | default: '/pages/ring-size-guide' | json }},"settings":[
       {% assign setting_emitted = false %}
-      {% for ring in settings_collection.products limit: 50 %}
+      {% paginate settings_collection.products by 150 %}
+      {% for ring in settings_collection.products %}
         {% capture ring_shape %}{% render 'center-stone-shape', product: ring %}{% endcapture %}
         {% assign ring_shape = ring_shape | strip %}
         {% if ring.available and ring.tags contains 'ring-setting' and ring_shape != blank %}
@@ -115,7 +119,7 @@
           {% assign setting_emitted = true %}
         {% endif %}
       {% endfor %}
-    ],"bands":[
+    ],"catalogPath":{{ settings_collection.url | json }},"catalogPages":{{ paginate.pages | json }}{% endpaginate %},"bands":[
       {% assign band_emitted = false %}
       {% assign band_collections = 'wedding-bands,mens-wedding-bands' | split: ',' %}
       {% for band_collection in band_collections %}
