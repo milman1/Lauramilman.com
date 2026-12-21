@@ -15,7 +15,7 @@
 #cards button{text-align:left;display:flex;flex-direction:column;gap:7px;line-height:1.4;font-size:14px;padding:0}
 #cards img,#detail img,#detail video{width:100%;aspect-ratio:1;object-fit:contain;background:#f6f2eb;mix-blend-mode:multiply}
 #cards small{color:#766454}#detail{display:grid;grid-template-columns:1.1fr 1fr;gap:5%;margin:24px 0}#catalog [hidden],body [hidden]{display:none!important}#catalog .row{flex-wrap:wrap}#catalog .link{display:inline-block;margin:6px 0}#catalog p{line-height:1.5}#catalog .cta{margin-top:15px}#catalog .spec span:last-child{text-align:right}#catalog button:disabled{opacity:.4}#catalog .cta:disabled{cursor:default}
-@media(max-width:760px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#catalog .filters{grid-template-columns:1fr 1fr}#catalog input{grid-column:span 2}#detail{display:block}#detail img,#detail video{max-height:310px}#catalog{padding:18px 5% 60px}#cards button{font-size:12px}#catalog .spec{font-size:13px}}
+@media(max-width:760px){#catalog #name{font-size:29px}#catalog select,#catalog input{font-size:16px}#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#catalog .filters{grid-template-columns:1fr 1fr}#catalog input{grid-column:span 2}#detail{display:block}#detail img,#detail video{max-height:310px}#catalog{padding:18px 5% 60px}#cards button{font-size:12px}#catalog .spec{font-size:13px}}
 </style>
 <section id="catalog" hidden>
 <div class="row"><span class="label">The setting collection</span><a href="{{ page.url }}" class="link">Back to builder</a></div>
@@ -35,6 +35,7 @@
 <label for="origin">Center diamond</label><select id="origin"><option>Lab-Grown</option><option>Natural</option></select>
 <label for="weight">Center weight</label><select id="weight"><option value="">All carat weights</option><option value="0">Under 1 ct</option><option value="1">1 to 1.99 ct</option><option value="2" selected>2 to 2.99 ct</option><option value="3">3 to 3.99 ct</option><option value="4">4 to 4.99 ct</option><option value="5">5 ct and above</option></select>
 <label for="stone">Select a diamond</label><select id="stone"></select>
+<button type="button" class="link" id="retry" hidden>Retry diamond search</button>
 <div class="row" id="paging"><button id="less" class="link">← Previous diamonds</button><button id="more" class="link">More diamonds →</button></div>
 <div id="quote" aria-live="polite"></div>
 <p class="muted">The photograph illustrates the setting. The center diamond is priced separately and may look different. Laura must confirm dimensions, fit and availability. Taxes and discounts are excluded.</p>

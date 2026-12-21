@@ -62,7 +62,27 @@ function pick(s){
  changeMetal();load(1)
 }
 function changeMetal(){options('finger',[['','Choose ring size'],...selected.variants.filter(([t])=>(t.split(' / ')[1]||'')===$('metal').value).map(([t])=>[t,t.split(' / ')[0]])]);quote()}
+async function diamondPage(query, id) {
+  const key = config.apiKey;
+  const headers = key ? { apikey:key, Authorization:'Bearer '+key } : {};
+  for(let attempt=0;attempt<2;attempt++) {
+    if(id!==generation) return;
+    try {
+      const res=await fetch(config.apiBase+'?'+query,{headers,signal:AbortSignal.timeout(12000)});
+      if(res.ok) return await res.json();
+      if(![408,429,500,502,503,504].includes(res.status) || attempt) throw Error('Search unavailable');
+      const wait=Number(res.headers.get('Retry-After') || 1);
+      if(!Number.isFinite(wait) || wait>3) throw Error('Try again later');
+      await new Promise(done=>setTimeout(done,Math.max(500,1000*wait)));
+    } catch(error) {
+      if(attempt || !['TypeError','TimeoutError'].includes(error.name)) throw error;
+      await new Promise(done=>setTimeout(done,600));
+    }
+  }
+}
+$('retry').onclick=()=>load(dp);
 async function load(n){
+ $('retry').hidden=true;
  const id=++generation,origin=$('origin').value,s=selected;dp=n;diamonds=[];options('stone',[['','Loading…']]);$('paging').hidden=true;quote();
  try{
  {
@@ -72,14 +92,13 @@ async function load(n){
    if(+weight>0) q.set('min_carat',weight);
    if(+weight<5) q.set('max_carat',String(+weight+0.99));
  }
- const key=config.apiKey;
- const res=await fetch(config.apiBase+'?'+q,{headers:key?{apikey:key,Authorization:'Bearer '+key}:{},signal:AbortSignal.timeout(12000)});
- if(!res.ok)throw Error();const result=await res.json();if(generation!==id)return;
+ const result=await diamondPage(q,id);
+ if(generation!==id)return;
  diamonds=result.stones.filter(x=>x.shape===s.shape&&(x.kind===kind || (kind==='lab'&&x.kind==='lab-grown'))&&Number(x.retail_usd)>0).map(x=>({title:[x.carat+' ct',x.color,x.clarity,x.lab].join(' · '),price:+x.retail_usd,handle:x.handle||(kind==='natural'?'nd-':'lg-')+String(x.stock_ref).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}));
  $('paging').hidden=result.total_pages<=1;$('less').disabled=n<=1;$('more').disabled=n>=result.total_pages
  }
  options('stone',diamonds.length?diamonds.map((x,k)=>[k,fmt(x.price)+' · '+x.title]):[['','No matching diamonds']]);
- }catch{if(generation!==id)return;options('stone',[['','Unable to load diamonds']])}
+ }catch{if(generation!==id)return;options('stone',[['','Unable to load diamonds']]);$('retry').hidden=false}
  quote()
 }
 function quote(){
@@ -88,7 +107,7 @@ function quote(){
  $('loose').hidden=!a;if(a)$('loose').href=shop+'/products/'+a.handle;
  const manual=s.handle==='oval-hidden-halo-engagement-ring-setting-in-18k-yellow-gold-0-11-ct';
  $('check').hidden=!a||!v||manual;
- $('warning').textContent=manual?'Contact Laura to confirm fit before proceeding.':!v?'Choose a ring size to review.':'';
+ $('warning').textContent=manual?'Contact Laura to confirm fit before proceeding.':!a?'':!v?'Choose a ring size to review.':'';
  if(a&&v&&!manual){const u=new URL(shop+'/pages/ring-builder');u.search=new URLSearchParams({setting:s.handle,diamond:a.handle,step:'review'});u.hash='build='+encodeURIComponent(JSON.stringify({v:1,setting:s.handle,diamond:a.handle,size:v[0].split(' / ')[0],options:$('metal').value?['',$('metal').value]:[''],engraving:'',font:'block',date:'',bands:[]}));$('check').href=u}
 }
 $('weight').onchange=()=>load(1);$('metal').onchange=changeMetal;$('origin').onchange=()=>load(1);$('less').onclick=()=>load(dp-1);$('more').onclick=()=>load(dp+1);$('finger').onchange=$('stone').onchange=quote;
