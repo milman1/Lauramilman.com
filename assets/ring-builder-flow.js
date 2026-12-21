@@ -1,10 +1,21 @@
 (function () {
   'use strict';
-  function initialize() {
+  async function initialize() {
     const root = document.getElementById('lmny-ring-builder');
     if (!root || root.dataset.initialized) return;
     root.dataset.initialized = 'true';
     const cfg = JSON.parse(root.querySelector('[data-flow-config]').textContent);
+    if (cfg.catalogPath && cfg.catalogPages > 1) {
+      try {
+        cfg.settings = await fullSettings(cfg.catalogPath);
+      } catch {
+        const notice = document.createElement('p');
+        notice.setAttribute('role','alert');
+        notice.textContent = 'Only part of the setting collection loaded. Refresh to retry.';
+        root.prepend(notice);
+      }
+      if (!root.isConnected) return;
+    }
     const main = root.querySelector('[data-flow-main]');
     const aside = root.querySelector('[data-flow-summary]');
     const status = root.querySelector('[data-flow-status]');
@@ -3692,6 +3703,30 @@
     window.addEventListener('popstate', () => { location.reload(); });
     restore();
   }
+async function fullSettings(path) {
+  const found = new Map();
+  const read = async page => {
+    const url = new URL(path, location.origin);
+    url.searchParams.set('view','studio-settings');
+    url.searchParams.set('page',page);
+    const res = await fetch(url,{cache:'no-store',signal:AbortSignal.timeout(12000)});
+    if(!res.ok) throw Error('Catalog unavailable');
+    const data = await res.json();
+    if(data.page !== page || !Number.isInteger(data.pages) || !Array.isArray(data.items)) throw Error('Invalid page');
+    return data;
+  };
+  const first = await read(1);
+  function add(data) {
+    if(data.pages !== first.pages) throw Error('Catalog changed');
+    for(const x of data.items) if(x.available && x.setting && x.shape && x.image && x.variants.some(v=>v.available && v.price>0)) found.set(x.handle,x);
+  }
+  add(first);
+  for(let n=2;n<=first.pages;n+=3) {
+    const group=await Promise.all(Array.from({length:Math.min(3,first.pages-n+1)},(_,k)=>read(n+k)));
+    group.forEach(add);
+  }
+  return Array.from(found.values());
+}
   initialize();
   document.addEventListener('shopify:section:load', initialize);
 })();

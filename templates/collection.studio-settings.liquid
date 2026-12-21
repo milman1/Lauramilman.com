@@ -1,0 +1,15 @@
+{% layout none %}
+{% paginate collection.products by 48 %}
+{"page":{{ paginate.current_page | json }},"pages":{{ paginate.pages | json }},"items":[
+{% assign emitted = false %}
+{% for ring in collection.products %}
+  {% if ring.available and ring.tags contains 'ring-setting' %}
+    {% capture shape %}{% render 'center-stone-shape', product: ring %}{% endcapture %}
+    {% assign shape = shape | strip %}
+    {% if shape != blank %}
+      {% if emitted %},{% endif %}{% render 'ring-flow-product-data', product: ring %}
+      {% assign emitted = true %}
+    {% endif %}
+  {% endif %}
+{% endfor %}]}
+{% endpaginate %}

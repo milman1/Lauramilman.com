@@ -10,7 +10,7 @@
   assign shapes = 'Round,Princess,Cushion,Emerald,Oval,Radiant,Asscher,Marquise,Heart,Pear' | split: ','
   assign found = ''
   assign stated = product.metafields.custom.diamond_shape.value | strip | downcase
-  if stated == 'elongated cushion'
+  if stated == 'elongated cushion' or stated == 'cushion brilliant'
     assign stated = 'cushion'
   endif
   if stated != blank
