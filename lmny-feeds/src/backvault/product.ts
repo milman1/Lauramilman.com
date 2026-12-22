@@ -1,3 +1,4 @@
+import { diamondWeightPhrase } from './facts.js';
 import { googleShoppingMetafields } from '../googleShopping.js';
 import { contentHash } from '../hash.js';
 import { taxonomyGidForProductType } from '../taxonomy.js';
@@ -8,7 +9,7 @@ import { documentationParagraph, ESTATE_DOCUMENT_KEYS, mergeEstateDocumentation,
 export { ESTATE_DOCUMENT_KEYS, type EstateDocumentation } from './documentation.js';
 import { assertHouseSettingSkuNotInFeed } from '../settingCenterShape.js';
 import { buildJewelryListing, conditionMetafield } from './listing.js';
-import type { BackVaultItem } from './types.js';
+import type { BackVaultItem, ExtractedSpecs } from './types.js';
 import { videoMetafields, type VideoRecord } from './video.js';
 
 /**
@@ -92,7 +93,7 @@ export function metafieldsFor(item: BackVaultItem, hash: string, syncedAt: strin
     namespace: c,
     key: 'condition',
     type: 'single_line_text_field',
-    value: conditionMetafield(item.specs.condition),
+    value: conditionMetafield(item.specs.condition, Boolean(item.specs.signed)),
   });
   const listing = buildJewelryListing(item);
   fields.push({
@@ -179,9 +180,10 @@ export interface ExistingProduct {
 
 // Apply presentation at the write boundary. Keep the source hash stable so a
 // template change alone never rewrites the entire one-of-one catalogue.
-function estateCopy(
+export function estateCopy(
   listing: ReturnType<typeof buildJewelryListing>,
   documentation: EstateDocumentation,
+  specs?: ExtractedSpecs,
 ) {
   const facts = listing.descriptionHtml.replace(/<p>Authenticated and hand-inspected[^<]*<\/p>$/, '');
   const descriptionHtml = [
@@ -194,14 +196,19 @@ function estateCopy(
   const name = listing.title.replace(/^Pre-Owned /, '');
   const suffix = watch ? ' | Pre-Owned Watch' : ' | Estate Jewelry';
   const short = watch ? name.replace(/ Watch$/i, '') : name;
-  const compact = short.replace(/\b(?:18K|14K|Platinum|Yellow Gold|White Gold|Rose Gold)\b/gi, '')
+  // Remove paired metal phrases as a unit without stripping brand ampersands.
+  const metal = '(?:platinum|(?:18K|14K)\\s+(?:yellow|white|rose|pink|two[- ]tone)\\s+gold|(?:18K|14K)\\s+gold)';
+  const compact = short.replace(new RegExp('\\b'+metal+'(?:\\s*(?:&|and)\\s*'+metal+')*\\b','gi'), '')
     .replace(/\s+/g, ' ').trim();
-  const title = [listing.seoTitle, short + suffix, name, compact + suffix]
+  const title = [listing.seoTitle, short + suffix, name, compact + suffix, compact]
     .find((s) => s.length <= 60 && (watch || s.split(' |')[0]?.endsWith(name.split(' ').pop() ?? '')))
     ?? listing.seoTitle;
   const full = listing.title + (watch ? '. Authenticated before listing.' : '. Authenticated by Laura Milman New York.');
   const description = full.length <= 160 ? full : watch ? listing.title.slice(0, 125).replace(/\s+\S*$/, '') + '. Authenticated before listing.' : listing.seoDescription;
-  return { descriptionHtml, seo: { title, description } };
+  const fact = specs?.diamondWeight ? diamondWeightPhrase(specs.diamondWeight) + '.' : specs?.measurements ? specs.measurements.replace(/\.$/, '') + '.' : '';
+  const closer = watch ? 'Authenticated before listing.' : 'Authenticated by Laura Milman New York.';
+  const enriched = [listing.title + '.', fact, closer].filter(Boolean).join(' ');
+  return { descriptionHtml, seo: { title, description: enriched.length <= 160 ? enriched : description } };
 }
 
 /**
@@ -252,7 +259,7 @@ export function buildProductSetInput(
     documentation.push({ namespace: CUSTOM_NAMESPACE, key, type: field.type, value: field.value });
   }
 
-  const copy = estateCopy(listing, effectiveDocumentation);
+  const copy = estateCopy(listing, effectiveDocumentation, item.specs);
   assertScrubbed({ description: copy.descriptionHtml, seoTitle: copy.seo.title, seoDescription: copy.seo.description });
   const input: Record<string, unknown> = {
     handle,

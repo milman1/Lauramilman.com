@@ -210,6 +210,9 @@
   endif
 
   assign spec_defs = 'brand:Brand,model:Model,reference:Reference,year:Year,diamond_shape:Diamond Shape,carat_weight:Carat Weight,case_size:Case Size,metal:Metal,metal_weight:Metal Weight,measurements:Measurements,dial:Dial,bezel:Bezel,bracelet:Bracelet,clarity:Clarity,color:Color,condition:Condition,condition_grade:Condition Grade,setting_style:Setting Style,length:Length,box:Box,papers:Papers,authentication_document:Certificate,grading_report:Grading report,accessories:Accessories,original_tag:Original Tag,link:Link,stock_number:Stock #' | split: ','
+  if product.tags contains 'estate-feed' or product.tags contains 'backvault-feed'
+    assign spec_defs = 'brand:Brand,model:Model,reference:Reference,year:Year,diamond_weight:Diamond Weight,gemstones:Gemstones,metal_type:Metal,metal_weight:Metal Weight,measurements:Measurements,case_size:Case Size,dial:Dial,bezel:Bezel,bracelet:Bracelet,condition:Condition,condition_grade:Condition Grade,box:Box,papers:Papers,authentication_document:Certificate,grading_report:Grading report,accessories:Accessories' | split: ','
+  endif
   if finished_ring_layout and is_watch != 'true'
     # Historical imports mix center weights and totals. Only use a specific label with evidence.
     assign ring_basis = product.metafields.custom.carat_weight_basis.value | downcase

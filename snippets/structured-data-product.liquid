@@ -66,6 +66,9 @@ in metafields, so nothing is parsed or inferred from the title.
   endif
 
   assign prop_defs = 'model:Model,reference:Reference,year:Year,diamond_shape:Diamond shape,carat_weight:Carat weight,case_size:Case size,metal:Metal,dial:Dial,bezel:Bezel,bracelet:Bracelet,color:Color,clarity:Clarity,cut:Cut,condition:Condition,condition_grade:Condition grade,setting_style:Setting style,length:Length,box:Box,papers:Papers,authentication_document:Certificate,grading_report:Grading report,accessories:Accessories' | split: ','
+  if product.tags contains 'estate-feed' or product.tags contains 'backvault-feed'
+    assign prop_defs = 'model:Model,reference:Reference,year:Year,diamond_weight:Diamond weight,gemstones:Gemstones,metal_type:Metal,metal_weight:Metal weight,measurements:Measurements,case_size:Case size,dial:Dial,bezel:Bezel,bracelet:Bracelet,condition:Condition,condition_grade:Condition grade,box:Box,papers:Papers,authentication_document:Certificate,grading_report:Grading report,accessories:Accessories' | split: ','
+  endif
   if product.metafields.custom.carat_weight_basis.value == 'total'
     assign prop_defs = prop_defs | join: ',' | replace: 'carat_weight:Carat weight', 'carat_weight:Total carat weight,center_diamond_weight:Center diamond weight,side_diamond_weight:Side diamonds total weight' | split: ','
   endif

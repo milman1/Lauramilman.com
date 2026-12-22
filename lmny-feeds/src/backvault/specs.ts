@@ -1,3 +1,4 @@
+import { explicitDiamondWeight, sourceConflicts, sourceLines, statedStoneWeights } from './facts.js';
 import type { ExtractedSpecs } from './types.js';
 
 /**
@@ -12,8 +13,6 @@ import type { ExtractedSpecs } from './types.js';
 const METAL_PATTERN = /\b(1[0-9]|2[0-4])\s?k(?:t)?\.?\s*(yellow|white|rose|pink|two[\s-]?tone)?\s*gold\b|\bplatinum\b|\bsterling\s+silver\b|\bpalladium\b/i;
 
 const METAL_WEIGHT_PATTERN = /\b(\d+(?:\.\d+)?)\s*(grams?|gr\.?|g|dwt)\b/i;
-
-const DIAMOND_WEIGHT_PATTERN = /\b(\d+(?:\.\d+)?)\s*(?:cttw|ctw|cts|ct|carats?)\b(?!\s*gold)/i;
 
 const MEASUREMENTS_PATTERN = /\b(\d+(?:\.\d+)?\s?(?:x|×)\s?\d+(?:\.\d+)?(?:\s?(?:x|×)\s?\d+(?:\.\d+)?)?\s?mm)\b|\b(\d+(?:\.\d+)?\s?(?:inches|in\.|"))\b|\bsize\s+(\d+(?:\.\d+)?)\b/i;
 
@@ -30,8 +29,7 @@ const NOTE_MAX = 300;
 const ERA_PATTERN =
   /\b(art\s*deco|art\s*nouveau|victorian|edwardian|georgian|retro|mid[\s-]?century|belle\s*epoque|vintage|antique|contemporary|modern)\b|\bc(?:irca)?\.?\s*(19\d{2}|20\d{2})s?\b/i;
 
-const CONDITION_PATTERN =
-  /\b(pre[\s-]?owned|excellent(?:\s+condition)?|very\s+good(?:\s+condition)?|good(?:\s+condition)?|mint(?:\s+condition)?|new(?:\s+with\s+tags)?|estate\s+condition)\b/i;
+const CONDITION_PATTERN = /\b(pre[\s-]?owned|(?:excellent|very\s+good|good|mint|estate)\s+condition)\b/i;
 
 const GEMSTONES: string[] = [
   'emerald',
@@ -57,6 +55,13 @@ const GEMSTONES: string[] = [
   'morganite',
   'alexandrite',
   'chrysoprase',
+  'quartz',
+  'tsavorite',
+  'agate',
+  'malachite',
+  'hematite',
+  'chrysoberyl',
+  'beryl',
 ];
 const GEMSTONE_PATTERN = new RegExp(`\\b(${GEMSTONES.join('|')})s?\\b`, 'gi');
 
@@ -74,6 +79,12 @@ export function extractSpecs(title: string, bodyHtml: string | undefined): Extra
   const labeled = parseLabeledSpecs(bodyHtml ?? '');
   const text = `${title} ${toPlainText(bodyHtml ?? '')}`;
   const specs: ExtractedSpecs = { ...labeled };
+  for (const line of sourceLines(bodyHtml ?? '')) {
+    const m = line.match(/^(?:measurements|dimensions)\s*:\s*(.+)$/i);
+    if (m && !specs.measurements) specs.measurements = m[1];
+    const size = line.match(/\b(?:fits? (?:a |an )?)?(\d+(?:\.\d+)?)\s*[- ]inch(?:es)?\s+wrist\b/i);
+    if (size && !specs.measurements) specs.measurements = 'Wrist size '+size[1]+' inches';
+  }
 
   if (!specs.metalType) {
     const metal = text.match(METAL_PATTERN);
@@ -82,15 +93,13 @@ export function extractSpecs(title: string, bodyHtml: string | undefined): Extra
 
   if (!specs.metalWeight) {
     const metalWeight = text.match(METAL_WEIGHT_PATTERN);
-    if (metalWeight) specs.metalWeight = `${metalWeight[1]}g`;
+    if (metalWeight) specs.metalWeight = metalWeight[1] + (metalWeight[2]!.toLowerCase() === 'dwt' ? ' dwt' : 'g');
   }
 
-  if (!specs.diamondWeight) {
-    const diamondWeight = text.match(DIAMOND_WEIGHT_PATTERN);
-    if (diamondWeight && Number(diamondWeight[1]) > 0) {
-      specs.diamondWeight = `${diamondWeight[1]}ct`;
-    }
-  }
+  const diamondWeight = explicitDiamondWeight(bodyHtml ?? '');
+  if (diamondWeight) specs.diamondWeight = diamondWeight;
+
+  if (sourceConflicts(title, bodyHtml ?? '').includes('Diamond weight claims disagree')) delete specs.diamondWeight;
 
   if (!specs.measurements) {
     const wristSize = text.match(WRIST_SIZE_PATTERN);
@@ -98,7 +107,7 @@ export function extractSpecs(title: string, bodyHtml: string | undefined): Extra
       specs.measurements = `Wrist size ${wristSize[1]!.trim()}`;
     } else {
       const measurements = text.match(MEASUREMENTS_PATTERN);
-      if (measurements) specs.measurements = (measurements[1] ?? measurements[2] ?? measurements[3])?.trim();
+      if (measurements) specs.measurements = measurements[3] ? 'Size: '+measurements[3] : (measurements[1] ?? measurements[2])?.trim();
     }
   }
 
@@ -120,9 +129,13 @@ export function extractSpecs(title: string, bodyHtml: string | undefined): Extra
   }
 
   if (!specs.gemstones) {
-    const gemstoneHits = [...text.matchAll(GEMSTONE_PATTERN)].map((m) => m[1]!.toLowerCase());
+    const gemstoneHits = [...text.replace(/\brubies\b/gi, 'ruby').matchAll(GEMSTONE_PATTERN)].map((m) => m[1]!.toLowerCase());
     if (gemstoneHits.length > 0) {
-      const unique = [...new Set(gemstoneHits)].map((g) => g[0]!.toUpperCase() + g.slice(1));
+      const weights=statedStoneWeights(bodyHtml ?? '');
+      const unique = [...new Set(gemstoneHits)].map((g) => {
+        const amounts=[...new Set(weights.filter(w=>w.stone===g&&!w.bound&&!w.perStone).map(w=>w.amount))];
+        return g[0]!.toUpperCase() + g.slice(1) + (amounts.length===1 ? ' (approx. '+amounts[0]+' ct)' : '');
+      });
       specs.gemstones = unique.join(', ');
     }
   }
@@ -139,15 +152,10 @@ function parseLabeledSpecs(html: string): ExtractedSpecs {
     const label = match[1]!.trim().toLowerCase();
     const value = decodeEntities(match[2]!.replace(/\s+/g, ' ').trim());
     if (!value) continue;
-    if (label.includes('metal type')) {
+    if (label.includes('metal type') || label === 'metal') {
       specs.metalType = value;
-    } else if (label.includes('metal weight')) {
+    } else if (label.includes('metal weight') || label === 'gram weight') {
       specs.metalWeight = normalizeWeight(value);
-    } else if (label.includes('diamond weight') || label.includes('center diamond')) {
-      const amount = parseFloat(value);
-      if (Number.isFinite(amount) && amount > 0) {
-        specs.diamondWeight = /ct|carat/i.test(value) ? value : `${trimTrailingZeros(amount)}ct`;
-      }
     } else if (label.includes('measurement')) {
       specs.measurements = value;
     } else if (label === 'condition' || label.startsWith('condition')) {
@@ -166,11 +174,7 @@ function parseLabeledSpecs(html: string): ExtractedSpecs {
 
 function normalizeWeight(value: string): string {
   const m = value.match(/(\d+(?:\.\d+)?)/);
-  return m ? `${m[1]}g` : value;
-}
-
-function trimTrailingZeros(n: number): string {
-  return String(n);
+  return m ? m[1] + (/\bdwt\b/i.test(value) ? ' dwt' : 'g') : value;
 }
 
 function titleCaseEra(era: string): string {
