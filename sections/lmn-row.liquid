@@ -1,0 +1,29 @@
+{{ 'lmny-home.css' | asset_url | stylesheet_tag }}
+{{ 'lmn-home.css' | asset_url | stylesheet_tag }}
+{%- assign st = section.settings -%}
+<section class="lmh lmn" aria-labelledby="Row-{{ section.id }}">
+  <div class="lmn__in">
+    <div class="lmn-head">
+      <div>
+        <p class="lmh-eyebrow">{{ st.eyebrow | escape }}</p>
+        <h2 class="lmh-h2" id="Row-{{ section.id }}">{{ st.title | escape }}</h2>
+      </div>
+      <a class="lmn-link" href="{{ st.link }}">{{ st.link_text | escape }}</a>
+    </div>
+    <ul class="lmn-row">
+      {%- for block in section.blocks -%}
+        {%- if block.settings.product.available -%}
+          <li {{ block.shopify_attributes }}>{% render 'lmn-product', p: block.settings.product, t: block.settings.title, s: block.settings.text, sizes: '(max-width: 749px) 210px, 300px' %}</li>
+        {%- endif -%}
+      {%- endfor -%}
+    </ul>
+  </div>
+</section>
+{% schema %}
+{ "name": "Home: product row", "tag": "div", "settings": [
+  { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
+  { "type": "text", "id": "title", "label": "Heading" },
+  { "type": "text", "id": "link_text", "label": "Link text" },
+  { "type": "url", "id": "link", "label": "Link" }
+], "blocks": [ { "type": "piece", "name": "Piece", "settings": [ { "type": "product", "id": "product", "label": "Product" }, { "type": "text", "id": "title", "label": "Short name" }, { "type": "text", "id": "text", "label": "Line under the name" } ] } ], "presets": [{ "name": "Home: product row" }] }
+{% endschema %}

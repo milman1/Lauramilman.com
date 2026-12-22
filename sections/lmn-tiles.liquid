@@ -1,0 +1,54 @@
+{{ 'lmny-home.css' | asset_url | stylesheet_tag }}
+{{ 'lmn-home.css' | asset_url | stylesheet_tag }}
+{%- assign st = section.settings -%}
+<section class="lmh lmn{% if st.sand %} lmn--sand{% endif %}"{% if st.anchor != blank %} id="{{ st.anchor | escape }}"{% endif %} aria-labelledby="Tiles-{{ section.id }}">
+  <div class="lmn__in">
+    <div class="lmn-head{% if st.layout == 'tiles' %} lmn-head--center{% endif %}">
+      <div>
+        <p class="lmh-eyebrow">{{ st.eyebrow | escape }}</p>
+        <h2 class="lmh-h2" id="Tiles-{{ section.id }}">{{ st.title | escape }}</h2>
+        {%- if st.text != blank -%}<p class="lmn-head__text">{{ st.text | escape }}</p>{%- endif -%}
+      </div>
+      {%- if st.link_text != blank -%}<a class="lmn-link" href="{{ st.link_url }}">{{ st.link_text | escape }}</a>{%- endif -%}
+    </div>
+    <div class="{% if st.layout == 'cuts' %}lmn-row{% else %}lmn-tiles lmn-tiles--{{ st.layout }}{% endif %}"{% if st.layout == 'cuts' %} style="--n: 6; --min: 150px; --gap: 16px"{% endif %}>
+      {%- for block in section.blocks -%}
+        {%- liquid
+          assign b = block.settings
+          assign img = b.image
+          if img == blank and b.product != blank
+            assign img = b.product.images.first
+          endif
+        -%}
+        <a class="lmn-p{% if st.layout == 'cuts' %} lmn-cut{% endif %}" href="{{ b.link }}" {{ block.shopify_attributes }}>
+          <span class="lmn-p__media">{% render 'lmh-img', img: img, asset: b.image_asset, alt: '', sizes: '(max-width: 989px) 50vw, 400px' %}</span>
+          <span class="lmn-p__b">
+            <span class="lmn-p__t">{{ b.title | escape }}</span>
+            {%- if b.text != blank -%}<span class="lmn-p__s">{{ b.text | escape }}</span>{%- endif -%}
+            {%- if b.link_text != blank -%}<span class="lmn-link lmn-p__l">{{ b.link_text | escape }}</span>{%- endif -%}
+          </span>
+        </a>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+{% schema %}
+{ "name": "Home: picture links", "tag": "div", "settings": [
+  { "type": "select", "id": "layout", "label": "Layout", "default": "tiles", "options": [ { "value": "tiles", "label": "Category tiles" }, { "value": "cards", "label": "Three cards" }, { "value": "cuts", "label": "Diamond cuts row" } ] },
+  { "type": "checkbox", "id": "sand", "label": "Ivory background", "default": false },
+  { "type": "text", "id": "anchor", "label": "Link anchor" },
+  { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
+  { "type": "text", "id": "title", "label": "Heading", "default": "Shop the house" },
+  { "type": "text", "id": "text", "label": "Text" },
+  { "type": "text", "id": "link_text", "label": "Header link text" },
+  { "type": "url", "id": "link_url", "label": "Header link" }
+], "blocks": [ { "type": "tile", "name": "Tile", "settings": [
+  { "type": "image_picker", "id": "image", "label": "Photo" },
+  { "type": "product", "id": "product", "label": "Or use this product's photo" },
+  { "type": "text", "id": "image_asset", "label": "Or theme file name" },
+  { "type": "text", "id": "title", "label": "Title" },
+  { "type": "text", "id": "text", "label": "Text" },
+  { "type": "text", "id": "link_text", "label": "Link text" },
+  { "type": "url", "id": "link", "label": "Link" }
+] } ], "presets": [{ "name": "Home: picture links" }] }
+{% endschema %}

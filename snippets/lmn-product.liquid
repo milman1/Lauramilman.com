@@ -1,0 +1,17 @@
+{%- comment -%}
+  Redesigned homepage product card. Uses the first still photo, never a
+  video poster frame. Params: p (product), t (short title), s (spec line),
+  dark (photo is on black), hide_price, sizes.
+{%- endcomment -%}
+{%- assign still = p.images.first | default: p.featured_image -%}
+<a class="lmn-p" href="{{ p.url }}">
+  <span class="lmn-p__media{% if dark %} lmn-p__media--dark{% endif %}">
+    {%- if still != blank -%}{{ still | image_url: width: 800 | image_tag: widths: '240, 360, 480, 800', sizes: sizes, loading: 'lazy', alt: p.title }}{%- endif -%}
+  </span>
+  <span class="lmn-p__t">{{ t | default: p.title | escape }}</span>
+  {%- if s != blank -%}<span class="lmn-p__s">{{ s | escape }}</span>{%- endif -%}
+  {%- unless hide_price -%}
+    {%- assign price = p.price | money_without_trailing_zeros -%}
+    <span class="lmn-p__c">{% if p.price_varies %}{{ 'products.product.from_price_html' | t: price: price }}{% else %}{{ price }}{% endif %}</span>
+  {%- endunless -%}
+</a>

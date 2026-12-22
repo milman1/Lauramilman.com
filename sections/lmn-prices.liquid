@@ -1,0 +1,15 @@
+{{ 'lmny-home.css' | asset_url | stylesheet_tag }}
+{{ 'lmn-home.css' | asset_url | stylesheet_tag }}
+<section class="lmh lmn-prices" aria-labelledby="Prices-{{ section.id }}">
+  <h2 class="lmn-prices__t" id="Prices-{{ section.id }}">{{ section.settings.title | escape }}</h2>
+  <ul>
+    {%- for block in section.blocks -%}
+      <li {{ block.shopify_attributes }}><a href="{{ block.settings.link }}">{{ block.settings.title | escape }}</a></li>
+    {%- endfor -%}
+  </ul>
+</section>
+{% schema %}
+{ "name": "Home: shop by price", "tag": "div", "settings": [
+  { "type": "text", "id": "title", "label": "Heading", "default": "Shop lab-grown diamonds by price" }
+], "blocks": [ { "type": "price", "name": "Price range", "settings": [ { "type": "text", "id": "title", "label": "Label" }, { "type": "url", "id": "link", "label": "Link" } ] } ], "presets": [{ "name": "Home: shop by price" }] }
+{% endschema %}

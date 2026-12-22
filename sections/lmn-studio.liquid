@@ -1,0 +1,28 @@
+{{ 'lmny-home.css' | asset_url | stylesheet_tag }}
+{{ 'lmn-home.css' | asset_url | stylesheet_tag }}
+{%- assign st = section.settings -%}
+<section class="lmh lmn" id="ring-studio" aria-labelledby="Studio-{{ section.id }}">
+  <div class="lmn__in">
+    <div class="lmn-high lmn-studio">
+      <div class="lmn-high__copy">
+        <p class="lmh-eyebrow">{{ st.eyebrow | escape }}</p>
+        <h2 class="lmh-h2" id="Studio-{{ section.id }}">{{ st.title | escape }}</h2>
+        <p>{{ st.text | escape }}</p>
+        <div><a class="lmh-btn lmn-btn-ivory" href="{{ st.link }}">{{ st.link_text | escape }}</a></div>
+      </div>
+      <a class="lmn-high__photo" href="{{ st.link }}" aria-label="{{ st.link_text | escape }}">{% render 'lmh-img', img: st.image, asset: st.image_asset, alt: st.image_alt, sizes: '(max-width: 900px) 100vw, 640px' %}</a>
+    </div>
+  </div>
+</section>
+{% schema %}
+{ "name": "Home: Ring Studio", "tag": "div", "settings": [
+  { "type": "image_picker", "id": "image", "label": "Photo" },
+  { "type": "text", "id": "image_asset", "label": "Or theme file name" },
+  { "type": "text", "id": "image_alt", "label": "Photo description" },
+  { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
+  { "type": "text", "id": "title", "label": "Heading" },
+  { "type": "text", "id": "text", "label": "Text" },
+  { "type": "text", "id": "link_text", "label": "Button" },
+  { "type": "url", "id": "link", "label": "Button link" }
+], "presets": [{ "name": "Home: Ring Studio" }] }
+{% endschema %}

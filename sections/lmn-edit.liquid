@@ -1,0 +1,109 @@
+{%- comment -%} High jewelry panel, then two model photos with a product row each. Sold pieces drop out and the next piece in the list fills in. {%- endcomment -%}
+{{ 'lmny-home.css' | asset_url | stylesheet_tag }}
+{{ 'lmn-home.css' | asset_url | stylesheet_tag }}
+{%- assign st = section.settings -%}
+<section class="lmh lmn" aria-labelledby="High-{{ section.id }}">
+  <div class="lmn__in">
+    <div class="lmn-high">
+      <a class="lmn-high__photo" href="{{ st.high_link }}" aria-label="{{ st.high_link_text | escape }}">{% render 'lmh-img', img: st.high_image, asset: st.high_asset, alt: st.high_alt, sizes: '(max-width: 900px) 100vw, 640px' %}</a>
+      <div class="lmn-high__copy">
+        <p class="lmh-eyebrow">{{ st.high_eyebrow | escape }}</p>
+        <h2 class="lmh-h2" id="High-{{ section.id }}">{{ st.high_title | escape }}</h2>
+        <p>{{ st.high_text | escape }}</p>
+        <ul class="lmn-high__grid">
+          {%- assign shown = 0 -%}
+          {%- for block in section.blocks -%}
+            {%- if block.settings.group == 'high' and block.settings.product.available and shown < 4 -%}
+              {%- assign shown = shown | plus: 1 -%}
+              <li {{ block.shopify_attributes }}>{% render 'lmn-product', p: block.settings.product, t: block.settings.title, s: block.settings.text, dark: true, sizes: '(max-width: 749px) 45vw, 280px' %}</li>
+            {%- endif -%}
+          {%- endfor -%}
+        </ul>
+        <div><a class="lmn-link" href="{{ st.high_link }}">{{ st.high_link_text | escape }}</a></div>
+      </div>
+    </div>
+    <div class="lmn-head lmn-head--center" style="margin-top: clamp(64px, 8vw, 112px)">
+      <p class="lmh-eyebrow">{{ st.eyebrow | escape }}</p>
+      <h2 class="lmh-h2">{{ st.title | escape }} <em>{{ st.title_emphasis | escape }}</em></h2>
+    </div>
+    <div class="lmn-duo">
+      {%- assign sides = 'left,right' | split: ',' -%}
+      {%- for side in sides -%}
+        {%- liquid
+          if side == 'left'
+            assign img = st.left_image
+            assign asset = st.left_asset
+            assign alt = st.left_alt
+            assign eb = st.left_eyebrow
+            assign tt = st.left_title
+            assign lt = st.left_link_text
+            assign ln = st.left_link
+            assign dk = true
+          else
+            assign img = st.right_image
+            assign asset = st.right_asset
+            assign alt = st.right_alt
+            assign eb = st.right_eyebrow
+            assign tt = st.right_title
+            assign lt = st.right_link_text
+            assign ln = st.right_link
+            assign dk = false
+          endif
+        -%}
+        <div>
+          <a class="lmn-duo__photo" href="{{ ln }}">
+            {% render 'lmh-img', img: img, asset: asset, alt: alt, sizes: '(max-width: 900px) 100vw, 600px' %}
+            <span class="lmn-duo__cap"><span class="lmh-eyebrow">{{ eb | escape }}</span><strong>{{ tt | escape }}</strong><span class="lmn-link">{{ lt | escape }}</span></span>
+          </a>
+          <ul class="lmn-row lmn-row--small">
+            {%- assign shown = 0 -%}
+            {%- for block in section.blocks -%}
+              {%- if block.settings.group == side and block.settings.product.available and shown < 4 -%}
+                {%- assign shown = shown | plus: 1 -%}
+                <li {{ block.shopify_attributes }}>{% render 'lmn-product', p: block.settings.product, t: block.settings.title, s: block.settings.text, dark: dk, sizes: '150px' %}</li>
+              {%- endif -%}
+            {%- endfor -%}
+          </ul>
+        </div>
+      {%- endfor -%}
+    </div>
+  </div>
+</section>
+{% schema %}
+{ "name": "Home: model photo edit", "tag": "div", "settings": [
+  { "type": "header", "content": "High jewelry" },
+  { "type": "image_picker", "id": "high_image", "label": "Photo" },
+  { "type": "text", "id": "high_asset", "label": "Or theme file name" },
+  { "type": "text", "id": "high_alt", "label": "Photo description" },
+  { "type": "text", "id": "high_eyebrow", "label": "Eyebrow" },
+  { "type": "text", "id": "high_title", "label": "Heading" },
+  { "type": "text", "id": "high_text", "label": "Text" },
+  { "type": "text", "id": "high_link_text", "label": "Link text" },
+  { "type": "url", "id": "high_link", "label": "Link" },
+  { "type": "header", "content": "Everyday heading" },
+  { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
+  { "type": "text", "id": "title", "label": "Heading" },
+  { "type": "text", "id": "title_emphasis", "label": "Heading, italic part" },
+  { "type": "header", "content": "Left photo" },
+  { "type": "image_picker", "id": "left_image", "label": "Photo" },
+  { "type": "text", "id": "left_asset", "label": "Or theme file name" },
+  { "type": "text", "id": "left_alt", "label": "Photo description" },
+  { "type": "text", "id": "left_eyebrow", "label": "Eyebrow" },
+  { "type": "text", "id": "left_title", "label": "Title" },
+  { "type": "text", "id": "left_link_text", "label": "Link text" },
+  { "type": "url", "id": "left_link", "label": "Link" },
+  { "type": "header", "content": "Right photo" },
+  { "type": "image_picker", "id": "right_image", "label": "Photo" },
+  { "type": "text", "id": "right_asset", "label": "Or theme file name" },
+  { "type": "text", "id": "right_alt", "label": "Photo description" },
+  { "type": "text", "id": "right_eyebrow", "label": "Eyebrow" },
+  { "type": "text", "id": "right_title", "label": "Title" },
+  { "type": "text", "id": "right_link_text", "label": "Link text" },
+  { "type": "url", "id": "right_link", "label": "Link" }
+], "blocks": [ { "type": "piece", "name": "Piece", "settings": [
+  { "type": "select", "id": "group", "label": "Shown in", "default": "high", "options": [ { "value": "high", "label": "High jewelry" }, { "value": "left", "label": "Left row" }, { "value": "right", "label": "Right row" } ], "info": "The first 4 available pieces show. Extra pieces fill in when one sells." },
+  { "type": "product", "id": "product", "label": "Product" },
+  { "type": "text", "id": "title", "label": "Short name" },
+  { "type": "text", "id": "text", "label": "Line under the name" }
+] } ], "presets": [{ "name": "Home: model photo edit" }] }
+{% endschema %}
