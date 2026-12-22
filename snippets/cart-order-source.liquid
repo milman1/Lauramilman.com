@@ -1,0 +1,43 @@
+{%- comment -%}
+  Optional "How did you hear about us?" question on the cart page.
+  The answer is stored as a cart attribute and appears on the order in
+  Shopify admin (Additional details) and as an order note attribute in the
+  Admin API, so the weekly site pulse can count orders by source. Shopify's
+  session referrer often drops AI-assistant visits into "direct".
+  Render inside the cart <form> so a normal checkout submit also saves it.
+{%- endcomment -%}
+{%- liquid
+  assign lm_source_key = 'How did you hear about us?'
+  assign lm_source = cart.attributes[lm_source_key]
+  assign lm_source_options = 'ChatGPT or another AI assistant|Google search|Instagram|TikTok|Friend or family|I have shopped here before|Other' | split: '|'
+-%}
+<div class="cart-source">
+  <label for="CartOrderSource" class="cart-source__label">How did you hear about us? <span class="cart-source__optional">(optional)</span></label>
+  <select id="CartOrderSource" class="cart-source__select" name="attributes[{{ lm_source_key }}]" data-cart-order-source>
+    <option value=""{% if lm_source == blank %} selected{% endif %}>Choose one</option>
+    {%- for option in lm_source_options -%}
+      <option value="{{ option }}"{% if lm_source == option %} selected{% endif %}>{{ option }}</option>
+    {%- endfor -%}
+  </select>
+</div>
+<style>
+  .cart-source { margin: 16px 0 12px; }
+  .cart-source__label { display: block; font-size: 14px; line-height: 1.5; color: #3e2b20; margin-bottom: 6px; }
+  .cart-source__optional { color: #6b5a4e; }
+  .cart-source__select { width: 100%; min-height: 44px; padding: 8px 12px; font: inherit; font-size: 16px; color: inherit; background: #fff; border: 1px solid #cdbfb0; border-radius: 2px; }
+</style>
+<script>
+  (function () {
+    var select = document.querySelector('[data-cart-order-source]');
+    if (!select) return;
+    select.addEventListener('change', function () {
+      var attributes = {};
+      attributes[{{ lm_source_key | json }}] = select.value;
+      fetch({{ routes.cart_update_url | append: '.js' | json }}, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ attributes: attributes })
+      }).catch(function () {});
+    });
+  })();
+</script>

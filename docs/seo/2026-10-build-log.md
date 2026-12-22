@@ -573,3 +573,17 @@ None states prices. Live check after publishing: all six returned 200 with photo
   - `anniversary-gifts`: "Anniversary Jewelry Gifts | Laura Milman New York".
   - `wedding-gifts`: "Wedding Jewelry Gifts | Laura Milman New York".
   - The descriptions name what is in each collection (mostly lab-grown diamond bands, earrings and tennis necklaces), so the proposed "gold pieces" wording was dropped.
+
+## 2026-12-22
+
+- Merchant approved items 1, 3 and 5 of the 2026-12-21 pulse (PR #659).
+- Journal (live): links and photos of five archived Rolex watches replaced.
+  - `rolex-box-and-papers-explained`: the sold Submariner 126613LB (`w-rw3036`) link and photo now point to the in-stock 126613LB (`w-rw3132`).
+  - `rolex-datejust-buying-guide-reference-numbers`:
+    - Datejust 36 links now go to in-stock pieces with the same references: 126231 (`w-rw3059` → `w-t3708`) and 116234 (`w-t3489` → `w-t3900`).
+    - The steel and white gold 126334 link now goes to `w-t3892` (was `w-t3713`).
+    - No Datejust 31 is in stock, so the 278271 link (`w-rw3054`) became a link to `/collections/pre-owned-rolex-datejust`, and its photo was dropped.
+    - The three photos now show the in-stock watches.
+  - The rest of each article is unchanged. A live readback matched the intended bodies, and the pre-edit bodies were backed up first.
+- Page (live): `influencer-program` now says creators are paid "after the 30-day return window closes" (was 14-day). The 14-day posting deadline is unrelated and was left as is.
+- Theme (this PR, not live until merged): optional "How did you hear about us?" question on the cart page, saved as a cart attribute so it appears on the order.
