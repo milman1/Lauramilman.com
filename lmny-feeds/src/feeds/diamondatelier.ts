@@ -9,7 +9,10 @@
  *   `party_rate` go back into every inventory request, as the portal does.
  * - Stock: POST /CertifiedInventory/GetCertifiedInventoryData with the
  *   portal's default (unfiltered) search body, paged by PAGENO. Rows are in
- *   `Table`.
+ *   `Table`. Two searches use it, as the portal does: white ("Certified
+ *   Stone", no color setting) and color ("Color Stone → Certified",
+ *   `coloR_DESC: "a"` with an empty `icolor_desc` for every color).
+ *   Non-certified stock (/NonCertifiedInventory/...) is never read.
  * - Credentials come only from the DIAMOND_ATELIER_USERNAME and
  *   DIAMOND_ATELIER_PASSWORD repository secrets. Neither they nor the token
  *   are ever logged or written to a report.
@@ -57,12 +60,17 @@ export interface DiamondAtelierProgress {
   duplicateRows: number;
 }
 
+/** 'white': the Certified Stone search. 'color': Color Stone → Certified. */
+export type DiamondAtelierSearch = 'white' | 'color';
+
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
 export interface DiamondAtelierOptions {
   baseUrl?: string;
   fetchImpl?: FetchLike;
   maxPages?: number;
+  /** Which certified search to run. Default 'white'. */
+  search?: DiamondAtelierSearch;
   /** Called after every page that added rows. */
   onPage?: (progress: DiamondAtelierProgress) => void;
 }
@@ -170,7 +178,11 @@ export async function loginDiamondAtelier(
 }
 
 /** The portal's unfiltered certified-stone search, page `page`. */
-export function certifiedSearchBody(session: DiamondAtelierSession, page: number) {
+export function certifiedSearchBody(
+  session: DiamondAtelierSession,
+  page: number,
+  search: DiamondAtelierSearch = 'white',
+) {
   return {
     deaL_INT_STAGE: '',
     shapE_SEQ: '',
@@ -209,6 +221,8 @@ export function certifiedSearchBody(session: DiamondAtelierSession, page: number
     partyrole: session.partyRole,
     PARTYRATE: session.partyRate,
     PARTY_CODE: session.partyCode,
+    // The portal's color search adds these two; the white search sends neither.
+    ...(search === 'color' ? { coloR_DESC: 'a', icolor_desc: '' } : {}),
   };
 }
 
@@ -245,7 +259,7 @@ export async function fetchDiamondAtelierCertified(
   });
 
   for (let page = 1; page <= maxPages; page++) {
-    const data = await postJson(fetchImpl, url, certifiedSearchBody(session, page), session.token);
+    const data = await postJson(fetchImpl, url, certifiedSearchBody(session, page, opts.search), session.token);
     if (page === 1) {
       const isObj = data && typeof data === 'object' && !Array.isArray(data);
       responseKeys = isObj ? Object.keys(data) : [];
