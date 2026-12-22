@@ -52,6 +52,7 @@ describe('buildJewelryListing', () => {
     expect(listing.productType).toBe('Bracelets');
     expect(listing.descriptionHtml).toBe(
       '<p>This Cartier estate bracelet in 18K Yellow Gold is offered by Laura Milman New York. It is in excellent condition.</p>' +
+        '<p>Metal weight: 32.5g.</p>' +
         '<p>Authenticated and hand-inspected by Laura Milman New York, and independently authenticated by a third party.</p>',
     );
     expect(listing.seoTitle).toBe('Pre-Owned Cartier Love Bracelet | Estate Jewelry');
