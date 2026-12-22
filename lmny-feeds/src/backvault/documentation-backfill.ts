@@ -13,7 +13,7 @@ import type { RawBackVaultProduct } from './types.js';
 
 type Field = { type: string; value: string };
 type Product = { id: string; handle: string; title: string; status: string; descriptionHtml: string; source: {value: string} | null; variants: {nodes: {sku: string | null}[]} } & Partial<Record<EstateDocumentKey, Field | null>>;
-type Plan = { id: string; handle: string; descriptionHtml: string; fields: EstateDocumentation; sourceFields: EstateDocumentation; evidence: ReturnType<typeof extractEstateDocumentation>['evidence']; changed: boolean; sourceSku: string; sourceMentions: string[]; sourceMatched: boolean };
+type Plan = { id: string; handle: string; descriptionHtml: string; fields: EstateDocumentation; sourceFields: EstateDocumentation; evidence: ReturnType<typeof extractEstateDocumentation>['evidence']; changed: boolean; sourceSku: string; sourceMentions: string[]; sourceMatched: boolean; sourceTitle?:string; sourceHtml?:string; sourceSkus?:string[] };
 const live = process.argv.includes('--apply');
 const selection = 'id handle title status descriptionHtml source:metafield(namespace:"backvault_feed",key:"source_handle"){value} variants(first:1){nodes{sku}} ' +
   ESTATE_DOCUMENT_KEYS.map(k => k + ':metafield(namespace:"custom",key:"' + k + '"){type value}').join(' ');
@@ -87,7 +87,7 @@ async function main() {
     const sourceMentions = plainDocumentationText(sourceMatched ? source!.body_html! : '').split(/[\n;]+|(?<=[.!?])\s+(?=[A-Z])/)
       .filter(t=>/\b(?:box|papers|certificate|cert|report|pouch|screw\s*driver|receipt)\b/i.test(t))
       .map(t=>t.slice(0,300));
-    const plan = {id:p.id, handle:p.handle, sourceSku:sku || sourceSkus[0] || '', descriptionHtml, fields, sourceFields:parsed.fields, evidence:parsed.evidence, sourceMentions, sourceMatched, changed:false};
+    const plan = {id:p.id, handle:p.handle, sourceSku:sku || sourceSkus[0] || '', descriptionHtml, fields, sourceFields:parsed.fields, evidence:parsed.evidence, sourceMentions, sourceMatched, sourceTitle:sourceMatched ? source!.title : undefined, sourceHtml:sourceMatched ? source!.body_html : undefined, sourceSkus, changed:false};
     plan.changed = !same(p,plan);
     plans.push(plan);
   }
