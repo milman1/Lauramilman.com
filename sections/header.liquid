@@ -666,6 +666,7 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
         </div>
         <div class="nav__group">
           <span class="nav__dropdown-label">Build your ring</span>
+          {% if cart.currency.iso_code == 'USD' %}<a href="/pages/ring-builder?view=ring-studio&amp;from=menu" class="nav__dropdown-link">Explore Ring Studio →</a>{% endif %}
           <div class="lm-build">
             <a href="/pages/ring-builder?start=diamond" class="nav__dropdown-link"><img width="326" height="300" loading="lazy" src="{{ 'gallery-ashoka.webp' | asset_url }}" alt="">Start with a diamond</a>
             <a href="/pages/ring-builder?start=setting" class="nav__dropdown-link"><img width="632" height="632" loading="lazy" src="{{ 'lm-ring-oval.jpg' | asset_url }}" alt="">Start with a setting</a>
@@ -781,6 +782,7 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
     </div>
 
     <div class="lmhh__mextra">
+      {% if cart.currency.iso_code == 'USD' %}<a href="/pages/ring-builder?view=ring-studio&amp;from=menu" class="nav__link lm-start">Explore Ring Studio</a>{% endif %}
       <a href="/pages/ring-builder?start=diamond" class="nav__link lm-start">Build your ring</a>
       <a href="/pages/private-clients" class="nav__link">Ask Laura</a>
       <a href="/pages/about" class="nav__link">Our Story</a>

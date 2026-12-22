@@ -3,6 +3,9 @@
   <header class="hrg__header">
     <h2 class="lmh-h2" id="GalleryTitle-{{ section.id }}">{{ section.settings.title | escape }}</h2>
     {%- if section.settings.subtitle != blank -%}<p>{{ section.settings.subtitle | escape }}</p>{%- endif -%}
+    {% if cart.currency.iso_code == 'USD' %}
+      <div style="margin:18px auto 4px"><a href="/pages/ring-builder?view=ring-studio&amp;from=home" class="hrg__button hrg__button--primary">Design your ring in Ring Studio →</a></div>
+    {% endif %}
   </header>
   <nav class="hrg__tabs" aria-label="{{ 'home_ring_gallery.starting_point' | t }}">
     <a class="hrg__tab" id="DiamondTab-{{ section.id }}" href="#DiamondGallery-{{ section.id }}" data-gallery-tab>{{ 'home_ring_gallery.diamond_tab' | t }}</a>

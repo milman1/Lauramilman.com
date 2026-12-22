@@ -14,7 +14,7 @@
   const allowed = () => window.Shopify?.customerPrivacy?.analyticsProcessingAllowed?.() === true;
   const cartHandoffKey = 'lmny_ga4_cart_handoff_v1';
   function clearHandoff() { try { sessionStorage.removeItem(cartHandoffKey); } catch (_) {} }
-  let generation = 0;
+  let generation = 0, studioReady = -1;
   document.addEventListener('visitorConsentCollected', () => { generation++; if (!allowed()) clearHandoff(); });
   // Use the existing Google app tag. Never initialize/configure another tag,
   // generate an identity, parse GA cookies, or emit standard ecommerce events.
@@ -40,6 +40,7 @@
             if (finished) return;
             if (!clientId || !allowed() || generation !== epoch) return finish(false);
             try {
+              if (name.startsWith('lmny_studio_')) studioReady = epoch;
               window.gtag('event', name, { ...params, send_to: destination,
                 allow_google_signals: false, allow_ad_personalization_signals: false });
               finish(true);
@@ -50,7 +51,29 @@
       attempt();
     });
   }
+  // Closed vocabulary. Never include search text, size, shared URLs or recipients.
+  const studioActions = new Set('open search sort shape setting origin grade weight metal size diamond page next_stones upgrade retry empty error save restore share hint review back exit'.split(' '));
   function track(name, data = {}) {
+    if (name === 'studio' && studioActions.has(data.action)) {
+      const params = { page_location:'https://www.lauramilman.com/pages/ring-builder?view=ring-studio',
+        page_title:'Ring Studio', page_referrer:'', transport_type:'beacon' };
+      if (['catalog','setting','diamond','size','ready','error'].includes(data.stage)) params.studio_stage=data.stage;
+      if (['home','menu','builder'].includes(data.entry)) params.studio_entry=data.entry;
+      if (['lab','natural'].includes(data.origin)) params.origin=data.origin;
+      if (['curated','all'].includes(data.quality)) params.studio_quality=data.quality;
+      if (/^(Round|Oval|Emerald|Radiant|Marquise|Cushion|Asscher|Pear|Heart|Princess)$/.test(data.shape)) params.studio_shape=data.shape;
+      if (['0','1','2','3','4','5'].includes(data.weight)) params.carat_band=data.weight;
+      // When navigating, use the already verified destination before the page unloads.
+      if (['review','exit','restore'].includes(data.action) && studioReady === generation &&
+          allowed() && typeof window.gtag === 'function') {
+        try {
+          window.gtag('event','lmny_studio_'+data.action,{ ...params, send_to:destination,
+            allow_google_signals:false, allow_ad_personalization_signals:false });
+          return Promise.resolve(true);
+        } catch (_) { return Promise.resolve(false); }
+      }
+      return send('lmny_studio_'+data.action,params);
+    }
     if (name === 'private_viewing_submitted') {
       return send('lmny_private_viewing_submitted', {
         page_location: 'https://www.lauramilman.com/pages/private-clients',
