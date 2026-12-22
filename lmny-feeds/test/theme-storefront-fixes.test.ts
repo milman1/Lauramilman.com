@@ -41,28 +41,35 @@ describe('lab-grown jewelry merchandising', () => {
     expect(labGrown.sections.hero.settings?.secondary_url).toBe('/collections/lab-grown-diamonds');
   });
 
-  it('keeps the lab-grown product row in the homepage shopping sequence', () => {
+  it('keeps lab-grown jewelry in the new homepage shopping edit', () => {
     const home = themeJson('templates/index.json');
-    expect(home.sections['lab-grown'].type).toBe('lmh-product-row');
-    expect(home.sections['lab-grown'].settings?.eyebrow).toBe('LAB-GROWN JEWELRY');
-    expect(home.order.indexOf('lab-grown')).toBeGreaterThan(home.order.indexOf('gold'));
-    expect(home.order.indexOf('lab-grown')).toBeLessThan(home.order.indexOf('pre-owned'));
+    expect(home.sections.edit.type).toBe('lmn-edit');
+    expect(home.sections.edit.settings?.left_link).toBe('/collections/lab-grown-diamond-jewelry');
+    expect(home.sections.edit.settings?.left_eyebrow).toBe('Lab-grown diamond jewelry');
+    expect(home.order.indexOf('edit')).toBeGreaterThan(home.order.indexOf('house'));
+    expect(home.order.indexOf('edit')).toBeGreaterThan(home.order.indexOf('signed'));
   });
 });
 
 describe('homepage consultation and reviews', () => {
-  it('closes the homepage with the consultation band and shows live Google reviews', () => {
+  it('offers private viewings and ends with curated review excerpts linked to Google reviews', () => {
     const home = themeJson('templates/index.json');
-    const reviews = themeFile('sections/lmh-reviews.liquid');
-
-    expect(home.sections['private-clients'].type).toBe('lmh-private-band');
-    expect(home.sections['private-clients'].settings?.button_text).toBe('Book a Consultation');
-    expect(home.order.indexOf('private-clients')).toBe(home.order.length - 1);
-    expect(home.order.indexOf('private-clients')).toBeGreaterThan(home.order.indexOf('meet-laura'));
-    expect(home.sections.reviews.type).toBe('lmh-reviews');
-    expect(home.sections.reviews.settings?.title).toBe('Recent reviews');
-    expect(home.sections.reviews.settings?.embed_id).toBe('25717519');
-    expect(reviews).toContain('sk-ww-google-reviews');
-    expect(JSON.stringify(home.sections.reviews)).not.toContain('Alexandra K.');
+    expect(home.sections.laura.type).toBe('lmn-private');
+    expect(home.sections.laura.settings).toMatchObject({
+      book_text: 'Book a private viewing',
+      book_link: 'https://calendly.com/hello-lauramilman/virtual-meeting',
+      source_link: '/pages/private-clients?interest=diamond#LmConsultContact',
+    });
+    expect(home.order.indexOf('laura')).toBeGreaterThan(home.order.indexOf('house'));
+    expect(home.order.at(-1)).toBe('reviews');
+    expect(home.sections.reviews.type).toBe('lmn-quotes');
+    expect(home.sections.reviews.settings?.link).toBe('/pages/google-reviews');
+    expect(home.sections.reviews.block_order?.length).toBeGreaterThan(0);
+    for (const id of home.sections.reviews.block_order || []) {
+      expect(home.sections.reviews.blocks?.[id]?.settings?.quote).toBeTruthy();
+      expect(home.sections.reviews.blocks?.[id]?.settings?.name).toBeTruthy();
+    }
+    expect(themeFile('sections/lmn-quotes.liquid')).toContain('block.settings.quote | escape');
+    expect(themeFile('sections/lmh-reviews.liquid')).toContain('sk-ww-google-reviews');
   });
 });

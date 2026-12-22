@@ -17,7 +17,7 @@
  * SEO desc:   ≤ 160 chars, ends with "Authenticated by Laura Milman New York."
  */
 
-import { estateFactLines, sourceConflicts } from './facts.js';
+import { diamondWeightPhrase, estateFactLines, sourceConflicts } from './facts.js';
 import type { BackVaultItem, ExtractedSpecs } from './types.js';
 
 export interface JewelryListing {
@@ -225,7 +225,7 @@ function eraClausePlain(era: string | undefined): string {
 
 function stonePhrase(specs: ExtractedSpecs): string {
   const parts: string[] = [];
-  if (specs.diamondWeight) parts.push(`${specs.diamondWeight} of diamonds`);
+  if (specs.diamondWeight) parts.push(diamondWeightPhrase(specs.diamondWeight));
   if (specs.gemstones) parts.push(specs.gemstones.toLowerCase());
   if (parts.length === 0) return '';
   if (parts.length === 1) return ` with ${parts[0]}`;

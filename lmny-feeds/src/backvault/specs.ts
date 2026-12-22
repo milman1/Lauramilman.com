@@ -55,6 +55,13 @@ const GEMSTONES: string[] = [
   'morganite',
   'alexandrite',
   'chrysoprase',
+  'quartz',
+  'tsavorite',
+  'agate',
+  'malachite',
+  'hematite',
+  'chrysoberyl',
+  'beryl',
 ];
 const GEMSTONE_PATTERN = new RegExp(`\\b(${GEMSTONES.join('|')})s?\\b`, 'gi');
 
@@ -89,10 +96,8 @@ export function extractSpecs(title: string, bodyHtml: string | undefined): Extra
     if (metalWeight) specs.metalWeight = metalWeight[1] + (metalWeight[2]!.toLowerCase() === 'dwt' ? ' dwt' : 'g');
   }
 
-  if (!specs.diamondWeight) {
-    const diamondWeight = explicitDiamondWeight(bodyHtml ?? '');
-    if (diamondWeight) specs.diamondWeight = diamondWeight;
-  }
+  const diamondWeight = explicitDiamondWeight(bodyHtml ?? '');
+  if (diamondWeight) specs.diamondWeight = diamondWeight;
 
   if (sourceConflicts(title, bodyHtml ?? '').includes('Diamond weight claims disagree')) delete specs.diamondWeight;
 
@@ -151,11 +156,6 @@ function parseLabeledSpecs(html: string): ExtractedSpecs {
       specs.metalType = value;
     } else if (label.includes('metal weight') || label === 'gram weight') {
       specs.metalWeight = normalizeWeight(value);
-    } else if (label.includes('diamond weight') || label.includes('center diamond')) {
-      const amount = parseFloat(value);
-      if (Number.isFinite(amount) && amount > 0) {
-        specs.diamondWeight = /ct|carat/i.test(value) ? value : `${trimTrailingZeros(amount)}ct`;
-      }
     } else if (label.includes('measurement')) {
       specs.measurements = value;
     } else if (label === 'condition' || label.startsWith('condition')) {
@@ -175,10 +175,6 @@ function parseLabeledSpecs(html: string): ExtractedSpecs {
 function normalizeWeight(value: string): string {
   const m = value.match(/(\d+(?:\.\d+)?)/);
   return m ? m[1] + (/\bdwt\b/i.test(value) ? ' dwt' : 'g') : value;
-}
-
-function trimTrailingZeros(n: number): string {
-  return String(n);
 }
 
 function titleCaseEra(era: string): string {

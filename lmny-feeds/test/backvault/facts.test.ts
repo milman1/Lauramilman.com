@@ -50,3 +50,99 @@ describe('estate source facts',()=>{
     expect(details).not.toMatch(/script|40 diamonds|8,500|Back Vault|shipping/i);
   });
 });
+
+describe('source-confirmed carat weights from estate feed audit', () => {
+  // Short synthetic descriptions preserve the documented syntax and values,
+  // without copying supplier marketing prose or identifying a live SKU.
+  const centerZero = '<br>Center Diamond Weight: 0.00';
+  it.each([
+    ['Round diamonds (G-H color, VS clarity, approximately 0.30 carat total weight).', '0.30ct'],
+    ['Round-cut diamonds totaling 6.50 carats. Each diamond is individually set.', '6.50ct'],
+    ['Red enamel and approx. 1.40ctw in diamonds.', '1.40ct'],
+    ['Old-cut diamonds weighing in total approximately 0.45 carats.', '0.45ct'],
+    ['Diamonds, shimmering with a collective weight of approximately 2.25 carats.', '2.25ct'],
+    ['A total of 0.36 carats of VVS-VS clarity and G color diamonds.', '0.36ct'],
+    ['Diamond Weight: 4.00cttw (approx.)', '4.00ct'],
+    ['40 full cut diamonds [F-G/VS] weighing approximately 2.00 carats.', '2.00ct'],
+    ['22 round diamonds approximately .60 ct.', '0.60ct'],
+    ['Blue enamel and approx. 0.42ctw in diamonds.', '0.42ct'],
+    ['Estimated total diamond weight approximately 0.30-0.40 carats.', '0.30–0.40ct'],
+    ['Diamond Weight: 0.20cttw approx.', '0.20ct'],
+    ['Pavé-set with 1.53 carats of sparkling diamonds.', '1.53ct'],
+    ['Diamond Weight: 1.25cts (approx.)', '1.25ct'],
+    ['16 round cut diamonds in total weigh approx. 0.25cts.', '0.25ct'],
+    ['Round diamonds (F-G color, VS clarity, total weight approximately 0.55 carat).', '0.55ct'],
+    ['Cut diamonds with an approximate total weight of .50ct,', '0.50ct'],
+    ['Three diamond-set platinum stripes approximately 0.80cts, and emerald eyes.', '0.80ct'],
+    ['Diamonds weighing a total of approximately 3.50 - 4.00 carats.', '3.50–4.00ct'],
+    ['24 round brilliant diamonds, which total approximately 0.80 carats in total diamond weight.', '0.80ct'],
+    ['Diamond Weight: approx. 16 carat total', '16ct'],
+    ['Approximately 0.48ctw of H/VS diamonds.', '0.48ct'],
+    ['Stone: 0.80 ct rubies and 0.16 ct round brilliant cut diamonds.', '0.16ct'],
+    ['Approximately 0.60ctw in G/VS diamonds.', '0.60ct'],
+  ])('extracts %s as %s without treating a zero center placeholder as real weight', (description, expected) => {
+    expect(extractSpecs('Estate jewelry', '<p>'+description+'</p>'+centerZero).diamondWeight).toBe(expected);
+  });
+
+  it('retains a weight specifically qualified per elephant, not an invented set total', () => {
+    const html='<p>Each elephant is pavé-set with approximately 1.70 carats of round brilliant-cut diamonds.</p><br>Center Diamond Weight: 1.70';
+    const specs=extractSpecs('Cartier dress set',html);
+    expect(specs.diamondWeight).toBe('Approx. 1.70 ct per elephant');
+    const item:BackVaultItem={sourceHandle:'dress-set',title:'Cartier Diamond Elephant Cuff Links',vendor:'Cartier',vendorRaw:'Cartier',productType:'Cufflinks',descriptionHtml:html,priceUsd:1,costUsd:1,listedPriceUsd:1,available:true,imageUrls:[],specs};
+    const copy=estateCopy(buildJewelryListing(item),{},specs);
+    expect(copy.descriptionHtml).toContain('1.70 ct of diamonds per elephant');
+    expect(copy.seo.description).not.toContain('per elephant of diamonds');
+    expect(sourceConflicts(item.title,html)).toEqual([]);
+    expect(explicitDiamondWeight('<p>Diamond Weight: .50 ct per earring</p>')).toBe('0.50 ct per earring');
+  });
+
+  it('separates a stated total from average per-diamond weight', () => {
+    const html='<p>The average weight of the diamonds is 0.08ct diamonds w/VS clarity & F-G color with a total weight of approximately 7.2ctw.</p><br>Center Diamond Weight: 7.00';
+    expect(extractSpecs('Diamond earrings',html).diamondWeight).toBe('7.00ct');
+    expect(sourceConflicts('Diamond earrings',html)).toEqual([]);
+  });
+
+  it('keeps range endpoints and named colored stones, without treating a combined weight as diamond', () => {
+    const html='<p>Aquamarine weighing approximately 175-180 carats. Round diamonds totaling 5.00–5.25 carats.</p><br>Center Diamond Weight: 5.00';
+    const specs=extractSpecs('Aquamarine diamond bracelet',html);
+    expect(specs.diamondWeight).toBe('5.00–5.25ct');
+    expect(specs.gemstones).toContain('Aquamarine (approx. 175–180 ct)');
+    const mixed=extractSpecs('Spinel tanzanite earrings','<p>Spinels totaling approximately 1.50 carats, oval tanzanites weighing around 12.00 carats.</p>');
+    expect(mixed.gemstones).toBe('Spinel (approx. 1.50 ct), Tanzanite (approx. 12.00 ct)');
+    expect(mixed.diamondWeight).toBeUndefined();
+    expect(extractSpecs('Gemstone ring','<p>0.80 ct rubies and 0.16 ct round diamonds; total gemstone weight 0.96 ct.</p>').gemstones).toContain('Ruby (approx. 0.80 ct)');
+    expect(explicitDiamondWeight('<p>18 ct yellow gold with emeralds.</p>')).toBeUndefined();
+    expect(explicitDiamondWeight('<p>Diamonds weighing more than 2 ct.</p>')).toBeUndefined();
+    expect(explicitDiamondWeight('<p>Diamonds and sapphires totaling 3.84ct.</p>')).toBeUndefined();
+    expect(explicitDiamondWeight('<p>0.80 ct of diamonds and sapphires.</p>')).toBeUndefined();
+    expect(explicitDiamondWeight('<p>Diamond Weight: 0.50ct, approx. each</p>')).toBe('Approx. 0.50 ct per diamond');
+  });
+
+  it('associates respective weights by named stone and holds conflicting source claims', () => {
+    const html='<p>Diamonds and sapphires together weighing approximately 39.00 carats and 52.00 carats respectively.</p>';
+    expect(extractSpecs('Diamond sapphire earrings',html).diamondWeight).toBe('39.00ct');
+    expect(extractSpecs('Diamond sapphire earrings',html).gemstones).toContain('Sapphire (approx. 52.00 ct)');
+    expect(sourceConflicts('Diamond sapphire earrings',html+'<br>Diamond Weight: 86.76')).toContain('Diamond weight claims disagree');
+    expect(extractSpecs('Diamond sapphire earrings',html+'<br>Diamond Weight: 86.76').diamondWeight).toBeUndefined();
+    expect(sourceConflicts('Diamond ring','<p>Diamond Weight: 4.00ct</p><p>Center Diamond Weight: 4.50</p>')).toContain('Diamond weight claims disagree');
+    expect(sourceConflicts('Diamond ring','<p>Diamond Weight: 4.00ct</p><p>Center Diamond Weight: 1.50</p>')).toEqual([]);
+  });
+
+  it('retains diamond grading written on a labeled weight line', () => {
+    const html='<p>Total Diamond Weight: 0.55cts F-G color, VS1-VS2 clarity.</p>';
+    expect(extractSpecs('Diamond earrings',html).diamondWeight).toBe('0.55ct');
+    expect(estateFactLines('Diamond earrings',html).join(' ')).toContain('F-G color, VS1-VS2 clarity');
+  });
+
+  it('keeps compact SEO titles readable after paired-metal removal, including brand ampersands', () => {
+    for(const vendor of ['David Webb','Van Cleef & Arpels']) {
+      const title=vendor+' Platinum & 18K Yellow Gold Black Enamel Diamond Flower Cocktail Ring';
+      const item:BackVaultItem={sourceHandle:'diamond-ring',title,vendor,vendorRaw:vendor,productType:'Rings',descriptionHtml:'<p>Diamond flower ring in platinum and gold.</p>',priceUsd:1,costUsd:1,listedPriceUsd:1,available:true,imageUrls:[],specs:{}};
+      const {seo}=estateCopy(buildJewelryListing(item),{},item.specs);
+      expect(seo.title.length).toBeLessThanOrEqual(60);
+      expect(seo.title).toContain(vendor);
+      expect(seo.title).toContain('Ring');
+      expect(seo.title).not.toContain(vendor+' & ');
+    }
+  });
+});

@@ -41,14 +41,14 @@ describe('LMNY20 sale messaging', () => {
     expect(product).not.toContain('welcome-offer-line');
   });
 
-  it('applies the code from every banner button', () => {
-    const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//g, '')) as {
-      sections: { holiday: { block_order: string[]; blocks: Record<string, { settings: { button_link: string } }> } };
-    };
-    const links = home.sections.holiday.block_order.map((id) => home.sections.holiday.blocks[id].settings.button_link);
-    expect(links).toHaveLength(11);
-    for (const link of links) expect(link).toMatch(/^\/discount\/LMNY20\?redirect=\/collections\/[a-z0-9-]+$/);
-    const preset = themeFile('sections/holiday-carousel.liquid');
-    expect(preset.match(/"button_link": "\/discount\/LMNY20\?redirect=\/collections\//g)).toHaveLength(11);
+  it('does not reactivate the retired code in any active homepage section', () => {
+    const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//g, ''));
+    for (const id of home.order) {
+      if (!home.sections[id].disabled) {
+        expect(JSON.stringify(home.sections[id]), id).not.toMatch(/LMNY20|Black Friday|20% off/i);
+      }
+    }
+    expect(home.sections.hero.settings.sale_visibility).toBe('always');
+    expect(home.sections.hero.blocks.engagement.settings.subtext).toContain('automatically at checkout');
   });
 });

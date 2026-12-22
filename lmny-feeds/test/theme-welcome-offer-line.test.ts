@@ -129,14 +129,18 @@ describe('product-page welcome line renders nothing', () => {
 });
 
 describe('hero images alongside the retired welcome offer', () => {
-  it('keeps the holiday image settings and the other homepage, shop, and lab-grown hero images', () => {
-    const home = read('templates/index.json');
-    expect(home).toContain('"image_asset": "home-hero-ring.webp"');
-    expect(home).toContain('"image_asset": "holiday-gifts-diamonds-desktop.webp"');
-    expect(home).toContain('"mobile_image_asset": "holiday-gifts-diamonds-mobile.webp"');
-    expect(home).toContain('"image_asset": "holiday-gifts-gold-desktop.webp"');
-    expect(home).toContain('"mobile_image_asset": "holiday-gifts-gold-mobile.webp"');
-    expect(home).toContain('"image_alt": "Woman in an ivory blazer wearing a diamond tennis necklace and solitaire ring"');
+  it('keeps the current editorial images and shop and lab-grown hero settings', () => {
+    const home = JSON.parse(read('templates/index.json').replace(/\/\*[\s\S]*?\*\//g, ''));
+    expect(home.sections.hero.blocks.engagement.settings).toMatchObject({
+      image_asset: 'holiday-gifts-engagement-desktop.webp',
+      mobile_image_asset: 'holiday-gifts-engagement-mobile.webp',
+    });
+    expect(home.sections.hero.blocks.engagement.settings.image_alt).toMatch(/engagement ring.*wedding band/i);
+    expect(home.sections.edit.settings).toMatchObject({
+      high_asset: 'fine-jewelry-model-earrings.jpg',
+      left_asset: 'holiday-gifts-diamonds-mobile.webp',
+      right_asset: 'holiday-gifts-gold-mobile.webp',
+    });
     expect(read('templates/page.shop.json')).toContain('"background_image": "shopify://shop_images/lmny-hero-silk-espresso-wine.png"');
     const lab = read('templates/collection.lab-grown.json');
     expect(lab).toContain('"type": "lab-grown-hero"');

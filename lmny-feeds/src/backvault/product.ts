@@ -1,3 +1,4 @@
+import { diamondWeightPhrase } from './facts.js';
 import { googleShoppingMetafields } from '../googleShopping.js';
 import { contentHash } from '../hash.js';
 import { taxonomyGidForProductType } from '../taxonomy.js';
@@ -195,14 +196,16 @@ export function estateCopy(
   const name = listing.title.replace(/^Pre-Owned /, '');
   const suffix = watch ? ' | Pre-Owned Watch' : ' | Estate Jewelry';
   const short = watch ? name.replace(/ Watch$/i, '') : name;
-  const compact = short.replace(/\b(?:18K|14K|Platinum|Yellow Gold|White Gold|Rose Gold)\b/gi, '')
+  // Remove paired metal phrases as a unit without stripping brand ampersands.
+  const metal = '(?:platinum|(?:18K|14K)\\s+(?:yellow|white|rose|pink|two[- ]tone)\\s+gold|(?:18K|14K)\\s+gold)';
+  const compact = short.replace(new RegExp('\\b'+metal+'(?:\\s*(?:&|and)\\s*'+metal+')*\\b','gi'), '')
     .replace(/\s+/g, ' ').trim();
-  const title = [listing.seoTitle, short + suffix, name, compact + suffix]
+  const title = [listing.seoTitle, short + suffix, name, compact + suffix, compact]
     .find((s) => s.length <= 60 && (watch || s.split(' |')[0]?.endsWith(name.split(' ').pop() ?? '')))
     ?? listing.seoTitle;
   const full = listing.title + (watch ? '. Authenticated before listing.' : '. Authenticated by Laura Milman New York.');
   const description = full.length <= 160 ? full : watch ? listing.title.slice(0, 125).replace(/\s+\S*$/, '') + '. Authenticated before listing.' : listing.seoDescription;
-  const fact = specs?.diamondWeight ? specs.diamondWeight + ' of diamonds.' : specs?.measurements ? specs.measurements.replace(/\.$/, '') + '.' : '';
+  const fact = specs?.diamondWeight ? diamondWeightPhrase(specs.diamondWeight) + '.' : specs?.measurements ? specs.measurements.replace(/\.$/, '') + '.' : '';
   const closer = watch ? 'Authenticated before listing.' : 'Authenticated by Laura Milman New York.';
   const enriched = [listing.title + '.', fact, closer].filter(Boolean).join(' ');
   return { descriptionHtml, seo: { title, description: enriched.length <= 160 ? enriched : description } };
