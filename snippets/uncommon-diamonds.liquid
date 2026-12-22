@@ -6,7 +6,8 @@
     {% for cut in cuts %}
       {%- assign pair = cut | split: '|' -%}
       <a href="{{ routes.collections_url }}/lab-grown-diamonds?shape={{ pair.first | url_encode }}">
-        <span aria-hidden="true">{% render 'diamond-shape-icon', shape: pair.first %}</span>
+        {%- assign tile = pair.last | downcase | replace: ' ', '-' | prepend: 'uncommon-' | append: '.svg' -%}
+        <img src="{{ tile | asset_url }}" alt="" width="640" height="640" loading="lazy" decoding="async">
         {{ pair.last | escape }}
       </a>
     {% endfor %}
@@ -16,10 +17,11 @@
 <style>
   .lm-uncommon { background:#f8f4ed; text-align:center; padding:clamp(32px,4vw,66px) 5%; scroll-margin-top:130px; }
   .lm-uncommon p { font-size:15px; line-height:1.6; margin:12px auto 20px; max-width:580px; }
-  .lm-uncommon__cuts { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); max-width:1030px; margin:0 auto 24px; }
-  .lm-uncommon__cuts a { display:flex; flex-direction:column; align-items:center; justify-content:flex-start; padding:16px 4px; gap:12px; color:#412d22; font:normal clamp(16px,1.5vw,21px)/1.2 var(--font-heading, Georgia, serif); text-decoration:none; }
-  .lm-uncommon__cuts svg { display:block; width:50px; height:50px; color:#805b32; }
-  .lm-uncommon__cuts a:is(:hover,:focus-visible) { background:#fffaf4; text-decoration:underline; text-underline-offset:4px; }
-  @media(max-width:780px){ .lm-uncommon__cuts { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-  @media(max-width:359px){ .lm-uncommon__cuts { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .lm-uncommon__cuts { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:clamp(10px,1vw,18px); max-width:1380px; margin:0 auto 26px; }
+  .lm-uncommon__cuts a { display:block; background:var(--lmh-sand); color:var(--lmh-espresso); padding-bottom:16px; font:normal clamp(17px,1.55vw,25px)/1.2 var(--lmh-serif); text-decoration:none; }
+  .lm-uncommon__cuts img { display:block; width:100%; height:auto; margin-bottom:12px; }
+  .lm-uncommon__cuts a:is(:hover,:focus-visible) { text-decoration:underline; text-underline-offset:4px; }
+  .lm-uncommon__cuts a:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
+  @media(max-width:989px){ .lm-uncommon__cuts { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  @media(max-width:599px){ .lm-uncommon__cuts { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 </style>
