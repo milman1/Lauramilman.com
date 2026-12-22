@@ -662,8 +662,10 @@ console.log('PASS colored natural and lab-grown matches, collection pagination, 
  await p.locator('.studio-selected summary').first().click();
  await p.locator('[data-setting-style="three-stone"]').click();
  await p.locator('[data-filter="metal"]').selectOption('platinum');
- assert.equal(await cards.count(),1);
- assert.deepEqual(await cards.locator('.setting-metal').allTextContents(),['Platinum']);
+ assert.equal(await cards.count(),2);
+ assert.deepEqual(await cards.locator('.setting-metal').allTextContents(),['Platinum','Platinum']);
+ assert.equal(await cards.locator('[data-buy-design="design-rg2096-pt"]').count(),1);
+ assert.equal(await cards.locator('[data-buy-design="design-rg909-pt"]').count(),0);
  assert.equal(await cards.locator('[data-design-option] option').count(),2);
  await p.close();
 }
