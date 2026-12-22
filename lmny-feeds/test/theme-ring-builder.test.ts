@@ -6,7 +6,7 @@ function themeFile(path: string): string {
 }
 
 /** Template JSON may open with Shopify's auto-generated comment block. */
-function template(path: string): { sections: Record<string, { type: string; settings?: Record<string, unknown> }>; order: string[] } {
+function template(path: string): { sections: Record<string, { type: string; settings?: Record<string, unknown>; block_order?: string[]; blocks?: Record<string, { settings?: Record<string, unknown> }> }>; order: string[] } {
   const raw = themeFile(path);
   const start = raw.includes('*/') ? raw.indexOf('{', raw.indexOf('*/')) : raw.indexOf('{');
   return JSON.parse(raw.slice(start));
@@ -162,14 +162,19 @@ describe('ring builder page chrome', () => {
     expect(themeFile('templates/cart.liquid')).toContain("render 'line-item-photo'");
   });
 
-  it('puts Build a Ring on the homepage hero', () => {
+  it('takes shoppers directly to diamond search and offers both ring-building paths', () => {
     const home = template('templates/index.json');
-    expect(home.sections.hero.settings).toMatchObject({
-      tertiary_text: 'Build a Ring',
-      tertiary_url: '/pages/ring-builder',
-    });
-    expect(String(home.sections.hero.settings?.text)).not.toContain('Diamond District');
-    expect(themeFile('sections/lmh-hero.liquid')).toContain('section.settings.tertiary_text');
+    expect(home.sections.hero.blocks?.engagement.settings?.button_link).toBe('/#find-a-diamond');
+    const gallery = themeFile('sections/home-ring-gallery.liquid');
+    expect(gallery).toContain('id="find-a-diamond"');
+    expect(gallery).toContain('pages/ring-builder?start=setting');
+    const begin = home.sections.begin;
+    expect(begin.block_order?.map(id => begin.blocks?.[id]?.settings?.link)).toEqual([
+      '/pages/ring-builder?start=diamond',
+      '/pages/ring-builder?start=setting',
+      '/collections/finished-engagement-rings',
+    ]);
+    expect(JSON.stringify(home.sections.hero)).not.toContain('Diamond District');
   });
 
   it('shows only the steps the builder owns and a mobile dock', () => {

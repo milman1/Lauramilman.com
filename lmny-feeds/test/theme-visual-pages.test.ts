@@ -55,78 +55,23 @@ describe('homepage: where to begin is picture-led', () => {
     expect(gallery).not.toMatch(/Diamond District|showroom/i);
   });
 
-  it('features finished rings above the ring builder and Diamond Edit', () => {
-    const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//, '')) as {
-      sections: {
-        'shop-links': { disabled: boolean };
-        'holiday-editorial': {
-          block_order: string[];
-          blocks: Record<string, { settings: Record<string, string> }>;
-        };
-      };
-      order: string[];
-    };
-    expect(home.order).toEqual([
-      'holiday',
-      'holiday-editorial',
-      'shop-links',
-      'hero',
-      'trust-strip',
-      'ring-builder',
-      'meet-laura',
-      'finished-engagement-rings',
-      'halo-engagement-rings',
-      'oval-engagement-rings',
-      'three-stone-engagement-rings',
-      'womens-wedding-bands',
-      'mens-wedding-bands',
-      'diamond-wedding-bands',
-      'eternity-wedding-bands',
-      'reviews',
-      'estate-edit',
-      'gold',
-      'chains-carousel',
-      'lab-grown',
-      'pre-owned',
-      'gifts-by-occasion',
-      'diamond-edit',
-      'diamond-search',
-      'private-clients',
+  it('leads with diamond search and keeps the redesigned shopping journeys accessible', () => {
+    const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//g, ''));
+    const sequence = ['hero', 'trust-strip', 'ring-builder', 'prices', 'cuts', 'house', 'laura', 'signed', 'begin', 'studio', 'edit', 'selects', 'reviews'];
+    expect(home.order.filter((id: string) => sequence.includes(id))).toEqual(sequence);
+    expect(new Set(home.order).size).toBe(home.order.length);
+    for (const id of home.order) expect(home.sections[id]?.type).toBeTruthy();
+    const house = home.sections.house;
+    const tiles = house.block_order.map((id: string) => house.blocks[id].settings);
+    expect(tiles.map((t: {link: string}) => t.link)).toEqual([
+      '/#find-a-diamond', '/collections/finished-engagement-rings', '/collections/ring-settings',
+      '/collections/wedding-bands', '/collections/lab-grown-diamond-jewelry', '/collections/all',
+      '/collections/estate-jewelry', '/collections/time-pieces',
     ]);
-    expect(home.sections['shop-links'].disabled).toBe(true);
-    expect(home.order.indexOf('ring-builder')).toBeLessThan(home.order.indexOf('diamond-edit'));
-    const editorial = home.sections['holiday-editorial'];
-    expect(editorial.block_order).toEqual(['engagement', 'gift-diamonds', 'gift-gold']);
-    const slide = editorial.blocks.engagement!.settings;
-    expect(slide.heading).toBe('Make it a Ring This Holiday Season.');
-    expect(slide.subtext).toBe('10% off eligible bridal styles automatically at checkout through December 31.');
-    expect(slide.image_asset).toBe('holiday-gifts-engagement-desktop.webp');
-    expect(slide.mobile_image_asset).toBe('holiday-gifts-engagement-mobile.webp');
-    expect(slide.image_alt).toContain('wedding band beside');
-    expect(slide.image_alt).toContain('engagement ring');
-    expect(slide.button_label).toBe('Shop Finished Rings');
-    expect(slide.button_link).toBe('/collections/finished-engagement-rings');
-    expect(slide.second_button_label).toBe('Build Your Ring');
-    expect(slide.second_button_link).toBe('/pages/ring-builder');
-    expect(editorial.blocks['gift-diamonds']!.settings).toMatchObject({
-      heading: 'Give Brilliance This Holiday Season.',
-      subtext: 'Exceptional diamonds, timeless designs and the personal attention you deserve.',
-      image_asset: 'holiday-gifts-diamonds-desktop.webp',
-      mobile_image_asset: 'holiday-gifts-diamonds-mobile.webp',
-      button_label: 'Shop Diamond Jewelry',
-      button_link: '/collections/lab-grown-diamond-jewelry',
-    });
-    expect(editorial.blocks['gift-gold']!.settings).toMatchObject({
-      heading: 'Give Gold This Holiday Season.',
-      subtext: 'Beautifully crafted gold jewelry, thoughtfully selected by your personal jeweler.',
-      image_asset: 'holiday-gifts-gold-desktop.webp',
-      mobile_image_asset: 'holiday-gifts-gold-mobile.webp',
-      button_label: 'Shop Gold Jewelry',
-      button_link: '/collections/gold-jewelry',
-    });
-    expect(themeFile('templates/index.json')).not.toContain('/#home-diamond-edit');
+    for (const tile of tiles) expect(tile.image_asset || tile.image || tile.product).toBeTruthy();
+    expect(home.sections.studio.settings.link).toBe('/pages/ring-builder?view=ring-studio&from=home');
+    expect(JSON.stringify(home)).not.toContain('/#home-diamond-edit');
     const carousel = themeFile('sections/holiday-carousel.liquid');
-    expect(carousel).toContain("primary_link == '/collections/lab-grown-diamonds'");
     expect(carousel).toContain('data-home-hero-action="loose_diamonds"');
     expect(carousel).toContain('data-home-hero-action="build_ring"');
   });
@@ -202,31 +147,23 @@ describe('private-client consultation form', () => {
 });
 
 describe('homepage bridal and gift thumbnails', () => {
-  it('keeps bridal rows curated, distinct and free of mixed collection fallbacks', () => {
-    const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//, ''));
-    const seen = new Set<string>();
-    const rows: string[] = home.order.filter((id: string) => /-(engagement-rings|wedding-bands)$/.test(id));
-    expect(rows).toHaveLength(8);
-    for (const id of rows) {
-      const row = home.sections[id];
-      expect(row.settings.collection).toBeFalsy();
-      expect(row.settings.collection_2).toBeFalsy();
-      expect(row.block_order.length).toBeGreaterThan(3);
-      expect(JSON.stringify(row)).not.toMatch(/alyce|skylab/i);
-      for (const key of row.block_order) {
-        const handle = row.blocks[key].settings.product;
-        expect(handle).toBeTruthy();
-        expect(seen.has(handle)).toBe(false);
-        seen.add(handle);
-        if (['finished-engagement-rings', 'oval-engagement-rings', 'three-stone-engagement-rings'].includes(id)) {
-          expect(handle).toMatch(/-rg\d+$/);
-        } else if (id === 'diamond-wedding-bands') {
-          expect(handle).toMatch(/-eb\d+$/);
-        } else {
-          expect(handle).not.toMatch(/-(rg|eb)\d+$/);
-        }
-      }
-    }
+  it('keeps bridal settings curated and distinct from finished-ring shopping', () => {
+    const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//g, ''));
+    const gallery = home.sections['ring-builder'];
+    const rings: string[] = [...gallery.settings.rings, ...gallery.settings.additional_rings];
+    expect(rings.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(rings).size).toBe(rings.length);
+    expect(rings.every(handle => handle.includes('engagement-ring-setting'))).toBe(true);
+    expect(JSON.stringify(gallery)).not.toMatch(/alyce|skylab/i);
+    const begin = home.sections.begin;
+    const paths = begin.block_order.map((id: string) => begin.blocks[id].settings);
+    expect(paths.map((p: {link: string}) => p.link)).toEqual([
+      '/pages/ring-builder?start=diamond',
+      '/pages/ring-builder?start=setting',
+      '/collections/finished-engagement-rings',
+    ]);
+    for (const path of paths) expect(path.image || path.image_asset || path.product).toBeTruthy();
+    expect(paths[2].text).toContain('Center diamond included');
   });
 
   it('uses the white-background photo only for the sapphire band in the women’s carousel', () => {
