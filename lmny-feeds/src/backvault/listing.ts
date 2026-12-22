@@ -158,6 +158,8 @@ function buildDescription(
   // Facts the supplier states that a buyer asks before paying: how long it
   // is, how it is signed, and anything specific about its condition.
   const facts: string[] = [];
+  if (specs.measurements) facts.push(`Measurements: ${specs.measurements.replace(/\.$/, '')}.`);
+  if (specs.metalWeight) facts.push(`Metal weight: ${specs.metalWeight.replace(/\.$/, '')}.`);
   if (specs.length && !isWatch) facts.push(`Length: ${specs.length}.`);
   if (specs.signed) facts.push(`Signed: ${specs.signed.replace(/\.$/, '')}.`);
   if (specs.conditionNote) facts.push(`Condition note: ${specs.conditionNote.replace(/\.$/, '')}.`);

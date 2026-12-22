@@ -23,6 +23,8 @@ describe('estate source facts',()=>{
     expect(copy.descriptionHtml).toContain('1.44ct of diamonds');
     expect(copy.descriptionHtml).toContain('2.40 carats');
     expect(copy.descriptionHtml).toContain('3.84 carats');
+    expect(copy.descriptionHtml).toContain('Measurements: Wrist size 6.5 inches.');
+    expect(copy.descriptionHtml).toContain('Metal weight: 37.4g.');
     expect(copy.descriptionHtml).toContain('authenticated before');
     expect(copy.seo.description.length).toBeLessThanOrEqual(160);
   });
@@ -107,6 +109,9 @@ describe('source-confirmed carat weights from estate feed audit', () => {
     const specs=extractSpecs('Aquamarine diamond bracelet',html);
     expect(specs.diamondWeight).toBe('5.00–5.25ct');
     expect(specs.gemstones).toContain('Aquamarine (approx. 175–180 ct)');
+    const emerald=extractSpecs('Emerald diamond ring', '<p>Oval cabochon emerald, boasting an impressive approximate weight of 26 carats.</p><p>Round diamonds totaling approximately 6 carats.</p>');
+    expect(emerald.gemstones).toContain('Emerald (approx. 26 ct)');
+    expect(emerald.diamondWeight).toBe('6ct');
     const mixed=extractSpecs('Spinel tanzanite earrings','<p>Spinels totaling approximately 1.50 carats, oval tanzanites weighing around 12.00 carats.</p>');
     expect(mixed.gemstones).toBe('Spinel (approx. 1.50 ct), Tanzanite (approx. 12.00 ct)');
     expect(mixed.diamondWeight).toBeUndefined();
