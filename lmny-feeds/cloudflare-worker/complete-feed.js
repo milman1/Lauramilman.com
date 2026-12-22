@@ -18,11 +18,34 @@ export function rowsFrom(payload, depth = 0) {
   return null;
 }
 
+// Report links (CertificateLink) are grading, not media: categories are tested in order.
+function fieldCategory(key) {
+  if (/amount|price|discount|cost|rap/i.test(key)) return 'pricing';
+  if (/status|avail|memo|hold|location/i.test(key)) return 'availability';
+  if (/cert|report|carat|weight|shape|color|clarity|lab/i.test(key)) return 'grading';
+  if (/link|url|image|video/i.test(key)) return 'media';
+  if (/time|date|updated|created/i.test(key)) return 'timestamps';
+  return 'other';
+}
+
+// Copies that differ only in media describe the same stone. Keep the copy with
+// more media filled in; break ties by value so page order never flips a listing.
+function preferredMediaCopy(a, b) {
+  const media = row => Object.keys(row)
+    .filter(key => fieldCategory(key) === 'media' && row[key] != null && String(row[key]).trim() !== '')
+    .sort().map(key => [key, row[key]]);
+  const [mediaA, mediaB] = [media(a), media(b)];
+  if (mediaA.length !== mediaB.length) return mediaA.length > mediaB.length ? a : b;
+  return JSON.stringify(mediaA) <= JSON.stringify(mediaB) ? a : b;
+}
+
 // Belgium Dia v1 can overlap natural pages by one or more stock numbers.
-// Collapse only identical records, and only if the distinct count exactly
-// matches the supplier total. Never pick a winner for conflicting records.
+// Collapse records that are identical or differ only in media, and only if the
+// distinct count exactly matches the supplier total. Never pick a winner when
+// price, availability, grading, or any other field conflicts.
 export function completeNaturalRows(rows, total) {
   const unique = new Map();
+  let mediaConflicts = 0;
   for (const row of rows) {
     const ref = String(row.Stock_No ?? row.stock_no ?? row.stock_ref ?? row.id ?? '').trim().toLowerCase();
     if (!ref) throw new Error('Belgium Dia natural feed: missing stock reference');
@@ -35,20 +58,18 @@ export function completeNaturalRows(rows, total) {
     const changes = [...fields].filter(k => JSON.stringify(previous[k]) !== JSON.stringify(row[k]));
     if (changes.length) {
       // Log only categories, never stock numbers, prices, or raw responses.
-      const categories = new Set(changes.map(key => {
-        if (/amount|price|discount|cost|rap/i.test(key)) return 'pricing';
-        if (/status|avail|memo|hold|location/i.test(key)) return 'availability';
-        if (/cert|report|carat|weight|shape|color|clarity|lab/i.test(key)) return 'grading';
-        if (/link|url|image|video/i.test(key)) return 'media';
-        if (/time|date|updated|created/i.test(key)) return 'timestamps';
-        return 'other';
-      }));
-      throw new Error(`Belgium Dia natural feed: conflicting duplicate stock (${changes.length} different fields: ${[...categories].join(', ')})`);
+      const categories = new Set(changes.map(fieldCategory));
+      if (categories.size > 1 || !categories.has('media')) {
+        throw new Error(`Belgium Dia natural feed: conflicting duplicate stock (${changes.length} different fields: ${[...categories].join(', ')})`);
+      }
+      mediaConflicts += 1;
+      unique.set(ref, preferredMediaCopy(previous, row));
     }
   }
   if (unique.size !== total) {
     throw new Error(`Belgium Dia natural feed: ${rows.length} rows, ${unique.size} distinct, expected ${total}`);
   }
+  if (mediaConflicts) console.warn(`Belgium Dia natural: ${mediaConflicts} duplicate(s) differed only in media; kept one copy of each`);
   return [...unique.values()];
 }
 

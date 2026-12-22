@@ -37,6 +37,26 @@ describe('complete feed snapshots', () => {
     await expect(snapshot({ ...b, Stock_No: 'D' })).rejects.toThrow(/distinct/);
   });
 
+  it('keeps one copy when duplicates differ only in media, whatever the page order', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const a = { Stock_No: 'A', Amount: 100 };
+    const c = { Stock_No: 'C', Amount: 300 };
+    const full = { Stock_No: 'B', Amount: 200, ImageLink: 'https://x.test/1.jpg', VideoLink: 'https://x.test/1.mp4' };
+    const snapshot = (first: object, second: object) => collectFeed('natural', async (page: number) => json({
+      page_no: page, total_page: 2, total_results: 3, data: page === 1 ? [a, first] : [second, c],
+    }));
+    const sparse = { ...full, VideoLink: '' };
+    await expect(snapshot(full, sparse)).resolves.toEqual([a, full, c]);
+    await expect(snapshot(sparse, full)).resolves.toEqual([a, full, c]);
+    const other = { ...full, ImageLink: 'https://x.test/2.jpg' };
+    expect(await snapshot(other, full)).toEqual(await snapshot(full, other));
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('1 duplicate(s) differed only in media'));
+    for (const change of [{ Amount: 201 }, { Availability: 'Memo' }, { CertificateLink: 'https://x.test/9.pdf' }, { Comment: 'x' }]) {
+      await expect(snapshot(full, { ...sparse, ...change })).rejects.toThrow(/conflicting duplicate/);
+    }
+    warn.mockRestore();
+  });
+
   it('isolates v1 snapshots from legacy data and refuses lab requests on the v1 path', async () => {
     const getWithMetadata = vi.fn(async () => ({
       value: new ArrayBuffer(4), metadata: { complete: true, fetchedAt: new Date().toISOString() },
