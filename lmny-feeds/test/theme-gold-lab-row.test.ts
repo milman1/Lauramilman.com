@@ -13,52 +13,43 @@ function themeJson(path: string): {
   return JSON.parse(text);
 }
 
-const LAB = [
-  "lab-grown-oval-studs-earring-prong-north-south",
-  "lab-grown-round-solitaire-pendant-prong-not-applicable",
-  "lab-grown-round-diamond-tennis-bracelet-054-ct-14k-white-gold-bc4494a",
-  "lab-grown-round-eternity-band-eternity-band-prong-not-applicable"
-];
-
 describe('homepage gold and lab-grown rows', () => {
-  it('keeps four pieces beside the photo and scrolls the rest underneath', () => {
+  it('keeps each editorial jewelry group curated, available and distinct', () => {
     const home = themeJson('templates/index.json');
-    const gold = home.sections.gold;
-    const liquid = themeFile('sections/lmh-product-row.liquid');
-    const css = themeFile('assets/lmny-home.css');
-    const products = (gold.block_order || [])
-      .map((id) => gold.blocks?.[id])
-      .filter((block) => block?.type === 'product')
-      .map((block) => block?.settings?.product);
-
-    expect(gold.type).toBe('lmh-product-row');
-    expect(gold.settings?.more_row).toBe(true);
-    expect(gold.settings?.all_url).toBe('/collections/everyday-jewelry');
-    expect(products).toHaveLength(16);
-    expect(new Set(products).size).toBe(products.length);
-
-    expect(liquid).toContain('assign feature_cap = 4');
-    expect(liquid).toContain('data-lmh-row-scroll');
-    expect(css).toContain('.lmh-row__extra-track');
-
-    const publicCopy = `${liquid}\n${JSON.stringify(gold)}`;
-    expect(publicCopy.toLowerCase()).not.toContain('royal chain');
-    expect(publicCopy.toLowerCase()).not.toContain('midas');
-    expect(publicCopy.toLowerCase()).not.toContain('back vault');
+    const edit = home.sections.edit;
+    expect(edit.type).toBe('lmn-edit');
+    const products = (edit.block_order || []).map(id => edit.blocks?.[id]?.settings);
+    expect(new Set(products.map(p => p?.product)).size).toBe(products.length);
+    for (const group of ['high', 'left', 'right']) {
+      const picks = products.filter(p => p?.group === group);
+      expect(picks.length).toBeGreaterThanOrEqual(4);
+      expect(picks.every(p => !!p?.product)).toBe(true);
+    }
+    expect(themeFile('sections/lmn-edit.liquid')).toContain('block.settings.product.available and shown < 4');
+    const legacy = themeFile('sections/lmh-product-row.liquid');
+    expect(legacy).toContain('assign feature_cap = 4');
+    expect(legacy).toContain('data-lmh-row-scroll');
+    expect(themeFile('assets/lmny-home.css')).toContain('.lmh-row__extra-track');
+    expect(JSON.stringify(edit)).not.toMatch(/royal chain|midas|back vault/i);
   });
 
-  it('shows four lab-grown categories with an accurate starting-price claim', () => {
+  it('links lab-grown jewelry separately from the loose diamond price tiers', () => {
     const home = themeJson('templates/index.json');
-    const lab = home.sections['lab-grown'];
-    const products = (lab.block_order || []).map((id) => lab.blocks?.[id]?.settings?.product);
-
-    expect(lab.type).toBe('lmh-product-row');
-    expect(lab.settings?.style).toBe('navy');
-    expect(lab.settings?.scroll_row).toBe(false);
-    expect(lab.settings?.eyebrow).toBe('LAB-GROWN JEWELRY');
-    expect(lab.settings?.button_2_text).toBe('');
-    expect(products).toEqual(LAB);
-    expect(String(lab.settings?.text)).toContain('under $1,000');
-    expect(JSON.stringify(lab).toLowerCase()).not.toContain('peaceful');
+    expect(home.sections.edit.settings).toMatchObject({
+      left_link: '/collections/lab-grown-diamond-jewelry',
+      high_link: '/collections/lab-grown-diamond-jewelry?sort_by=price-descending',
+      right_link: '/collections/gold-jewelry',
+    });
+    const prices = home.sections.prices;
+    expect(prices.type).toBe('lmn-prices');
+    expect(prices.settings?.title).toBe('Shop lab-grown diamonds by price');
+    const tiers = (prices.block_order || []).map(id => prices.blocks?.[id]?.settings);
+    expect(tiers.map(t => t?.link)).toEqual([
+      '/collections/lab-grown-diamonds?max_price=500',
+      '/collections/lab-grown-diamonds?max_price=1000',
+      '/collections/lab-grown-diamonds?min_price=1000&max_price=2500',
+      '/collections/lab-grown-diamonds?min_price=2500',
+    ]);
+    expect(JSON.stringify(home.sections.edit)).not.toMatch(/under \$1,000|peaceful/i);
   });
 });
