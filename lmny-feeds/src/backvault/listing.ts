@@ -17,6 +17,7 @@
  * SEO desc:   ≤ 160 chars, ends with "Authenticated by Laura Milman New York."
  */
 
+import { estateFactLines, sourceConflicts } from './facts.js';
 import type { BackVaultItem, ExtractedSpecs } from './types.js';
 
 export interface JewelryListing {
@@ -100,7 +101,7 @@ export function buildJewelryListing(item: BackVaultItem): JewelryListing {
   );
   const title = `Pre-Owned ${brand}${remainder ? ` ${remainder}` : ''}`.trim();
 
-  const descriptionHtml = buildDescription(brand, productType, isWatch, remainder, item.specs);
+  const descriptionHtml = buildDescription(brand, productType, isWatch, remainder, item.specs, item.title, item.descriptionHtml);
   const seoTitle = buildSeoTitle(title, isWatch);
   const seoDescription = buildSeoDescription(brand, productType, isWatch, item.specs);
 
@@ -133,6 +134,8 @@ function buildDescription(
   isWatch: boolean,
   remainder: string,
   specs: ExtractedSpecs,
+  sourceTitle: string,
+  sourceHtml: string,
 ): string {
   const noun = proseNoun(productType);
   const eraClause = eraClausePlain(specs.era);
@@ -158,9 +161,11 @@ function buildDescription(
   if (specs.length && !isWatch) facts.push(`Length: ${specs.length}.`);
   if (specs.signed) facts.push(`Signed: ${specs.signed.replace(/\.$/, '')}.`);
   if (specs.conditionNote) facts.push(`Condition note: ${specs.conditionNote.replace(/\.$/, '')}.`);
+  const detailLines = sourceConflicts(sourceTitle, sourceHtml).length ? [] : estateFactLines(sourceTitle, sourceHtml);
+  const detailHtml = detailLines.length ? '<p><strong>Piece details</strong></p><ul>' + detailLines.map(line => '<li>' + escapeHtml(line) + '</li>').join('') + '</ul>' : '';
   const factsHtml = facts.length > 0 ? `<p>${escapeHtml(facts.join(' '))}</p>` : '';
 
-  return `<p>${escapeHtml(opening)}</p>${factsHtml}<p>Authenticated and hand-inspected by Laura Milman New York, and independently authenticated by a third party.</p>`;
+  return `<p>${escapeHtml(opening)}</p>${detailHtml}${factsHtml}<p>Authenticated and hand-inspected by Laura Milman New York, and independently authenticated by a third party.</p>`;
 }
 
 function buildSeoTitle(title: string, isWatch: boolean): string {
@@ -244,9 +249,9 @@ export function conditionGrade(raw: string | undefined): string | null {
   return null;
 }
 
-export function conditionMetafield(raw: string | undefined): string {
+export function conditionMetafield(raw: string | undefined, signed = false): string {
   const grade = conditionGrade(raw);
-  if (grade) return `${grade} pre-owned condition; signed and authenticated`;
+  if (grade) return `${grade} pre-owned condition; ${signed ? 'signed and ' : ''}authenticated`;
   return 'Pre-owned; authenticated by Laura Milman New York';
 }
 

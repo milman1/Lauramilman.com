@@ -172,7 +172,8 @@ describe('condition helpers', () => {
   it('maps known grades and writes the estate condition metafield', () => {
     expect(conditionGrade('Excellent. Custom engraving.')).toBe('Excellent');
     expect(conditionGrade('unknown')).toBeNull();
-    expect(conditionMetafield('Excellent')).toBe('Excellent pre-owned condition; signed and authenticated');
+    expect(conditionMetafield('Excellent', true)).toBe('Excellent pre-owned condition; signed and authenticated');
+    expect(conditionMetafield('Excellent')).toBe('Excellent pre-owned condition; authenticated');
     expect(conditionMetafield(undefined)).toBe('Pre-owned; authenticated by Laura Milman New York');
   });
 });
