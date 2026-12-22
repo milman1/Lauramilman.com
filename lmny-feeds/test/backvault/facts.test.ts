@@ -115,6 +115,9 @@ describe('source-confirmed carat weights from estate feed audit', () => {
     const mixed=extractSpecs('Spinel tanzanite earrings','<p>Spinels totaling approximately 1.50 carats, oval tanzanites weighing around 12.00 carats.</p>');
     expect(mixed.gemstones).toBe('Spinel (approx. 1.50 ct), Tanzanite (approx. 12.00 ct)');
     expect(mixed.diamondWeight).toBeUndefined();
+    const dimensions=estateFactLines('Earrings and brooch', '<div>Brooch is 75mm x 37mm,</div><div>Earrings measure 38mm x 25mm.</div>').join(' ');
+    expect(dimensions).toContain('75mm x 37mm');
+    expect(dimensions).toContain('38mm x 25mm');
     expect(extractSpecs('Gemstone ring','<p>0.80 ct rubies and 0.16 ct round diamonds; total gemstone weight 0.96 ct.</p>').gemstones).toContain('Ruby (approx. 0.80 ct)');
     expect(explicitDiamondWeight('<p>18 ct yellow gold with emeralds.</p>')).toBeUndefined();
     expect(explicitDiamondWeight('<p>Diamonds weighing more than 2 ct.</p>')).toBeUndefined();

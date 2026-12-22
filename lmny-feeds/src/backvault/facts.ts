@@ -202,7 +202,7 @@ export function estateFactLines(title:string, html:string):string[] {
     // Some labeled weights are the only place the source states grading.
     if(CORE.test(line)&&!(DIAMOND_LABEL.test(line)&&/\b(?:colou?r|clarity)\b/i.test(line)))continue;
     for(const raw of sentences(line)){
-      if(!TECH.test(raw)||!DETAIL.test(raw)||POLICY.test(raw)||GENERAL.test(raw)||containsBackVaultReference(raw))continue;
+      if(!(TECH.test(raw)||/\b\d+(?:\.\d+)?\s*(?:mm|cm|cttw|ctw|cts?|g|gr|dwt)\b/i.test(raw))||!DETAIL.test(raw)||POLICY.test(raw)||GENERAL.test(raw)||containsBackVaultReference(raw))continue;
       if(DOCUMENT.test(raw)&&!/(?:clasp|chain|setting|link|lock|cut|design|shaped|style|weight|carats?|grams?|mm|inches?|signed)/i.test(raw))continue;
       if(/[<>]|(?:^|\s)(?:https?|www)\b/i.test(raw))continue;
       const s=factualClause(raw);
