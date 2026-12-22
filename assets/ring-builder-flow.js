@@ -94,7 +94,7 @@
       return supplementalBands;
     }
 
-    const settingCount = shape => [...supplierDesigns, ...shopDesigns].filter(design => String(shape || '').split(',').some(s => s.trim().toLowerCase() === design.shape.toLowerCase())).length;
+    const settingCount = shape => [...supplierDesigns, ...shopDesigns].filter(design => !design.upgradeFrom && String(shape || '').split(',').some(s => s.trim().toLowerCase() === design.shape.toLowerCase())).length;
     const settingShape = shape => {
       const listed = String(shape || '').split(',').map(s => s.trim()).filter(Boolean);
       const own = shapes.find(s => listed.some(l => l.toLowerCase() === s.toLowerCase()) && settingCount(s));
@@ -432,7 +432,7 @@
         const pool = [...supplierDesigns, ...shopDesigns];
         const shapeDesigns = pool.filter(design => !shape || design.shape === shape);
         const shapeOptions = shapes.filter(s => s === shape || pool.some(design => design.shape === s)).map(s => [s, s]);
-        const metals = [...new Set(shapeDesigns.filter(design => !state.filters.style || design.style === state.filters.style).map(design => metalOf(design.metal)).filter(Boolean))];
+        const metals = [...new Set(shapeDesigns.filter(design => !state.filters.style || design.style === state.filters.style).flatMap(designMetals).filter(Boolean))];
         const styles = [...new Set(shapeDesigns.map(design => design.style))].sort((a, b) => styleOrder.indexOf(a) - styleOrder.indexOf(b));
         const styleButtons = ['', ...styles].map(style => {
           const label = style ? style.split('-').map(word => word[0].toUpperCase() + word.slice(1)).join('-') : 'All styles';
@@ -2252,6 +2252,120 @@
       }
     ];
 
+    // Verified Shopify LMNY-BUILDER-<reference>-PT prices in USD cents.
+    // Only provisioned 14K references without a platinum sibling are eligible.
+    const platinumPrices = {
+      "oval-hidden-halo-3": 298596,
+      "oval-solitaire-2": 249398,
+      "2-05-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-yellow-gold-rg14ysomq200pin": 239160,
+      "2-6-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-two-tone-rg14ttsomq250pns": 257480,
+      "1-59-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-yellow-gold-rg14ysomq150pns": 255656,
+      "1-52-ct-oval-lab-grown-diamond-solitaire-ring-in-14k-yellow-gold-rg14ysoov150pns": 262640,
+      "1-41-ct-emerald-lab-grown-diamond-solitaire-ring-in-14k-yellow-gold-rg14ysoem125pns": 203120,
+      "2-04-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-white-gold-rg14wsomq200pns": 222672,
+      "2-53-ct-marquise-lab-grown-diamond-solitaire-ring-in-14k-white-gold-rg14wsomq250pns": 241424,
+      "lab-grown-round-diamond-solitaire-ring-1-25-ct-14k-white-gold": 196936,
+      "lab-grown-emerald-diamond-east-west-ring-0-80-ct-14k-yellow-gold": 173680,
+      "lab-grown-antique-marquise-diamond-solitaire-ring-1-02-ct-14k-white-gold": 197102,
+      "step-marquise-lab-grown-diamond-ring-1-02-ct-white-gold": 198386,
+      "step-marquise-lab-grown-diamond-ring-1-64-ct-white-gold": 215680,
+      "step-marquise-lab-grown-diamond-ring-2-51-ct-white-gold": 219760,
+      "step-marquise-lab-grown-diamond-ring-2-16-ct-white-gold": 234192,
+      "step-marquise-lab-grown-diamond-ring-3-58-ct-white-gold": 273816,
+      "design-rg8453": 216040,
+      "design-rg1522": 230284,
+      "design-rg1657": 261470,
+      "design-rg8435": 307480,
+      "design-rg1243": 630020,
+      "design-rg3405": 308700,
+      "design-rg1496": 307960,
+      "design-rg2352": 311680,
+      "design-rg2096": 338154,
+      "design-rg2118": 280194,
+      "design-rg1219": 181354,
+      "design-rg1041": 1114246,
+      "design-rg964": 337580,
+      "design-rg3929": 238036,
+      "design-rg8884": 239734,
+      "design-rg8913": 218376,
+      "design-rg8545": 286224,
+      "design-rg5360": 246668,
+      "design-rg5663": 260860,
+      "design-rg6645": 356680,
+      "design-rg6587": 460228,
+      "design-rg6836": 333526,
+      "design-rg6913": 274954,
+      "design-rg7720": 317828,
+      "design-rg6986": 247378,
+      "design-rg6548": 266668,
+      "design-rg6722": 415774,
+      "design-rg6715": 295304,
+      "design-rg7819": 509178,
+      "design-rg7190": 344752,
+      "design-rg7550": 298382,
+      "design-rg7551": 181232,
+      "design-rg8524": 233150,
+      "design-rg7652": 271000,
+      "design-rg7715": 263668,
+      "design-rg7665": 255800,
+      "design-rg7681": 250518,
+      "design-rg7643": 248276,
+      "design-rg7646": 253792,
+      "design-rg7630": 251728,
+      "design-rg8910": 205214,
+      "design-rg7672": 296322,
+      "design-rg7689": 254066,
+      "design-rg7837": 330176,
+      "design-rg7632": 251728,
+      "design-rg7844": 292518,
+      "design-rg7842": 240026,
+      "design-rg8365": 221232,
+      "design-rg8412": 306256,
+      "design-rg8501": 348570,
+      "design-rg8885": 244334,
+      "design-rg8530": 284386,
+      "design-rg8889": 309106,
+      "design-rg8447": 308622,
+      "design-rg8450": 191784,
+      "design-rg8455": 263056,
+      "design-rg9067": 268300,
+      "design-rg8437": 348558,
+      "design-rg8431": 303580,
+      "design-rg8465": 233688,
+      "design-rg8470": 285886,
+      "design-rg8428": 280142,
+      "design-rg8912": 227408,
+      "design-rg8894": 348558,
+      "design-rg8915": 292602,
+      "design-rg8948": 253178,
+      "design-rg8926": 182398,
+      "design-rg8986": 207636,
+      "design-rg8898": 196724,
+      "design-rg8932": 275964,
+      "design-rg8897": 199400,
+      "design-rg8901": 225488,
+      "design-rg8919": 199898,
+      "design-rg8944": 223842,
+      "design-rg8956": 222138,
+      "design-rg8888": 295924,
+      "design-rg8548": 305934,
+      "design-rg8923": 243248,
+      "design-rg8930": 241960,
+      "design-rg8922": 246740,
+      "design-rg8921": 209732,
+      "design-rg8903": 249884,
+      "design-rg8920": 206122,
+      "design-rg9017": 235092,
+      "design-rg9022": 261180,
+      "design-rg8955": 215660
+    };
+    for (const base of supplierDesigns.slice()) {
+      const price = platinumPrices[base.reference];
+      if (!Number.isFinite(price) || !/^14K\b/i.test(base.metal)) continue;
+      supplierDesigns.push({ ...base, reference: base.reference + '-pt', metal: 'Platinum',
+        price, upgradeFrom: base.reference, finishedHandle: '', genericPhoto: true });
+    }
+
     // Native settings carry their own Shopify variants. A finished-ring price
     // never goes into the setting subtotal or the made-to-order SKU lookup.
     const fitCheck = 'oval-hidden-halo-engagement-ring-setting-in-18k-yellow-gold-0-11-ct';
@@ -2266,6 +2380,10 @@
         /bezel/i.test(p.title) ? 'bezel' : /pav[eé]/i.test(p.title) ? 'pavé' :
         /four.prong/i.test(p.title) ? 'four-prong' : styleOf(p) || 'other'
     }));
+    function designMetals(design) {
+      const names = design.native ? metalPriceLines(design.native).map(([label]) => metalOf(label)).filter(Boolean) : [];
+      return names.length ? names : [metalOf(design.metal)];
+    }
     function shopCard(p, diamond) {
       const title = settingHeading(p);
       const action = p.handle === fitCheck
@@ -2469,16 +2587,18 @@
       const matches = [...supplierDesigns, ...shopDesigns].filter(design =>
         (!budget || (Number.isFinite(design.price) && designRingPrice(design, diamond) >= budget[2] && designRingPrice(design, diamond) < budget[3])) &&
         (!shape || design.shape === shape) &&
-        (!state.filters.design || design.reference === state.filters.design) &&
+        (!state.filters.design || design.reference === state.filters.design || design.upgradeFrom === state.filters.design) &&
         (!state.filters.style || design.style === state.filters.style) &&
-        (!state.filters.metal || metalOf(design.metal) === state.filters.metal)
+        (!state.filters.metal || designMetals(design).includes(state.filters.metal))
       );
       if (pickedForDiamond !== diamond?.handle) { groupPicks.clear(); pickedForDiamond = diamond?.handle; }
       const weight = diamondCarats(diamond);
       if (Number.isFinite(weight) && weight > 0) {
         matches.sort((a, b) => Math.abs((a.center ?? 1000) - weight) - Math.abs((b.center ?? 1000) - weight));
       }
-      const groups = diamond ? settingGroups(matches) : matches.map(design => [design]);
+      const groups = diamond ? settingGroups(matches) : matches
+        .filter(design => !design.upgradeFrom || state.filters.metal === 'platinum' || state.filters.design === design.reference)
+        .map(design => [design]);
       state.totalPages = diamond ? 1 : Math.max(1, Math.ceil(groups.length / designsPerPage));
       state.page = Math.max(1, Math.min(state.page, state.totalPages));
       main.querySelector('[data-count]').textContent = groups.length + (groups.length === 1 ? ' setting' : ' settings');
