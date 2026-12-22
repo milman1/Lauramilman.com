@@ -2,7 +2,8 @@
 #
 # Logs in to the Diamond Atelier certified-stone API and uploads
 # out/diamond-atelier-probe.json (fields, fill rates, value sets, sample
-# rows, and page 1's Table1 summary) as an artifact. Never writes to
+# rows, and page 1's Table1 summary) and out/diamond-atelier-stones.jsonl
+# (every stone read, one per line) as an artifact. Never writes to
 # Shopify. Credentials live only in repository secrets and never appear in
 # logs or the artifact.
 #
@@ -24,6 +25,11 @@ on:
         description: 'Stop reading after this many minutes (max 110)'
         type: string
         default: '80'
+      search:
+        description: 'Certified searches to run'
+        type: choice
+        options: [both, white, color]
+        default: both
 
 permissions:
   contents: read
@@ -56,13 +62,14 @@ jobs:
           DIAMOND_ATELIER_PASSWORD: ${{ secrets.DIAMOND_ATELIER_PASSWORD }}
           PAGES: ${{ inputs.pages }}
           MINUTES: ${{ inputs.minutes }}
+          SEARCH: ${{ inputs.search }}
         run: |
           case "$MINUTES" in ''|*[!0-9]*) MINUTES=80 ;; esac
           if [ "$MINUTES" -gt 110 ]; then MINUTES=110; fi
           if [ "$PAGES" = "0" ]; then
-            npx tsx scripts/diamond-atelier-probe.ts --minutes="$MINUTES"
+            npx tsx scripts/diamond-atelier-probe.ts --minutes="$MINUTES" --search="${SEARCH:-both}"
           else
-            npx tsx scripts/diamond-atelier-probe.ts --pages="$PAGES" --minutes="$MINUTES"
+            npx tsx scripts/diamond-atelier-probe.ts --pages="$PAGES" --minutes="$MINUTES" --search="${SEARCH:-both}"
           fi
 
       - name: Upload report
@@ -70,6 +77,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: diamond-atelier-probe-${{ github.run_id }}
-          path: lmny-feeds/out/diamond-atelier-probe.json
+          path: |
+            lmny-feeds/out/diamond-atelier-probe.json
+            lmny-feeds/out/diamond-atelier-stones.jsonl
           if-no-files-found: ignore
           retention-days: 14

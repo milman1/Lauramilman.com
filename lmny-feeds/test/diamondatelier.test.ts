@@ -145,6 +145,19 @@ describe('Diamond Atelier client', () => {
     expect(calls).toBe(1);
   });
 
+  it('sends the color setting only on the color search', async () => {
+    const bodies: any[] = [];
+    const fetchImpl = async (_url: string, init?: RequestInit) => {
+      bodies.push(JSON.parse(String(init?.body)));
+      return json({ Table: [] });
+    };
+    const session = { token: 't', partyCode: 0, partyRole: '', partyRate: 0 };
+    await fetchDiamondAtelierCertified(session, { fetchImpl });
+    await fetchDiamondAtelierCertified(session, { fetchImpl, search: 'color' });
+    expect(bodies[0]).not.toHaveProperty('coloR_DESC');
+    expect(bodies[1]).toMatchObject({ coloR_DESC: 'a', icolor_desc: '' });
+  });
+
   it('fails on an HTTP error', async () => {
     await expect(
       fetchDiamondAtelierCertified(
