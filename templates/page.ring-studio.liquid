@@ -4,8 +4,13 @@
 <title>Ring Studio | Laura Milman New York</title>
 <meta name="robots" content="noindex">
 <link rel="canonical" href="{{ shop.url }}{{ page.url }}">
+{{ content_for_header }}
+<script src="{{ 'lmny-ga4.js' | asset_url }}" defer></script>
 <style>
 *{box-sizing:border-box}body{--line:#dfd7cf;margin:0;color:#35241b;background:#fffdf9;font:15px/1.4 Arial,sans-serif}header{display:flex;justify-content:space-between;align-items:center;padding:18px 5%;border-bottom:1px solid var(--line)}header a:first-child{font:26px Georgia;text-decoration:none}.label{font-size:11px;letter-spacing:2px;text-transform:uppercase}button,a{font:inherit;cursor:pointer;color:inherit}button{border:none;background:none}h1{font:normal 40px/1.08 Georgia;margin:16px 0}button:hover,.link{text-decoration:underline;text-underline-offset:4px}.spec,.row{display:flex;justify-content:space-between;gap:8px;align-items:center}.spec{padding:12px 0;border-bottom:1px solid var(--line)}.muted,small{font-size:13px;color:#66594d}.cta{display:block;background:#39261e;color:white;padding:16px;text-align:center;text-decoration:none}.link{font-size:14px}#catalog select{max-width:100%}#detail>div{min-width:0}#cards button{min-width:0}#cards button span{overflow-wrap:anywhere}
+#upgrade{display:block;width:100%;background:#f6efe5;border:1px solid #dbc9b3;padding:14px;text-align:left;line-height:1.5;margin:14px 0}
+#actions{margin-top:16px;border-top:1px solid var(--line);padding-top:8px;display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
+#actions>*{padding:10px 3px;font-size:14px}#saved{display:flex;gap:16px;align-items:center;flex-wrap:wrap}#notice,#feedback{font-size:14px}#visual img,#visual video{display:block}
 </style></head><body><header><a href="{{ routes.root_url }}">Laura <i>Milman</i></a><a href="/pages/contact">Ask Laura ↗</a></header>
 <noscript><a href="{{ page.url }}">Return to the ring builder</a></noscript>
 <style>
@@ -19,6 +24,7 @@
 </style>
 <section id="catalog" hidden>
 <div class="row"><span class="label">The setting collection</span><a href="{{ page.url }}" class="link">Back to builder</a></div>
+<div id="saved" hidden><a class="link" id="reopen">Open saved ring →</a><button id="forget" class="link">Remove saved ring</button></div>
 <div id="list">
 <h1>Start with a setting</h1>
 <p id="source"></p>
@@ -34,13 +40,23 @@
 <label for="finger">US ring size</label><select id="finger"></select>
 <label for="origin">Center diamond</label><select id="origin"><option>Lab-Grown</option><option>Natural</option></select>
 <label for="weight">Center weight</label><select id="weight"><option value="">All carat weights</option><option value="0">Under 1 ct</option><option value="1">1 to 1.99 ct</option><option value="2" selected>2 to 2.99 ct</option><option value="3">3 to 3.99 ct</option><option value="4">4 to 4.99 ct</option><option value="5">5 ct and above</option></select>
+<label for="grade">Diamond quality</label>
+<select id="grade"><option value="curated">D–H color · VS2 or better</option><option value="all">All grades, including fancy colors</option></select>
 <label for="stone">Select a diamond</label><select id="stone"></select>
 <button type="button" class="link" id="retry" hidden>Retry diamond search</button>
 <div class="row" id="paging"><button id="less" class="link">← Previous diamonds</button><button id="more" class="link">More diamonds →</button></div>
+<button type="button" id="upgrade" hidden></button>
 <div id="quote" aria-live="polite"></div>
 <p class="muted">The photograph illustrates the setting. The center diamond is priced separately and may look different. Laura must confirm dimensions, fit and availability. Taxes and discounts are excluded.</p>
 <a id="check" class="cta" rel="noopener">Review your ring →</a>
 <div class="row"><a class="link" id="product" target="_blank" rel="noopener">View setting ↗</a><a class="link" id="loose" target="_blank" rel="noopener">View diamond ↗</a></div>
+<div id="actions" hidden>
+<button type="button" id="save" class="link">♡ Save your ring</button>
+<button type="button" id="share" class="link">Share</button>
+<a id="hint" class="link">Drop a hint ↗</a>
+</div>
+<p id="feedback" role="status"></p>
+<input id="copylink" aria-label="Ring link to copy" readonly hidden>
 <p id="warning" role="status"></p>
 </div></div></div></section>
 <script src="{{ 'lmny-setting-catalog.js' | asset_url }}" defer></script></body></html>
