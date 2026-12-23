@@ -57,4 +57,12 @@ create policy stones_public_read on public.stones
   to anon, authenticated
   using (available = true);
 
+-- RLS does not hide columns. Cost, Rap and per-carat cost are left out here.
+revoke select on public.stones from anon, authenticated;
+grant select (
+  stock_ref, kind, shape, carat, color, clarity, cut, polish, symmetry,
+  fluorescence, lab, cert_number, cert_url, measurements, table_pct, depth_pct,
+  retail_usd, image_urls, video_urls, content_hash, synced_at, available
+) on public.stones to anon, authenticated;
+
 -- Service role (sync) bypasses RLS; no insert/update policy for anon.
