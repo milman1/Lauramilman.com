@@ -50,6 +50,8 @@ export function diffCatalog(
   catalog: CatalogEntry[],
   fetchedKinds: Set<Kind>,
   present: Set<string> = new Set(),
+  /** Listings whose own supplier feed succeeded although their kind's main feed did not. */
+  fetchedSeparately: (entry: CatalogEntry) => boolean = () => false,
 ): Decision[] {
   const decisions: Decision[] = [];
   const catalogByHandle = new Map(catalog.map((c) => [c.handle, c]));
@@ -76,7 +78,7 @@ export function diffCatalog(
     if (desiredHandles.has(have.handle)) continue;
     const kind = kindForHandle(have.handle);
     if (kind === null) continue; // not one of ours
-    if (!fetchedKinds.has(kind)) {
+    if (!fetchedKinds.has(kind) && !fetchedSeparately(have)) {
       decisions.push({ handle: have.handle, action: 'skip', reason: 'feed_unavailable', productId: have.id });
       continue;
     }

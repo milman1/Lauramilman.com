@@ -221,7 +221,9 @@ supplier's name), the IGI/GIA gate, and `$app.supplier` = `Diamond Atelier`.
    returning item updates its existing ID and handle after the normal gates.
    A feed that fails to fetch never removes its catalog segment. Retained
    archives are excluded from the removal guard's denominator so they cannot
-   dilute the 20% protection against a truncated feed.
+   dilute the 20% protection against a truncated feed. SRD naturals are guarded
+   on their own count and follow the SRD feed, so a failed or protected Belgium
+   Dia natural feed does not stop SRD listings from being added or archived.
    Archives carry a cause: `left_feed` (the stock ref is gone — sold or
    withdrawn) or `held_in_feed` (still listed, but a gate or a pricing rule
    refused it this run). Held items archive, since an unpriceable item must not
@@ -533,7 +535,8 @@ Set `BELGIUMDIA_API_URL` to the cache Worker origin only. The Worker and
 direct fallback both fetch natural diamonds from
 `https://api.belgiumdia.com/api/v1/inventory/diamond` with `type=natural` and
 numbered pages. For declared natural totals, both paths verify the distinct
-stock count, accept identical repeats once and reject conflicting copies.
+stock count, accept identical repeats once, keep the fuller copy when two differ only in
+media, and reject copies that conflict in any other field.
 Lab and watch feeds retain their developer-api endpoints on
 `https://belgiumdia.com`. The Worker mirrors the v1 natural route with
 a separate snapshot key and still accepts the old client path during rollout.

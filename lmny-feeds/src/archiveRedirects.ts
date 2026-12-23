@@ -98,12 +98,13 @@ export async function reconcileArchiveRedirects(
   merchantUnavailable: (handle: string) => boolean,
   budget = 500,
   knownPaths?: Set<string>,
+  fetchedSeparately: (handle: string) => boolean = () => false,
 ): Promise<{ ensured: number; pending: number; errors: string[] }> {
   const candidates = catalog.filter(p => {
     if (p.status !== 'ARCHIVED') return false;
     if (merchantUnavailable(p.handle)) return true;
     const kind = kindForHandle(p.handle);
-    return kind !== null && fetchedKinds.has(kind) && !present.has(p.handle);
+    return kind !== null && (fetchedKinds.has(kind) || fetchedSeparately(p.handle)) && !present.has(p.handle);
   });
   if (!candidates.length) return { ensured: 0, pending: 0, errors: [] };
   let existing: Set<string>;

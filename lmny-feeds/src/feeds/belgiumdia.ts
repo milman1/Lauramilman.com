@@ -273,7 +273,7 @@ export async function fetchBelgiumDiaFeed(kind: BelgiumDiaKind): Promise<Raw[]> 
           throw new Error('Belgium Dia natural feed: total reached before declared last page');
         }
         const distinct: Raw[] = completeNaturalRows(all, Number(info.declaredTotal));
-        console.log(`Belgium Dia natural: ${all.length} rows, ${distinct.length} distinct, ${all.length - distinct.length} identical repeats`);
+        console.log(`Belgium Dia natural: ${all.length} rows, ${distinct.length} distinct, ${all.length - distinct.length} repeats collapsed`);
         Object.assign(info, { pages: String(page), end: 'declared-total' });
         return distinct;
       }
