@@ -2,10 +2,13 @@
 #
 # Logs in to the Diamond Atelier certified-stone API and uploads
 # out/diamond-atelier-probe.json (fields, fill rates, value sets, sample
-# rows, and page 1's Table1 summary) and out/diamond-atelier-stones.jsonl
-# (every stone read, one per line) as an artifact. Never writes to
+# rows, and page 1's Table1 summary) as an artifact. Never writes to
 # Shopify. Credentials live only in repository secrets and never appear in
 # logs or the artifact.
+#
+# This repository is public, so its artifacts are too. The report leaves out
+# cost, discount, seller and memo fields. out/diamond-atelier-stones.jsonl
+# holds supplier cost and must never be uploaded.
 #
 # The report is saved every 10 pages, and the probe stops reading 10
 # minutes before the job limit, so a long run still uploads a partial
@@ -77,8 +80,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: diamond-atelier-probe-${{ github.run_id }}
-          path: |
-            lmny-feeds/out/diamond-atelier-probe.json
-            lmny-feeds/out/diamond-atelier-stones.jsonl
+          path: lmny-feeds/out/diamond-atelier-probe.json
           if-no-files-found: ignore
           retention-days: 14

@@ -119,13 +119,14 @@ API (`https://api.diamondatelier.in:6023/api`) and pages through
 
 Run **Actions → Diamond Atelier probe** (pages `1` first, then `0` for all).
 It uploads `diamond-atelier-probe.json`: field names, fill rates, value sets,
-sample rows, and page 1's `Table1` summary block, plus
-`diamond-atelier-stones.jsonl` with every stone read (one per line, all
-fields). It never writes to Shopify.
+sample rows, and page 1's `Table1` summary block, without cost, discount,
+seller or memo fields. This repository is public, so its artifacts are too.
+`out/diamond-atelier-stones.jsonl` (every stone, all fields) holds supplier
+cost: it stays on the runner and must never be uploaded. It never writes to
+Shopify.
 It runs two certified searches, white and color (fancy-color certified
 stones), and reports each separately; the `search` input runs one alone.
-Non-certified stock is never read. Both files hold supplier cost, so keep
-them out of Git.
+Non-certified stock is never read. Keep both files out of Git.
 
 A page holds about 30 stones. The report is saved every 10 pages, and the
 probe stops reading after `minutes` (default 80; the job limit is 120), so a

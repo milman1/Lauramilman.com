@@ -6,9 +6,9 @@
  * row count, pages, page 1's `Table1` summary block, every field with its
  * fill rate and (for small sets) its values, and a few sample rows. That
  * file is what the feed mapping and the pricing row are built from. Never
- * writes to Shopify. Never prints the login or the token. The report holds
- * supplier cost, so it stays a private workflow artifact and is never
- * committed.
+ * writes to Shopify. Never prints the login or the token. This repository is
+ * public, so its workflow artifacts are too: the report is written without
+ * cost, discount, seller or memo fields (withoutPrivateFields).
  *
  * The report is saved after page 1, every 10 pages after that, when the run
  * is stopped (SIGINT/SIGTERM, as a cancelled or timed-out workflow is), and
@@ -23,7 +23,8 @@
  * (one stone per line, all fields plus `_search`: white or color) after
  * each page, de-duplicated by PACKET_NO across both searches, for a
  * stone-by-stone comparison with the store. It holds supplier
- * cost: private artifact only, never committed.
+ * cost: it stays on the machine that ran the probe, and is never uploaded
+ * as an artifact or committed.
  *
  *   npx tsx scripts/diamond-atelier-probe.ts                 # all pages
  *   npx tsx scripts/diamond-atelier-probe.ts --pages=1       # first page only
@@ -36,6 +37,7 @@ import {
   fetchDiamondAtelierCertified,
   loginDiamondAtelier,
   profileRows,
+  withoutPrivateFields,
   type DiamondAtelierInventory,
   type DiamondAtelierProgress,
   type DiamondAtelierRow,
@@ -107,7 +109,9 @@ const reachedEnd = (status: string) => status === 'empty_page' || status === 're
 
 function searchSection(search: DiamondAtelierSearch) {
   const st = state[search];
-  const rows = st.inv?.rows ?? st.last?.rows ?? [];
+  // This report is uploaded from a public repository: no cost, seller or memo fields.
+  const rows = withoutPrivateFields(st.inv?.rows ?? st.last?.rows ?? []);
+  const summary = st.inv?.summary ?? st.last?.summary;
   return {
     status: st.status,
     complete: reachedEnd(st.status),
@@ -115,7 +119,7 @@ function searchSection(search: DiamondAtelierSearch) {
     pages: st.inv?.pages ?? st.last?.page ?? 0,
     duplicateRows: st.inv?.duplicateRows ?? st.last?.duplicateRows ?? 0,
     alreadyListedByEarlierSearch: st.alreadyListed,
-    summary: st.inv?.summary ?? st.last?.summary ?? null,
+    summary: Array.isArray(summary) ? withoutPrivateFields(summary as DiamondAtelierRow[]) : null,
     ...(st.inv
       ? { responseKeys: st.inv.responseKeys, ...(st.inv.unexpected ? { unexpected: st.inv.unexpected } : {}) }
       : {}),

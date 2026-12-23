@@ -322,3 +322,17 @@ export function profileRows(rows: DiamondAtelierRow[]): FieldProfile[] {
     ...(f.values.size <= 40 ? { values: Object.fromEntries([...f.values].sort((a, b) => b[1] - a[1])) } : {}),
   }));
 }
+
+/** Fields that carry supplier cost, or who holds the stone. */
+const PRIVATE_FIELD = /RATE$|VALUE|DISC|PRICE|COST|AMOUNT|AMT|NAME|SELLER|MEMO/i;
+
+/**
+ * Rows with cost, discount, seller and memo fields removed. Everything a
+ * workflow uploads or prints goes through this: the repository is public, so
+ * its artifacts and logs are public too.
+ */
+export function withoutPrivateFields(rows: readonly DiamondAtelierRow[]): DiamondAtelierRow[] {
+  return rows.map(
+    (row) => Object.fromEntries(Object.entries(row).filter(([key]) => !PRIVATE_FIELD.test(key))) as DiamondAtelierRow,
+  );
+}
