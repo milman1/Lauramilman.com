@@ -50,6 +50,7 @@ describe('December 22 storefront audit fixes', () => {
     const css = themeFile('assets/theme.css');
     expect(css).toContain('#shopify-pc__banner');
     expect(css).toContain('@media (max-width: 749px)');
-    expect(css).toContain('max-width: 420px !important');
+    expect(css).toContain('body:has(#shopify-pc__banner) shopify-chat');
+    expect(css).toContain('translateX(-50%)');
   });
 });
