@@ -3,9 +3,26 @@ import { certKey } from './certDedup.js';
 import { handleFor } from './product.js';
 import type { CatalogEntry, Decision, Publishable } from './types.js';
 import { ACCEPTED_DIAMOND_FEED_DROPS } from '../config/pricing.js';
+import { isSrdHandle } from './feeds/srd.js';
+import { sourceHandle } from './labListingContinuity.js';
 
-const DIAMOND_KINDS = ['natural', 'lab'] as const;
-type DiamondKind = (typeof DIAMOND_KINDS)[number];
+/** Listings guarded together. `natural` is every natural not wholly SRD's. */
+const GUARD_GROUPS = ['natural', 'srd', 'lab'] as const;
+export type GuardGroup = (typeof GUARD_GROUPS)[number];
+type DiamondKind = 'natural' | 'lab';
+type GuardedListing = Pick<CatalogEntry, 'handle'> & Partial<Pick<CatalogEntry, 'sourceStockRef'>>;
+
+/** SRD has its own feed, so a Belgium Dia problem must not hold its listings.
+ * A listing that carries one supplier's handle and the other's stone stays with
+ * the Belgium Dia group: neither feed alone can prove that it sold.
+ */
+export function guardGroupFor(listing: GuardedListing): GuardGroup | null {
+  const kind = kindForHandle(listing.handle);
+  if (kind === 'lab') return 'lab';
+  if (kind !== 'natural') return null;
+  const source = sourceHandle({ handle: listing.handle, sourceStockRef: listing.sourceStockRef ?? null });
+  return isSrdHandle(listing.handle) && isSrdHandle(source) ? 'srd' : 'natural';
+}
 
 /** A short snapshot can confirm a row that it actually contains. Require the
  * existing active listing's handle, grading lab and report to match before
@@ -30,30 +47,32 @@ export function confirmedNaturalListings(publishable: Publishable[], catalog: Ca
   return confirmed;
 }
 
-/** Protect the whole diamond kind when the response suggests a mass removal.
+/** Protect a whole guard group when its feed's response suggests a mass removal.
  * Certificate deduplication can change which supplier's listing is kept.
  */
 export function protectIncompleteDiamondFeeds(
   decisions: Decision[],
-  catalog: (Pick<CatalogEntry, 'handle'> & Partial<Pick<CatalogEntry, 'status'>>)[],
+  catalog: (GuardedListing & Partial<Pick<CatalogEntry, 'status'>>)[],
   confirmedNaturals: ReadonlySet<string> = new Set(),
   accepted: ReadonlySet<DiamondKind> = new Set(),
-): Map<DiamondKind, string> {
-  const protectedKinds = new Map<DiamondKind, string>();
-  for (const kind of DIAMOND_KINDS) {
+): Map<GuardGroup, string> {
+  const protectedKinds = new Map<GuardGroup, string>();
+  const listings = new Map(catalog.map(p => [p.handle, p]));
+  const groupOf = (handle: string) => guardGroupFor(listings.get(handle) ?? { handle });
+  for (const kind of GUARD_GROUPS) {
     // Retained archives must not dilute the guard as the historical catalog grows.
-    const existing = new Set(catalog.filter(p => kindForHandle(p.handle) === kind && p.status !== 'ARCHIVED').map(p => p.handle)).size;
-    const removals = new Set(decisions.filter(d => kindForHandle(d.handle) === kind &&
+    const existing = new Set(catalog.filter(p => guardGroupFor(p) === kind && p.status !== 'ARCHIVED').map(p => p.handle)).size;
+    const removals = new Set(decisions.filter(d => groupOf(d.handle) === kind &&
       (d.action === 'delete' || d.action === 'archive')).map(d => d.handle)).size;
-    if (accepted.has(kind)) continue;
+    if (kind !== 'srd' && accepted.has(kind)) continue;
     if (removals >= 20 && removals / existing > 0.2) {
-      protectedKinds.set(kind, `Protected ${kind} diamonds: feed would remove ${removals}/${existing} listings (>20%). Check feed completeness.`);
+      protectedKinds.set(kind, `Protected ${kind === 'srd' ? 'SRD natural' : kind} diamonds: feed would remove ${removals}/${existing} listings (>20%). Check feed completeness.`);
     }
   }
   for (const decision of decisions) {
-    const kind = kindForHandle(decision.handle);
-    if ((kind === 'natural' || kind === 'lab') && protectedKinds.has(kind)) {
-      if (kind === 'natural' && decision.action === 'update' && confirmedNaturals.has(decision.handle)) continue;
+    const kind = groupOf(decision.handle);
+    if (kind && protectedKinds.has(kind)) {
+      if (kind !== 'lab' && decision.action === 'update' && confirmedNaturals.has(decision.handle)) continue;
       decision.action = 'skip';
       decision.reason = 'incomplete_feed';
     }

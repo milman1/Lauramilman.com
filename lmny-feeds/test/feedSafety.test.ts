@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, protectIncompleteDiamondFeeds } from '../src/feedSafety.js';
+import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, guardGroupFor, protectIncompleteDiamondFeeds } from '../src/feedSafety.js';
+import { diffCatalog } from '../src/diff.js';
 import type { CatalogEntry, Decision, Publishable, StoneItem } from '../src/types.js';
 
 function removals(catalog: { handle: string }[], action: 'archive' | 'delete' = 'archive'): Decision[] {
@@ -17,7 +18,7 @@ it('holds the truncated natural catalog while healthy lab and watch decisions co
   ];
   const decisions: Decision[] = [
     ...naturalRemovals,
-    { handle: 'nd-sx-new', action: 'create', reason: 'new' },
+    { handle: 'nd-new', action: 'create', reason: 'new' },
     { handle: 'nd-20000', action: 'update', reason: 'hash_changed' },
     ...structuredClone(healthyDecisions),
   ];
@@ -58,7 +59,7 @@ it('refreshes only active natural listings with a matching grading report and ex
     onlineStoreUrl: 'https://example.test/products/diamond',
   };
   const active: CatalogEntry[] = [
-    { ...product, handle: 'nd-sx-present' },
+    { ...product, handle: 'nd-present' },
     { ...product, handle: 'nd-reassigned', certNumber: '987654321' },
     { ...product, handle: 'nd-more-media' },
     { ...product, handle: 'nd-no-media' },
@@ -67,7 +68,7 @@ it('refreshes only active natural listings with a matching grading report and ex
     { ...product, handle: 'nd-unpublished', onlineStoreUrl: null },
   ];
   const stone: StoneItem = {
-    kind: 'natural', stockRef: 'SX-PRESENT', lab: 'GIA', certNumber: '123456789',
+    kind: 'natural', stockRef: 'PRESENT', lab: 'GIA', certNumber: '123456789',
     shape: 'Oval', carat: 2, color: 'D', clarity: 'VS1', costUsd: 1000,
     imageUrls: ['https://example.test/stone.jpg'], videoUrls: [],
   };
@@ -83,7 +84,7 @@ it('refreshes only active natural listings with a matching grading report and ex
   ];
   const publishable: Publishable[] = rows.map(item => ({ item, priced: { retailUsd: 1500, marginPct: 1 / 3 } }));
   const confirmed = confirmedNaturalListings(publishable, active);
-  expect([...confirmed]).toEqual(['nd-sx-present']);
+  expect([...confirmed]).toEqual(['nd-present']);
   const decisions: Decision[] = [
     ...removals(catalog),
     ...active.map(({ handle }) => ({ handle, action: 'update' as const, reason: 'hash_changed' })),
@@ -91,7 +92,7 @@ it('refreshes only active natural listings with a matching grading report and ex
   ];
   expect(protectIncompleteDiamondFeeds(decisions, [...catalog, ...active], confirmed).has('natural')).toBe(true);
   expect(decisions.filter(({ action }) => action !== 'skip')).toEqual([
-    { handle: 'nd-sx-present', action: 'update', reason: 'hash_changed' },
+    { handle: 'nd-present', action: 'update', reason: 'hash_changed' },
   ]);
 });
 
@@ -123,4 +124,56 @@ it('lets accepted natural removals through, archives in batches, and still guard
   expect(nat.filter(d => d.reason === 'archive_deferred')).toHaveLength(14796);
   expect(decisions.some(d => d.action === 'delete')).toBe(false);
   expect(decisions.filter(d => d.handle.startsWith('lg-')).every(d => d.action === 'skip' && d.reason === 'incomplete_feed')).toBe(true);
+});
+
+it('keeps SRD listings moving while the Belgium Dia natural guard is tripped', () => {
+  const belgium = Array.from({ length: 100 }, (_, i) => ({ handle: `nd-xx${i}` }));
+  const srd = Array.from({ length: 100 }, (_, i) => ({ handle: `nd-sx-${i}` }));
+  const srdDecisions: Decision[] = [
+    ...removals(srd.slice(0, 20)),
+    { handle: 'nd-sx-new', action: 'create', reason: 'new' },
+  ];
+  const decisions: Decision[] = [
+    ...removals(belgium.slice(0, 50)), { handle: 'nd-new', action: 'create', reason: 'new' },
+    ...structuredClone(srdDecisions),
+  ];
+  const result = protectIncompleteDiamondFeeds(decisions, [...belgium, ...srd]);
+  expect([...result.keys()]).toEqual(['natural']);
+  expect(result.get('natural')).toContain('50/100');
+  expect(decisions.slice(0, 51).every(d => d.action === 'skip')).toBe(true);
+  expect(decisions.slice(51)).toEqual(srdDecisions);
+});
+
+it('guards SRD on its own count, which Belgium Dia stock cannot dilute', () => {
+  const belgium = Array.from({ length: 5000 }, (_, i) => ({ handle: `nd-${i}` }));
+  const srd = Array.from({ length: 100 }, (_, i) => ({ handle: `nd-sx-${i}` }));
+  const decisions = [...removals(srd.slice(0, 21)), ...removals(belgium.slice(0, 5))];
+  const result = protectIncompleteDiamondFeeds(decisions, [...belgium, ...srd]);
+  expect([...result.keys()]).toEqual(['srd']);
+  expect(decisions.slice(0, 21).every(d => d.action === 'skip')).toBe(true);
+  expect(decisions.slice(21).every(d => d.action === 'archive')).toBe(true);
+});
+
+it('leaves a listing that mixes both suppliers with the Belgium Dia group', () => {
+  expect(guardGroupFor({ handle: 'nd-sx-1' })).toBe('srd');
+  expect(guardGroupFor({ handle: 'nd-sx-1', sourceStockRef: 'SX-9' })).toBe('srd');
+  expect(guardGroupFor({ handle: 'nd-sx-1', sourceStockRef: 'XX123' })).toBe('natural');
+  expect(guardGroupFor({ handle: 'nd-xx123', sourceStockRef: 'SX-9' })).toBe('natural');
+  expect(guardGroupFor({ handle: 'lg-1' })).toBe('lab');
+  expect(guardGroupFor({ handle: 'w-1' })).toBeNull();
+});
+
+it('archives sold SRD stones when only the Belgium Dia natural feed failed', () => {
+  const entry = (handle: string): CatalogEntry => ({
+    id: handle, handle, status: 'ACTIVE', contentHash: null, tags: [], imageCount: 1, mediaCount: 1, videoCount: 0,
+  } as unknown as CatalogEntry);
+  const catalog = [entry('nd-sx-sold'), entry('nd-xx1')];
+  const srdHealthy = (e: CatalogEntry) => guardGroupFor(e) === 'srd';
+  const actions = (d: Decision[]) => d.map(x => [x.handle, x.action, x.reason]);
+  expect(actions(diffCatalog([], catalog, new Set(['lab']), new Set(), srdHealthy))).toEqual([
+    ['nd-sx-sold', 'archive', 'left_feed'], ['nd-xx1', 'skip', 'feed_unavailable'],
+  ]);
+  expect(actions(diffCatalog([], catalog, new Set(['lab'])))).toEqual([
+    ['nd-sx-sold', 'skip', 'feed_unavailable'], ['nd-xx1', 'skip', 'feed_unavailable'],
+  ]);
 });

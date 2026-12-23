@@ -221,7 +221,9 @@ supplier's name), the IGI/GIA gate, and `$app.supplier` = `Diamond Atelier`.
    returning item updates its existing ID and handle after the normal gates.
    A feed that fails to fetch never removes its catalog segment. Retained
    archives are excluded from the removal guard's denominator so they cannot
-   dilute the 20% protection against a truncated feed.
+   dilute the 20% protection against a truncated feed. SRD naturals are guarded
+   on their own count and follow the SRD feed, so a failed or protected Belgium
+   Dia natural feed does not stop SRD listings from being added or archived.
    Archives carry a cause: `left_feed` (the stock ref is gone — sold or
    withdrawn) or `held_in_feed` (still listed, but a gate or a pricing rule
    refused it this run). Held items archive, since an unpriceable item must not

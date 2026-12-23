@@ -11,7 +11,7 @@
  */
 
 import { supplierBackfillWrites } from './supplierBackfill.js';
-import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, protectIncompleteDiamondFeeds } from './feedSafety.js';
+import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, guardGroupFor, protectIncompleteDiamondFeeds } from './feedSafety.js';
 import { ACCEPTED_DIAMOND_FEED_DROPS } from '../config/pricing.js';
 import { reconcileArchiveRedirects, reconcileStoneRedirects } from './archiveRedirects.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
@@ -531,7 +531,10 @@ async function main() {
     ...items.map((i) => handleFor(i)),
     ...holds.filter((h) => h.stockRef !== '(unknown)').map((h) => handleForRef(h.kind, h.stockRef)),
   ]);
-  const decisions: Decision[] = diffCatalog(desired, catalog, fetchedKinds, presentHandles);
+  const guardGroupOf = (handle: string) => guardGroupFor(catalogByHandle.get(handle) ?? { handle });
+  // SRD listings follow the SRD feed even when the Belgium Dia natural feed failed.
+  const srdFetched = (handle: string) => health.srd && guardGroupOf(handle) === 'srd';
+  const decisions: Decision[] = diffCatalog(desired, catalog, fetchedKinds, presentHandles, entry => srdFetched(entry.handle));
   for (const d of decisions) {
     const existing = catalogByHandle.get(d.handle);
     if (!existing || d.action !== 'archive' || kindForHandle(d.handle) === 'watch') continue;
@@ -613,20 +616,23 @@ async function main() {
     notes.push(message);
     console.log(message);
   }
-  const isProtected = (kind: Kind | null) =>
-    (kind === 'natural' || kind === 'lab') && protectedKinds.has(kind);
+  const isProtected = (handle: string) => {
+    const group = guardGroupOf(handle);
+    return group !== null && protectedKinds.has(group);
+  };
   for (const [kind, message] of protectedKinds) {
-    fetchedKinds.delete(kind);
+    if (kind === 'srd') health.srd = false;
+    else fetchedKinds.delete(kind);
     notes.push(message);
     console.error(message);
   }
-  if (protectedKinds.has('natural')) {
+  if (protectedKinds.has('natural') || protectedKinds.has('srd')) {
     const updates = decisions.filter(decision => decision.action === 'update' && confirmedNaturals.has(decision.handle)).length;
     const message = `Natural snapshot recovery: ${confirmedNaturals.size} active listings matched by grading report; ${updates} confirmed updates planned.`;
     notes.push(message);
     console.log(message);
   }
-  const healthyPublishable = publishable.filter(({ item }) => !isProtected(item.kind) ||
+  const healthyPublishable = publishable.filter(({ item }) => !isProtected(handleFor(item)) ||
     (item.kind === 'natural' && confirmedNaturals.has(handleFor(item))));
   const summary = summarizeDecisions(decisions);
   const heldInFeed = decisions.filter((d) => d.action === 'archive' && d.reason === 'held_in_feed').length;
@@ -745,7 +751,7 @@ async function main() {
       // run 22 out. Budget the attempts; the backlog drains across runs.
       let rescueBudget = 15;
       for (const p of broken) {
-        if (isProtected(kindForHandle(p.handle))) continue;
+        if (isProtected(p.handle)) continue;
         const item = byHandle.get(p.handle)?.item;
         const source = item?.imageUrls[0];
         if (!source) noSource += 1;
@@ -1018,7 +1024,7 @@ async function main() {
       // a piece the sync held back, and publishing one lists it.
       const active = createdRefs.filter((ref) => ref.status === 'ACTIVE');
       const publishable = active.filter((ref) => {
-        if (!ref.handle || !isProtected(kindForHandle(ref.handle))) return true;
+        if (!ref.handle || !isProtected(ref.handle)) return true;
         // The protected refresh only updates already-published storefront rows.
         searchStatusByHandle.set(ref.handle, 'ACTIVE');
         return false;
@@ -1102,6 +1108,7 @@ async function main() {
       isUnavailableProductHandle,
       500,
       redirectRecords ? new Set(redirectRecords.keys()) : undefined,
+      srdFetched,
     );
     redirectErrors.push(...redirects.errors);
     notes.push(`Archive redirects: ${redirects.ensured} ensured; ${redirects.pending} pending (retried next run).`);
@@ -1195,14 +1202,14 @@ async function main() {
     try {
       const syncedAt = new Date().toISOString();
       const searchPublishable = healthyPublishable.filter(({ item }) =>
-        !isProtected(item.kind) || searchStatusByHandle.get(handleFor(item)) === 'ACTIVE');
+        !isProtected(handleFor(item)) || searchStatusByHandle.get(handleFor(item)) === 'ACTIVE');
       const hashByRef = new Map(
         searchPublishable.map((p) => [p.item.stockRef, contentHashFor(p.item, p.priced)]),
       );
       const { upserted } = await dualWriteStones(searchPublishable, hashByRef, syncedAt, { ...sb, shopifyStatusByHandle: searchStatusByHandle });
       notes.push(`supabase stones upserted: ${upserted}`);
       console.log(`Supabase: upserted ${upserted} stones`);
-      if (!flags.limit && (fetchedKinds.has('natural') || fetchedKinds.has('lab'))) {
+      if (!flags.limit && (fetchedKinds.has('natural') || fetchedKinds.has('lab') || health.srd)) {
         const live = new Set(
           healthyPublishable.filter((p) => p.item.kind !== 'watch').map((p) => p.item.stockRef),
         );
@@ -1210,7 +1217,7 @@ async function main() {
           ...sb,
           // Keep search availability aligned with Shopify's feed protection.
           keepStockRef: (ref, kind) =>
-            !fetchedKinds.has(kind) ||
+            (!fetchedKinds.has(kind) && !srdFetched(handleForRef(kind, ref))) ||
             !sourceHealthy(catalogByHandle.get(handleForRef(kind, ref)) ?? { handle: handleForRef(kind, ref) }, health),
         });
         if (gone > 0) {
