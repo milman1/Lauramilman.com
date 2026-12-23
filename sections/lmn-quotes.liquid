@@ -1,0 +1,29 @@
+{{ 'lmny-home.css' | asset_url | stylesheet_tag }}
+{{ 'lmn-home.css' | asset_url | stylesheet_tag }}
+{%- assign st = section.settings -%}
+<section class="lmh lmn lmn--dark" id="reviews" aria-labelledby="Quotes-{{ section.id }}">
+  <div class="lmn__in">
+    <div class="lmn-head lmn-head--center">
+      <p class="lmh-eyebrow">{{ st.eyebrow | escape }}</p>
+      <h2 class="lmh-h2" id="Quotes-{{ section.id }}">{{ st.title | escape }}</h2>
+    </div>
+    <div class="lmn-quotes">
+      {%- for block in section.blocks -%}
+        <figure {{ block.shopify_attributes }}>
+          <div class="lmn-quotes__s" role="img" aria-label="Rated 5 out of 5">★★★★★</div>
+          <blockquote>“{{ block.settings.quote | escape }}”</blockquote>
+          <figcaption>{{ block.settings.name | escape }}</figcaption>
+        </figure>
+      {%- endfor -%}
+    </div>
+    <div class="lmn-center"><a class="lmn-link" href="{{ st.link }}">{{ st.link_text | escape }}</a></div>
+  </div>
+</section>
+{% schema %}
+{ "name": "Home: client reviews", "tag": "div", "settings": [
+  { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
+  { "type": "text", "id": "title", "label": "Heading" },
+  { "type": "text", "id": "link_text", "label": "Link text" },
+  { "type": "url", "id": "link", "label": "Link" }
+], "blocks": [ { "type": "quote", "name": "Review", "settings": [ { "type": "textarea", "id": "quote", "label": "Exact words from the review" }, { "type": "text", "id": "name", "label": "Name" } ] } ], "presets": [{ "name": "Home: client reviews" }] }
+{% endschema %}

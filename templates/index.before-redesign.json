@@ -1,0 +1,1706 @@
+/*
+ * ------------------------------------------------------------
+ * IMPORTANT: The contents of this file are auto-generated.
+ *
+ * This file may be updated by the Shopify admin theme editor
+ * or related systems. Please exercise caution as any changes
+ * made to this file may be overwritten.
+ * ------------------------------------------------------------
+ */
+{
+  "sections": {
+    "holiday": {
+      "type": "holiday-carousel",
+      "disabled": true,
+      "blocks": {
+        "slide-jewelry": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-velvet-desktop.webp",
+            "mobile_image_asset": "holiday-velvet-mobile.webp",
+            "image_alt": "Diamond jewelry holiday display",
+            "image_focus": "center",
+            "copy_side": "left",
+            "show_snow": true,
+            "eyebrow": "Black Friday",
+            "heading": "Black Friday Sale",
+            "subtext": "20% off all jewelry, now through December 1. Use code LMNY20.",
+            "button_label": "Shop jewelry",
+            "button_link": "/discount/LMNY20?redirect=/collections/all"
+          }
+        },
+        "slide-rings": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-ring-desktop.webp",
+            "mobile_image_asset": "holiday-ring-mobile.webp",
+            "image_alt": "Diamond ring holiday display",
+            "image_focus": "right",
+            "copy_side": "left",
+            "show_snow": true,
+            "eyebrow": "Rings",
+            "heading": "Rings",
+            "subtext": "20% off finished rings and settings with code LMNY20.",
+            "button_label": "Shop rings",
+            "button_link": "/discount/LMNY20?redirect=/collections/rings"
+          }
+        },
+        "slide-earrings": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-earrings-desktop.webp",
+            "mobile_image_asset": "holiday-earrings-mobile.webp",
+            "image_alt": "Diamond earrings holiday display",
+            "image_focus": "right",
+            "copy_side": "left",
+            "show_snow": true,
+            "eyebrow": "Earrings",
+            "heading": "Earrings",
+            "subtext": "20% off diamond and gold earrings with code LMNY20.",
+            "button_label": "Shop earrings",
+            "button_link": "/discount/LMNY20?redirect=/collections/all-earrings"
+          }
+        },
+        "slide-bracelets": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "home-bracelets.webp",
+            "image_alt": "Stack of gold bracelets with colored stones",
+            "image_focus": "center",
+            "copy_side": "left",
+            "show_snow": true,
+            "eyebrow": "Bracelets",
+            "heading": "Bracelets",
+            "subtext": "20% off gold and diamond bracelets with code LMNY20.",
+            "button_label": "Shop bracelets",
+            "button_link": "/discount/LMNY20?redirect=/collections/all-bracelets"
+          }
+        },
+        "slide-necklaces": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-necklace-desktop.webp",
+            "mobile_image_asset": "holiday-necklace-mobile.webp",
+            "image_alt": "Diamond necklace holiday display",
+            "image_focus": "right",
+            "copy_side": "left",
+            "show_snow": true,
+            "eyebrow": "Necklaces",
+            "heading": "Necklaces",
+            "subtext": "20% off fine necklaces and pendants with code LMNY20.",
+            "button_label": "Shop necklaces",
+            "button_link": "/discount/LMNY20?redirect=/collections/necklaces"
+          }
+        },
+        "slide-blue": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-blue-desktop.webp",
+            "mobile_image_asset": "holiday-blue-mobile.webp",
+            "image_alt": "Blue diamond holiday display",
+            "image_focus": "center",
+            "copy_side": "left",
+            "show_snow": true,
+            "eyebrow": "Blue",
+            "heading": "Blue, for the season",
+            "subtext": "Blue loose diamonds. 20% off any setting with code LMNY20.",
+            "button_label": "Shop colored diamonds",
+            "button_link": "/discount/LMNY20?redirect=/collections/colored-lab-grown-diamonds"
+          }
+        },
+        "slide-red": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-red-desktop.webp",
+            "mobile_image_asset": "holiday-red-mobile.webp",
+            "image_alt": "Red diamond holiday display",
+            "image_focus": "right",
+            "copy_side": "left",
+            "show_snow": true,
+            "eyebrow": "Red",
+            "heading": "Red, for the holidays",
+            "subtext": "Red loose diamonds. 20% off any setting with code LMNY20.",
+            "button_label": "Shop colored diamonds",
+            "button_link": "/discount/LMNY20?redirect=/collections/colored-lab-grown-diamonds"
+          }
+        },
+        "slide-green": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-green-desktop.webp",
+            "mobile_image_asset": "holiday-green-mobile.webp",
+            "image_alt": "Green diamond holiday display",
+            "image_focus": "center",
+            "copy_side": "left",
+            "show_snow": true,
+            "eyebrow": "Green",
+            "heading": "Green, beside the diamonds",
+            "subtext": "Green loose diamonds. 20% off any setting with code LMNY20.",
+            "button_label": "Shop colored diamonds",
+            "button_link": "/discount/LMNY20?redirect=/collections/colored-lab-grown-diamonds"
+          }
+        },
+        "slide-yellow": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-yellow-desktop.webp",
+            "mobile_image_asset": "holiday-yellow-mobile.webp",
+            "image_alt": "Yellow diamond holiday display",
+            "image_focus": "center",
+            "copy_side": "left",
+            "show_snow": true,
+            "eyebrow": "Yellow",
+            "heading": "A warm yellow light",
+            "subtext": "Yellow loose diamonds. 20% off any setting with code LMNY20.",
+            "button_label": "Shop yellow diamonds",
+            "button_link": "/discount/LMNY20?redirect=/collections/fancy-yellow-diamonds"
+          }
+        },
+        "slide-velvet": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-velvet-desktop.webp",
+            "mobile_image_asset": "holiday-velvet-mobile.webp",
+            "image_alt": "Diamond jewelry holiday display",
+            "image_focus": "center",
+            "copy_side": "left",
+            "show_snow": true,
+            "eyebrow": "Lab-grown",
+            "heading": "20% off lab-grown diamond jewelry",
+            "subtext": "Lab-grown diamond rings, earrings, necklaces and bracelets. Use code LMNY20, now through December 1.",
+            "button_label": "Shop diamond jewelry",
+            "button_link": "/discount/LMNY20?redirect=/collections/lab-grown-diamond-jewelry"
+          }
+        },
+        "slide-gifts": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-velvet-desktop.webp",
+            "mobile_image_asset": "holiday-velvet-mobile.webp",
+            "image_alt": "Diamond jewelry holiday display",
+            "image_focus": "center",
+            "copy_side": "left",
+            "show_snow": true,
+            "eyebrow": "Black Friday",
+            "heading": "Ends December 1",
+            "subtext": "Black Friday 20% off all jewelry with code LMNY20.",
+            "button_label": "Shop gifts",
+            "button_link": "/discount/LMNY20?redirect=/collections/everyday-jewelry"
+          }
+        }
+      },
+      "block_order": [
+        "slide-jewelry",
+        "slide-rings",
+        "slide-earrings",
+        "slide-bracelets",
+        "slide-necklaces",
+        "slide-blue",
+        "slide-red",
+        "slide-green",
+        "slide-yellow",
+        "slide-velvet",
+        "slide-gifts"
+      ],
+      "settings": {
+        "autoplay": true,
+        "interval": 6,
+        "accessibility_label": "Holiday",
+        "sale_visibility": "during"
+      }
+    },
+    "holiday-editorial": {
+      "type": "holiday-carousel",
+      "blocks": {
+        "gift-diamonds": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-gifts-diamonds-desktop.webp",
+            "mobile_image_asset": "holiday-gifts-diamonds-mobile.webp",
+            "image_alt": "A woman in emerald velvet wearing a diamond ring, earrings and bracelet",
+            "image_focus": "right",
+            "heading": "Give Brilliance This Holiday Season.",
+            "subtext": "Exceptional diamonds, timeless designs and the personal attention you deserve.",
+            "button_label": "Shop Diamond Jewelry",
+            "button_link": "/collections/lab-grown-diamond-jewelry"
+          }
+        },
+        "gift-gold": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-gifts-gold-desktop.webp",
+            "mobile_image_asset": "holiday-gifts-gold-mobile.webp",
+            "image_alt": "A woman wearing layered gold necklaces and stacked gold bracelets",
+            "image_focus": "right",
+            "heading": "Give Gold This Holiday Season.",
+            "subtext": "Beautifully crafted gold jewelry, thoughtfully selected by your personal jeweler.",
+            "button_label": "Shop Gold Jewelry",
+            "button_link": "/collections/gold-jewelry"
+          }
+        },
+        "engagement": {
+          "type": "slide",
+          "settings": {
+            "image_asset": "holiday-gifts-engagement-desktop.webp",
+            "mobile_image_asset": "holiday-gifts-engagement-mobile.webp",
+            "image_alt": "A woman's hand wearing an emerald-cut diamond engagement ring with a diamond wedding band beside it, and a tennis bracelet, on a black tailored jacket",
+            "image_focus": "right",
+            "heading": "Make it a Ring This Holiday Season.",
+            "subtext": "10% off eligible bridal styles automatically at checkout through December 31.",
+            "button_label": "Shop Finished Rings",
+            "button_link": "/collections/finished-engagement-rings",
+            "second_button_label": "Build Your Ring",
+            "second_button_link": "/pages/ring-builder"
+          }
+        }
+      },
+      "block_order": [
+        "engagement",
+        "gift-diamonds",
+        "gift-gold"
+      ],
+      "settings": {
+        "autoplay": false,
+        "interval": 6,
+        "accessibility_label": "Engagement and holiday jewelry",
+        "sale_visibility": "always",
+        "photo_editorial": true
+      }
+    },
+    "hero": {
+      "type": "lmh-hero",
+      "disabled": true,
+      "blocks": {
+        "pill-1": {
+          "type": "pill",
+          "settings": {
+            "text": "Loose Lab-Grown",
+            "url": "/collections/lab-grown-diamonds"
+          }
+        },
+        "pill-2": {
+          "type": "pill",
+          "settings": {
+            "text": "Rings",
+            "url": "/collections/rings"
+          }
+        },
+        "pill-3": {
+          "type": "pill",
+          "settings": {
+            "text": "Ring Settings",
+            "url": "/collections/ring-settings"
+          }
+        },
+        "pill-4": {
+          "type": "pill",
+          "settings": {
+            "text": "Under $1,000",
+            "url": "/collections/lab-grown-diamond-jewelry?filter.v.price.lte=1000"
+          }
+        },
+        "pill-5": {
+          "type": "pill",
+          "settings": {
+            "text": "Watches",
+            "url": "/collections/time-pieces"
+          }
+        }
+      },
+      "block_order": [
+        "pill-1",
+        "pill-2",
+        "pill-3",
+        "pill-4",
+        "pill-5"
+      ],
+      "settings": {
+        "style": "dark",
+        "eyebrow": "Lab-grown diamonds & rings",
+        "title": "Your diamond.",
+        "title_emphasis": "Your story.",
+        "text": "For love, personal milestones, and the pleasure of choosing something for yourself. Designed in New York, crafted in Italy, by a house with 30+ years in Midtown, New York City.",
+        "primary_text": "Explore Loose Diamonds",
+        "primary_url": "/collections/lab-grown-diamonds",
+        "secondary_text": "Shop complete engagement rings",
+        "secondary_url": "/collections/engagement-rings",
+        "tertiary_text": "Build a Ring",
+        "tertiary_url": "/pages/ring-builder",
+        "note": "Free insured shipping · Shop Pay Installments at checkout",
+        "image_asset": "home-hero-ring.webp",
+        "image_alt": "Woman in an ivory blazer wearing a diamond tennis necklace and solitaire ring"
+      }
+    },
+    "trust-strip": {
+      "type": "lmh-trust",
+      "blocks": {
+        "promise-1": {
+          "type": "item",
+          "settings": {
+            "text": "Inspected in New York",
+            "short": "Hand-Inspected"
+          }
+        },
+        "promise-2": {
+          "type": "item",
+          "settings": {
+            "text": "Certified Loose Diamonds",
+            "short": "Certified Diamonds"
+          }
+        },
+        "promise-3": {
+          "type": "item",
+          "settings": {
+            "text": "Free Insured Shipping",
+            "short": ""
+          }
+        },
+        "promise-4": {
+          "type": "item",
+          "settings": {
+            "text": "30-Day Returns on Eligible Pieces",
+            "short": ""
+          }
+        }
+      },
+      "block_order": [
+        "promise-1",
+        "promise-2",
+        "promise-3",
+        "promise-4"
+      ],
+      "settings": {}
+    },
+    "diamond-edit": {
+      "type": "diamond-edit",
+      "settings": {}
+    },
+    "ring-builder": {
+      "type": "home-ring-gallery",
+      "blocks": {
+        "round": {
+          "type": "diamond",
+          "settings": {
+            "shape": "Round",
+            "image": "shopify://shop_images/lmny-gallery-round-sharp.png"
+          }
+        },
+        "oval": {
+          "type": "diamond",
+          "settings": {
+            "shape": "Oval",
+            "image": "shopify://shop_images/lmny-gallery-oval-sharp.png"
+          }
+        },
+        "emerald": {
+          "type": "diamond",
+          "settings": {
+            "shape": "Emerald",
+            "image": "shopify://shop_images/lmny-gallery-emerald-sharp.png"
+          }
+        },
+        "pear": {
+          "type": "diamond",
+          "settings": {
+            "shape": "Pear",
+            "image": "shopify://shop_images/lmny-gallery-pear-sharp.png"
+          }
+        },
+        "oval_solitaire": {
+          "type": "ring_style",
+          "settings": {
+            "title": "Oval solitaire",
+            "shape": "Oval",
+            "artwork_x": 71
+          }
+        },
+        "emerald_solitaire": {
+          "type": "ring_style",
+          "settings": {
+            "title": "Emerald solitaire",
+            "shape": "Emerald",
+            "artwork_x": 339
+          }
+        },
+        "round_solitaire": {
+          "type": "ring_style",
+          "settings": {
+            "title": "Round solitaire",
+            "shape": "Round",
+            "artwork_x": 600
+          }
+        },
+        "three_stone": {
+          "type": "ring_style",
+          "settings": {
+            "title": "Three stone",
+            "style": "three-stone",
+            "shape": "Oval",
+            "artwork_x": 864
+          }
+        }
+      },
+      "block_order": [
+        "round",
+        "oval",
+        "emerald",
+        "pear",
+        "oval_solitaire",
+        "emerald_solitaire",
+        "round_solitaire",
+        "three_stone"
+      ],
+      "settings": {
+        "color_image": "shopify://shop_images/lmny-gallery-color-lab-pink.png",
+        "title": "Make it yours.",
+        "subtitle": "Start with the stone or the ring.",
+        "booking_note": "Private viewings in New York City or by video call.",
+        "booking_label": "Book a Private Viewing",
+        "booking_url": "https://calendly.com/hello-lauramilman/virtual-meeting",
+        "rings": [
+          "north-south-solitaire-prong-engagement-ring-setting-in-18k-yellow-gold",
+          "emerald-pave-hidden-halo-engagement-ring-setting-in-14k-or-18k-white-gold",
+          "round-solitaire-engagement-ring-setting-in-14k-or-18k-white-gold",
+          "oval-and-half-moon-three-stone-engagement-ring-setting-in-14k-or-18k-white-gold"
+        ],
+        "additional_rings": [
+          "antique-marquise-solitaire-engagement-ring-setting-in-14k-or-18k-white-gold",
+          "pear-solitaire-engagement-ring-setting-in-14k-or-18k-white-gold",
+          "radiant-pave-hidden-halo-engagement-ring-setting-in-14k-or-18k-white-gold",
+          "elongated-cushion-prong-solitaire-engagement-ring-setting-in-14k-or-18k-white-gold"
+        ],
+        "ring_artwork": "shopify://shop_images/lmny-home-ring-preview-board.png"
+      }
+    },
+    "meet-laura": {
+      "type": "lmh-meet",
+      "settings": {
+        "image_asset": "",
+        "image_alt": "Laura Milman",
+        "title": "Meet Laura Milman",
+        "text": "Laura brings more than 30 years of experience in New York’s Diamond District to every consultation. Compare diamonds, choose a setting or find a rare piece with her at a private viewing in New York City or by video call.",
+        "link_text": "Read Laura's Story",
+        "link_url": "/pages/about"
+      }
+    },
+    "finished-engagement-rings": {
+      "type": "lmh-catalog-carousel",
+      "blocks": {
+        "ring-round": {
+          "type": "product",
+          "settings": {
+            "product": "round-lab-grown-diamond-hidden-halo-ring-1-56-ct-14k-white-gold-rg8897",
+            "title": "Round Hidden Halo",
+            "subtitle": "1.56 ct · 14K white gold"
+          }
+        },
+        "ring-oval": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-hidden-halo-ring-2-12-ct-14k-yellow-gold-rg9067",
+            "title": "Oval Hidden Halo",
+            "subtitle": "2.12 ct · 14K yellow gold"
+          }
+        },
+        "ring-emerald": {
+          "type": "product",
+          "settings": {
+            "product": "emerald-lab-grown-diamond-solitaire-ring-2-57-ct-14k-white-gold-rg8885",
+            "title": "Emerald Solitaire",
+            "subtitle": "2.57 ct · 14K white gold"
+          }
+        },
+        "ring-radiant": {
+          "type": "product",
+          "settings": {
+            "product": "radiant-lab-grown-diamond-solitaire-ring-3-53-ct-14k-white-gold-rg8530",
+            "title": "Radiant Solitaire",
+            "subtitle": "3.53 ct · 14K white gold"
+          }
+        }
+      },
+      "block_order": [
+        "ring-round",
+        "ring-oval",
+        "ring-emerald",
+        "ring-radiant"
+      ],
+      "settings": {
+        "eyebrow": "",
+        "title": "Finished engagement rings",
+        "browse_row": "shapes",
+        "title_emphasis": "",
+        "text": "Lab-grown center diamond included.",
+        "featured_layout": true,
+        "link_text": "View all rings",
+        "link_url": "/collections/finished-engagement-rings"
+      }
+    },
+    "halo-engagement-rings": {
+      "type": "lmh-catalog-carousel",
+      "blocks": {
+        "pick1": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-cushion-cut-diamond-hidden-halo-ring-8284871",
+            "title": "Cushion Hidden Halo",
+            "subtitle": "3.53 CTW · Lab-grown"
+          }
+        },
+        "pick2": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-radiant-cut-diamond-halo-ring-8121031",
+            "title": "Radiant Halo",
+            "subtitle": "2.92 CTW · Lab-grown"
+          }
+        },
+        "pick3": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-marquise-diamond-hidden-halo-ring-8350407",
+            "title": "Marquise Hidden Halo",
+            "subtitle": "1.72 CTW · Lab-grown"
+          }
+        },
+        "pick4": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-emerald-cut-diamond-halo-ring-3247943",
+            "title": "Emerald Halo",
+            "subtitle": "1.83 CTW · Lab-grown"
+          }
+        },
+        "pick5": {
+          "type": "product",
+          "settings": {
+            "product": "2-28-carat-princess-cut-lab-grown-diamond-hidden-halo-engagement-ring",
+            "title": "Princess Hidden Halo",
+            "subtitle": "2.36 CTW · Lab-grown"
+          }
+        },
+        "pick6": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-emerald-cut-diamond-hidden-halo-ring-8448711",
+            "title": "Emerald Hidden Halo",
+            "subtitle": "2.80 CTW · Lab-grown"
+          }
+        }
+      },
+      "block_order": [
+        "pick1",
+        "pick2",
+        "pick3",
+        "pick4",
+        "pick5",
+        "pick6"
+      ],
+      "settings": {
+        "eyebrow": "Engagement rings",
+        "title": "Classic & hidden halos",
+        "featured_layout": true,
+        "hide_sold_picks": true,
+        "link_text": "Shop engagement rings",
+        "link_url": "/collections/engagement-rings"
+      }
+    },
+    "oval-engagement-rings": {
+      "type": "lmh-catalog-carousel",
+      "blocks": {
+        "oval-solitaire-yellow": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-solitaire-ring-2-12-ct-14k-yellow-gold-rg7672",
+            "title": "Oval Solitaire",
+            "subtitle": "2.12 ct · 14K yellow gold"
+          }
+        },
+        "oval-three-stone-white": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-three-stone-ring-2-08-ct-14k-white-gold-rg2096",
+            "title": "Oval Three-Stone",
+            "subtitle": "2.08 ct · 14K white gold"
+          }
+        },
+        "oval-halo-white": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-hidden-halo-ring-3-04-ct-14k-white-gold-rg6715",
+            "title": "Oval Hidden Halo",
+            "subtitle": "3.04 ct · 14K white gold"
+          }
+        },
+        "oval-solitaire-white": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-solitaire-ring-1-53-ct-14k-white-gold-rg7665",
+            "title": "Oval Solitaire",
+            "subtitle": "1.53 ct · 14K white gold"
+          }
+        },
+        "oval-three-stone-platinum": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-three-stone-ring-1-56-ct-platinum-rg986",
+            "title": "Oval Three-Stone",
+            "subtitle": "1.56 ct · platinum"
+          }
+        },
+        "oval-large-solitaire": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-solitaire-ring-3-52-ct-14k-white-gold-rg7837",
+            "title": "Oval Solitaire",
+            "subtitle": "3.52 ct · 14K white gold"
+          }
+        }
+      },
+      "block_order": [
+        "oval-solitaire-yellow",
+        "oval-three-stone-white",
+        "oval-halo-white",
+        "oval-solitaire-white",
+        "oval-three-stone-platinum",
+        "oval-large-solitaire"
+      ],
+      "settings": {
+        "title": "Oval engagement rings",
+        "featured_layout": true,
+        "link_text": "Shop oval rings",
+        "link_url": "/collections/finished-engagement-rings/oval"
+      }
+    },
+    "diamond-search": {
+      "type": "diamond-filter",
+      "settings": {
+        "heading": "Find a diamond that feels like you.",
+        "subheading": "Search every lab-grown stone by shape, carat, price, color, clarity and cut. Each one is listed with its IGI or GIA certificate.",
+        "search_only": true,
+        "navy_mode": true,
+        "stone_kind": "lab",
+        "search_url": "/collections/lab-grown-diamonds",
+        "products_per_page": 24,
+        "api_base_url": "https://smwdrjpmuvwosepphufj.supabase.co/functions/v1/diamonds",
+        "api_anon_key": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNtd2RyanBtdXZ3b3NlcHBodWZqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU2NTM0ODYsImV4cCI6MjEwMTIyOTQ4Nn0.WDkghovX7j1rJkzM9gD-oHxSayKKiPltM1-gjld-2bQ"
+      }
+    },
+    "three-stone-engagement-rings": {
+      "type": "lmh-catalog-carousel",
+      "blocks": {
+        "pick1": {
+          "type": "product",
+          "settings": {
+            "product": "round-lab-grown-diamond-three-stone-ring-2-1-ct-14k-yellow-gold-rg7819",
+            "title": "Round Three-Stone",
+            "subtitle": "2.10 ct · 14K yellow gold"
+          }
+        },
+        "pick2": {
+          "type": "product",
+          "settings": {
+            "product": "emerald-lab-grown-diamond-three-stone-ring-2-06-ct-14k-white-gold-rg2118",
+            "title": "Emerald Three-Stone",
+            "subtitle": "2.06 ct · 14K white gold"
+          }
+        },
+        "pick3": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-three-stone-ring-2-03-ct-14k-white-gold-rg928",
+            "title": "Oval Three-Stone",
+            "subtitle": "2.03 ct · 14K white gold"
+          }
+        },
+        "pick4": {
+          "type": "product",
+          "settings": {
+            "product": "emerald-lab-grown-diamond-three-stone-ring-1-62-ct-platinum-rg1635",
+            "title": "Emerald Three-Stone",
+            "subtitle": "1.62 ct · platinum"
+          }
+        },
+        "pick5": {
+          "type": "product",
+          "settings": {
+            "product": "round-lab-grown-diamond-three-stone-ring-1-51-ct-14k-white-gold-rg1115",
+            "title": "Round Three-Stone",
+            "subtitle": "1.51 ct · 14K white gold"
+          }
+        },
+        "pick6": {
+          "type": "product",
+          "settings": {
+            "product": "oval-lab-grown-diamond-three-stone-ring-1-04-ct-platinum-rg1674",
+            "title": "Oval Three-Stone",
+            "subtitle": "1.04 ct · platinum"
+          }
+        }
+      },
+      "block_order": [
+        "pick1",
+        "pick2",
+        "pick3",
+        "pick4",
+        "pick5",
+        "pick6"
+      ],
+      "settings": {
+        "eyebrow": "Engagement rings",
+        "title": "The three-stone ring",
+        "featured_layout": true,
+        "hide_sold_picks": true,
+        "link_text": "Shop finished rings",
+        "link_url": "/collections/finished-engagement-rings",
+        "text": "Lab-grown diamonds."
+      }
+    },
+    "womens-wedding-bands": {
+      "type": "lmh-catalog-carousel",
+      "blocks": {
+        "pick1": {
+          "type": "product",
+          "settings": {
+            "product": "channel-set-sapphire-in-diamond-stackable-band"
+          }
+        },
+        "pick2": {
+          "type": "product",
+          "settings": {
+            "product": "oval-rubies-round-diamond-stackable-band"
+          }
+        },
+        "pick3": {
+          "type": "product",
+          "settings": {
+            "product": "channel-set-diamond-stackable-eternity-band"
+          }
+        },
+        "pick4": {
+          "type": "product",
+          "settings": {
+            "product": "bar-set-diamond-stackable-band"
+          }
+        },
+        "pick5": {
+          "type": "product",
+          "settings": {
+            "product": "black-and-white-diamond-eternity-band"
+          }
+        }
+      },
+      "block_order": [
+        "pick1",
+        "pick2",
+        "pick3",
+        "pick4",
+        "pick5"
+      ],
+      "settings": {
+        "eyebrow": "",
+        "title": "Women’s wedding bands",
+        "browse_row": "bands",
+        "featured_layout": true,
+        "hide_sold_picks": true,
+        "link_text": "Shop women’s bands",
+        "link_url": "/collections/wedding-bands"
+      }
+    },
+    "mens-wedding-bands": {
+      "type": "lmh-catalog-carousel",
+      "blocks": {
+        "pick1": {
+          "type": "product",
+          "settings": {
+            "product": "mens-wedding-band-12"
+          }
+        },
+        "pick2": {
+          "type": "product",
+          "settings": {
+            "product": "mens-wedding-band-beveled-matte-finish"
+          }
+        },
+        "pick3": {
+          "type": "product",
+          "settings": {
+            "product": "mens-wedding-band-36"
+          }
+        },
+        "pick4": {
+          "type": "product",
+          "settings": {
+            "product": "mens-matte-finish-wedding-band-with-milgrain"
+          }
+        },
+        "pick5": {
+          "type": "product",
+          "settings": {
+            "product": "mens-wedding-band-37"
+          }
+        },
+        "pick6": {
+          "type": "product",
+          "settings": {
+            "product": "mens-wedding-band-with-beveled-matte-finish-milgrain-copy"
+          }
+        },
+        "pick7": {
+          "type": "product",
+          "settings": {
+            "product": "mens-wedding-band-38"
+          }
+        },
+        "pick8": {
+          "type": "product",
+          "settings": {
+            "product": "mens-wedding-band-with-beveled-matte-finish-milgrain-copy-copy"
+          }
+        }
+      },
+      "block_order": [
+        "pick1",
+        "pick2",
+        "pick3",
+        "pick4",
+        "pick5",
+        "pick6",
+        "pick7",
+        "pick8"
+      ],
+      "settings": {
+        "eyebrow": "",
+        "title": "Men’s wedding bands",
+        "featured_layout": true,
+        "hide_sold_picks": true,
+        "link_text": "Shop men’s bands",
+        "link_url": "/collections/mens-wedding-bands"
+      }
+    },
+    "diamond-wedding-bands": {
+      "type": "lmh-catalog-carousel",
+      "blocks": {
+        "pick1": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-oval-diamond-three-quarter-eternity-band-2-41-ct-14k-white-gold-eb9442",
+            "title": "Oval Three-Quarter",
+            "subtitle": "2.41 ct · 14K white gold"
+          }
+        },
+        "pick2": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-baguette-diamond-eternity-band-1-88-ct-14k-yellow-gold-eb9479",
+            "title": "Baguette Eternity",
+            "subtitle": "1.88 ct · 14K yellow gold"
+          }
+        },
+        "pick3": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-baguette-diamond-half-eternity-band-0-22-ct-14k-white-gold-eb9488",
+            "title": "Baguette Half Eternity",
+            "subtitle": "0.22 ct · 14K white gold"
+          }
+        },
+        "pick4": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-baguette-diamond-three-quarter-eternity-band-1-14-ct-14k-white-gold-eb9492",
+            "title": "Baguette Three-Quarter",
+            "subtitle": "1.14 ct · 14K white gold"
+          }
+        }
+      },
+      "block_order": [
+        "pick1",
+        "pick2",
+        "pick3",
+        "pick4"
+      ],
+      "settings": {
+        "eyebrow": "Wedding bands",
+        "title": "Ovals & baguettes",
+        "featured_layout": true,
+        "hide_sold_picks": true,
+        "link_text": "Shop wedding bands",
+        "link_url": "/collections/wedding-bands",
+        "text": "Lab-grown diamonds."
+      }
+    },
+    "eternity-wedding-bands": {
+      "type": "lmh-catalog-carousel",
+      "blocks": {
+        "pick1": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-oval-and-emerald-cut-diamond-eternity-ring-9310023",
+            "title": "Oval & Emerald Eternity",
+            "subtitle": "4.39 CTW · Lab-grown"
+          }
+        },
+        "pick2": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-pear-cut-diamond-eternity-band-9080647",
+            "title": "Pear Eternity",
+            "subtitle": "3.95 CTW · Lab-grown"
+          }
+        },
+        "pick3": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-marquise-diamond-floral-eternity-band-9441095",
+            "title": "Marquise Floral Eternity",
+            "subtitle": "2.48 CTW · Lab-grown"
+          }
+        },
+        "pick4": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-asscher-cut-diamond-eternity-band-9178951",
+            "title": "Asscher Eternity",
+            "subtitle": "9.09 CTW · Lab-grown"
+          }
+        },
+        "pick5": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-heart-cut-diamond-eternity-band-8982343",
+            "title": "Heart Eternity",
+            "subtitle": "4.08 CTW · Lab-grown"
+          }
+        }
+      },
+      "block_order": [
+        "pick1",
+        "pick2",
+        "pick3",
+        "pick4",
+        "pick5"
+      ],
+      "settings": {
+        "eyebrow": "Wedding bands",
+        "title": "Fancy-cut eternity bands",
+        "featured_layout": true,
+        "hide_sold_picks": true,
+        "link_text": "Shop wedding bands",
+        "link_url": "/collections/wedding-bands"
+      }
+    },
+    "gifts-by-occasion": {
+      "type": "lmh-split-tiles",
+      "blocks": {
+        "push-gifts": {
+          "type": "tile",
+          "settings": {
+            "title": "Push Gifts",
+            "link_text": "Shop diamond pendants",
+            "collection": "lab-grown-pendants"
+          }
+        },
+        "anniversaries": {
+          "type": "tile",
+          "settings": {
+            "title": "Anniversaries",
+            "link_text": "Shop anniversary gifts",
+            "collection": "anniversary-gifts"
+          }
+        },
+        "just-because": {
+          "type": "tile",
+          "settings": {
+            "title": "Just Because",
+            "link_text": "Shop everyday jewelry",
+            "collection": "everyday-jewelry"
+          }
+        }
+      },
+      "block_order": ["push-gifts", "anniversaries", "just-because"],
+      "settings": {
+        "title": "Gifts by occasion",
+        "style": "warm",
+        "layout": "standard"
+      }
+    },
+    "reviews": {
+      "type": "lmh-reviews",
+      "settings": {
+        "eyebrow": "Google reviews · shown unedited",
+        "title": "Recent reviews",
+        "link_text": "Read all reviews",
+        "link_url": "/pages/google-reviews",
+        "embed_id": "25717519"
+      }
+    },
+    "shop-links": {
+      "type": "lmh-split-tiles",
+      "disabled": true,
+      "blocks": {
+        "diamonds": {
+          "type": "tile",
+          "settings": {
+            "title": "Shop Loose Diamonds",
+            "url": "/collections/lab-grown-diamonds"
+          }
+        },
+        "rings": {
+          "type": "tile",
+          "settings": {
+            "title": "Build a Ring",
+            "url": "/pages/ring-builder"
+          }
+        },
+        "gold": {
+          "type": "tile",
+          "settings": {
+            "title": "Shop Gold Jewelry",
+            "url": "/collections/gold-jewelry"
+          }
+        },
+        "vintage": {
+          "type": "tile",
+          "settings": {
+            "title": "Shop Vintage & Pre-Owned",
+            "url": "/collections/estate-jewelry"
+          }
+        }
+      },
+      "block_order": [
+        "diamonds",
+        "rings",
+        "gold",
+        "vintage"
+      ],
+      "settings": {
+        "title": "Shop by collection",
+        "layout": "shop-links",
+        "style": "warm"
+      }
+    },
+    "gold": {
+      "type": "lmh-product-row",
+      "blocks": {
+        "gold-1": {
+          "type": "chip",
+          "settings": {
+            "text": "Chains",
+            "url": "/collections/chain-necklaces"
+          }
+        },
+        "gold-2": {
+          "type": "chip",
+          "settings": {
+            "text": "Bracelets",
+            "url": "/collections/all-bracelets"
+          }
+        },
+        "gold-3": {
+          "type": "chip",
+          "settings": {
+            "text": "Stacking Rings",
+            "url": "/collections/stackable-rings"
+          }
+        },
+        "gold-4": {
+          "type": "chip",
+          "settings": {
+            "text": "Huggies & Hoops",
+            "url": "/collections/huggie-earrings"
+          }
+        },
+        "gold-5": {
+          "type": "chip",
+          "settings": {
+            "text": "Bangles",
+            "url": "/collections/bangles"
+          }
+        },
+        "edit-1": {
+          "type": "product",
+          "settings": {
+            "product": "mini-puffy-teardrop-bracelet-in-14k-yellow-gold",
+            "title": "Mini Puffy Teardrop Bracelet",
+            "subtitle": ""
+          }
+        },
+        "edit-2": {
+          "type": "product",
+          "settings": {
+            "product": "sapphire-half-paper-clip-and-half-tennis-bracelet-in-14k-yellow-gold",
+            "title": "Sapphire Half Paper Clip and Half Tennis Bracelet",
+            "subtitle": ""
+          }
+        },
+        "edit-3": {
+          "type": "product",
+          "settings": {
+            "product": "mini-signet-ring-14k-yellow-gold",
+            "title": "Mini Signet Ring",
+            "subtitle": ""
+          }
+        },
+        "edit-4": {
+          "type": "product",
+          "settings": {
+            "product": "lmny-paperclip-2-5-mm-pclip060",
+            "title": "2.5mm Paperclip Chain Necklace",
+            "subtitle": ""
+          }
+        },
+        "edit-5": {
+          "type": "product",
+          "settings": {
+            "product": "emerald-cut-london-blue-topaz-curb-bracelet-in-yellow-gold",
+            "title": "London Blue Topaz Curb Bracelet",
+            "subtitle": ""
+          }
+        },
+        "edit-6": {
+          "type": "product",
+          "settings": {
+            "product": "pear-pink-morganite-station-bracelet-in-yellow-gold",
+            "title": "Pear Pink Morganite Station Bracelet",
+            "subtitle": ""
+          }
+        },
+        "edit-7": {
+          "type": "product",
+          "settings": {
+            "product": "pear-mixed-gemstone-station-bracelet-in-yellow-gold",
+            "title": "Pear Mixed Gemstone Station Bracelet",
+            "subtitle": ""
+          }
+        },
+        "edit-8": {
+          "type": "product",
+          "settings": {
+            "product": "red-garnet-and-diamond-pendant-necklace-in-yellow-gold",
+            "title": "Red Garnet and Diamond Pendant Necklace",
+            "subtitle": ""
+          }
+        },
+        "edit-9": {
+          "type": "product",
+          "settings": {
+            "product": "emerald-cut-london-blue-topaz-curb-necklace-in-yellow-gold",
+            "title": "London Blue Topaz Curb Necklace",
+            "subtitle": ""
+          }
+        },
+        "edit-10": {
+          "type": "product",
+          "settings": {
+            "product": "diamond-chevron-polished-band-in-14k-yellow-gold",
+            "title": "Diamond Chevron Polished Band",
+            "subtitle": ""
+          }
+        },
+        "edit-11": {
+          "type": "product",
+          "settings": {
+            "product": "double-chevron-wire-ring-in-14k-yellow-gold",
+            "title": "Double Chevron Wire Ring",
+            "subtitle": ""
+          }
+        },
+        "edit-12": {
+          "type": "product",
+          "settings": {
+            "product": "graduated-tubogas-ring-14k-yellow-gold",
+            "title": "Graduated Tubogas Ring",
+            "subtitle": ""
+          }
+        },
+        "edit-13": {
+          "type": "product",
+          "settings": {
+            "product": "mini-curb-stackable-ring-14k-yellow-gold",
+            "title": "Mini Curb Stackable Ring",
+            "subtitle": ""
+          }
+        },
+        "edit-14": {
+          "type": "product",
+          "settings": {
+            "product": "bar-cuff-bangle-14k-yellow-gold",
+            "title": "Bar Cuff Bangle",
+            "subtitle": ""
+          }
+        },
+        "edit-15": {
+          "type": "product",
+          "settings": {
+            "product": "mini-initial-necklace-in-14k-yellow-gold",
+            "title": "Mini Initial Necklace",
+            "subtitle": ""
+          }
+        },
+        "edit-16": {
+          "type": "product",
+          "settings": {
+            "product": "polished-band-ring-14k-yellow-gold",
+            "title": "Polished Band Ring",
+            "subtitle": ""
+          }
+        }
+      },
+      "block_order": [
+        "gold-1",
+        "gold-2",
+        "gold-3",
+        "gold-4",
+        "gold-5",
+        "edit-1",
+        "edit-2",
+        "edit-3",
+        "edit-4",
+        "edit-5",
+        "edit-6",
+        "edit-7",
+        "edit-8",
+        "edit-9",
+        "edit-10",
+        "edit-11",
+        "edit-12",
+        "edit-13",
+        "edit-14",
+        "edit-15",
+        "edit-16"
+      ],
+      "settings": {
+        "style": "cream",
+        "columns": "5",
+        "more_row": true,
+        "ratio": "0.84",
+        "eyebrow": "Everyday Jewelry",
+        "title": "From your desk,",
+        "title_emphasis": "to your dinner plans.",
+        "text": "Gold chains, sculptural rings, and gemstone bracelets and necklaces. Find your everyday favorites.",
+        "all_text": "Shop the full edit",
+        "all_url": "/collections/everyday-jewelry",
+        "button_1_text": "",
+        "button_1_url": "",
+        "button_2_text": "",
+        "button_2_url": "",
+        "feature_image_asset": "home-gold-editorial.webp",
+        "feature_image_alt": "Woman in a black blazer wearing layered gold chain necklaces and gold bracelets",
+        "collection": "",
+        "collection_limit": 5,
+        "mobile_button_text": "Shop Everyday Jewelry",
+        "mobile_button_url": "/collections/everyday-jewelry"
+      }
+    },
+    "chains-carousel": {
+      "type": "lmh-catalog-carousel",
+      "blocks": {
+        "band-1": {
+          "type": "product",
+          "settings": {
+            "product": "polished-chevron-band",
+            "title": "",
+            "subtitle": ""
+          }
+        },
+        "band-2": {
+          "type": "product",
+          "settings": {
+            "product": "diamond-chevron-band",
+            "title": "",
+            "subtitle": ""
+          }
+        },
+        "band-3": {
+          "type": "product",
+          "settings": {
+            "product": "diamond-chevron-polished-band-in-14k-yellow-gold",
+            "title": "",
+            "subtitle": ""
+          }
+        },
+        "band-4": {
+          "type": "product",
+          "settings": {
+            "product": "diamond-chevron-ring-in-14k-yellow-gold",
+            "title": "",
+            "subtitle": ""
+          }
+        },
+        "band-5": {
+          "type": "product",
+          "settings": {
+            "product": "chevron-wire-ring",
+            "title": "",
+            "subtitle": ""
+          }
+        },
+        "band-6": {
+          "type": "product",
+          "settings": {
+            "product": "double-chevron-wire-ring-in-14k-yellow-gold",
+            "title": "",
+            "subtitle": ""
+          }
+        }
+      },
+      "block_order": [
+        "band-1",
+        "band-2",
+        "band-3",
+        "band-4",
+        "band-5",
+        "band-6"
+      ],
+      "disabled": true,
+      "settings": {
+        "eyebrow": "Gold",
+        "title": "Chains and bands,",
+        "title_emphasis": "every one.",
+        "text": "Every 14K yellow gold chain necklace and bracelet, and the stacking bands.",
+        "collection": "chains",
+        "collection_2": "",
+        "link_text": "Shop all chains",
+        "link_url": "/collections/chains"
+      }
+    },
+    "lab-grown": {
+      "type": "lmh-product-row",
+      "blocks": {
+        "lab-2": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-oval-studs-earring-prong-north-south",
+            "title": "Lab-Grown Oval Diamond Stud Earrings",
+            "subtitle": "Prong · Made to order"
+          }
+        },
+        "lab-1": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-round-solitaire-pendant-prong-not-applicable",
+            "title": "Lab-Grown Round Diamond Solitaire Pendant",
+            "subtitle": "Prong · Made to order"
+          }
+        },
+        "lab-3": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-round-diamond-tennis-bracelet-054-ct-14k-white-gold-bc4494a",
+            "title": "Lab-Grown Round Diamond Tennis Bracelet",
+            "subtitle": "14K White Gold"
+          }
+        },
+        "lab-8": {
+          "type": "product",
+          "settings": {
+            "product": "lab-grown-round-eternity-band-eternity-band-prong-not-applicable",
+            "title": "Lab-Grown Round Diamond Eternity Band",
+            "subtitle": "Prong · Made to order"
+          }
+        }
+      },
+      "block_order": [
+        "lab-2",
+        "lab-1",
+        "lab-3",
+        "lab-8"
+      ],
+      "settings": {
+        "style": "navy",
+        "columns": "4",
+        "scroll_row": false,
+        "ratio": "1.04",
+        "eyebrow": "LAB-GROWN JEWELRY",
+        "title": "Your everyday",
+        "title_emphasis": "diamonds.",
+        "text": "Lab-grown diamond jewelry. Styles starting under $1,000.",
+        "all_text": "",
+        "all_url": "",
+        "button_1_text": "Shop lab-grown jewelry",
+        "button_1_url": "/collections/lab-grown-diamond-jewelry",
+        "button_2_text": "",
+        "button_2_url": "",
+        "feature_image_asset": "",
+        "feature_image_alt": "",
+        "collection": "",
+        "collection_limit": 5,
+        "mobile_button_text": "",
+        "mobile_button_url": ""
+      }
+    },
+    "pre-owned": {
+      "type": "lmh-preowned",
+      "blocks": {
+        "pre-1": {
+          "type": "watch_chip",
+          "settings": {
+            "text": "Rolex",
+            "url": "/collections/rolex-watches"
+          }
+        },
+        "pre-2": {
+          "type": "watch_chip",
+          "settings": {
+            "text": "Cartier",
+            "url": "/collections/cartier-watches"
+          }
+        },
+        "pre-3": {
+          "type": "watch_chip",
+          "settings": {
+            "text": "Bvlgari",
+            "url": "/collections/bvlgari-watches"
+          }
+        },
+        "pre-4": {
+          "type": "watch_chip",
+          "settings": {
+            "text": "Van Cleef & Arpels",
+            "url": "/collections/van-cleef-arpels-watches"
+          }
+        },
+        "pre-5": {
+          "type": "watch_chip",
+          "settings": {
+            "text": "Chopard",
+            "url": "/collections/chopard-watches"
+          }
+        },
+        "pre-6": {
+          "type": "watch_product",
+          "settings": {
+            "product": "bv-bvlgari-tubogas-18k-yellow-gold-square-shape-black-diamond-dial-f078-flex-ladies-watch-rr5576",
+            "title": "Pre-Owned Bvlgari Quadrato Tubogas",
+            "subtitle": "Gold · Diamond Dial"
+          }
+        },
+        "pre-7": {
+          "type": "watch_product",
+          "settings": {
+            "product": "bv-cartier-18k-yellow-gold-tank-francaise-25-ref-1821-ladies-diamond-watch-rr8601",
+            "title": "Pre-Owned Cartier Tank Francaise 25",
+            "subtitle": "18K Yellow Gold · Ref. 1821 · Diamonds"
+          }
+        },
+        "pre-8": {
+          "type": "watch_product",
+          "settings": {
+            "product": "w-t3614",
+            "title": "Unworn Rolex Lady Date Just 28mm",
+            "subtitle": "Ref. 279174"
+          }
+        },
+        "pre-9": {
+          "type": "watch_product",
+          "settings": {
+            "product": "bv-van-cleef-arpels-18k-yellow-gold-32mm-charm-diamond-bezel-alligator-blue-strap-watch-rr9229",
+            "title": "Pre-Owned Van Cleef & Arpels Charm",
+            "subtitle": "18K Yellow Gold · 32mm · Diamond Bezel"
+          }
+        },
+        "pre-10": {
+          "type": "jewelry_chip",
+          "settings": {
+            "text": "Cartier",
+            "url": "/collections/cartier"
+          }
+        },
+        "pre-11": {
+          "type": "jewelry_chip",
+          "settings": {
+            "text": "Van Cleef & Arpels",
+            "url": "/collections/van-cleef-arpels"
+          }
+        },
+        "pre-12": {
+          "type": "jewelry_chip",
+          "settings": {
+            "text": "Tiffany & Co.",
+            "url": "/collections/tiffany"
+          }
+        },
+        "pre-13": {
+          "type": "jewelry_chip",
+          "settings": {
+            "text": "David Webb",
+            "url": "/collections/david-webb"
+          }
+        },
+        "pre-14": {
+          "type": "jewelry_chip",
+          "settings": {
+            "text": "Bvlgari",
+            "url": "/collections/bvlgari"
+          }
+        },
+        "pre-15": {
+          "type": "jewelry_product",
+          "settings": {
+            "product": "bv-cartier-18k-yellow-gold-classic-dome-eu-61-wedding-band-j10467",
+            "title": "Cartier Classic Dome Wedding Band",
+            "subtitle": "18K Yellow Gold · EU 61"
+          }
+        },
+        "pre-16": {
+          "type": "jewelry_product",
+          "settings": {
+            "product": "bv-tiffany-co-18k-white-gold-t-collection-bangle-bracelet-j10468",
+            "title": "Tiffany & Co. T Collection Bangle",
+            "subtitle": "18K White Gold"
+          }
+        },
+        "pre-17": {
+          "type": "jewelry_product",
+          "settings": {
+            "product": "bv-cartier-juste-un-clou-18k-rose-gold-diamond-ring-j10183",
+            "title": "Cartier Juste Un Clou Diamond Ring",
+            "subtitle": "18K Rose Gold"
+          }
+        },
+        "pre-18": {
+          "type": "jewelry_product",
+          "settings": {
+            "product": "bv-van-cleef-arpels-alhambra-18k-yellow-gold-magic-bracelet-j10526",
+            "title": "Van Cleef & Arpels Alhambra Magic Bracelet",
+            "subtitle": "18K Yellow Gold"
+          }
+        }
+      },
+      "block_order": [
+        "pre-1",
+        "pre-2",
+        "pre-3",
+        "pre-4",
+        "pre-5",
+        "pre-6",
+        "pre-7",
+        "pre-8",
+        "pre-9",
+        "pre-10",
+        "pre-11",
+        "pre-12",
+        "pre-13",
+        "pre-14",
+        "pre-15",
+        "pre-16",
+        "pre-17",
+        "pre-18"
+      ],
+      "disabled": true,
+      "settings": {
+        "eyebrow": "Pre-Owned",
+        "title": "Pre-owned watches and",
+        "title_emphasis": "signed jewelry.",
+        "text": "Every watch listing states what its record confirms: reference, case size, and whether the box and papers are included. Missing items are never implied. Signed jewelry is authenticated and hand-inspected by Laura Milman New York.",
+        "watch_title": "Watches",
+        "watch_all_text": "All watches",
+        "watch_all_short": "All watches",
+        "watch_all_url": "/collections/time-pieces",
+        "jewelry_title": "Signed jewelry",
+        "jewelry_all_text": "All pre-owned & estate",
+        "jewelry_all_short": "All estate",
+        "jewelry_all_url": "/collections/estate-jewelry"
+      }
+    },
+    "private-clients": {
+      "type": "lmh-private-band",
+      "settings": {
+        "style": "light",
+        "eyebrow": "Private Clients",
+        "title": "Bespoke,",
+        "title_emphasis": "by appointment.",
+        "text": "Private viewings in New York, diamond and gemstone sourcing, and one-of-a-kind commissions crafted in Italy.",
+        "address": "1185 6th Avenue, Floor 3\nNew York, NY 10036",
+        "email": "hello@lauramilman.com",
+        "button_text": "Book a Consultation",
+        "button_url": "/pages/private-clients",
+        "note": "Complimentary · No obligation"
+      }
+    },
+    "estate-edit": {
+      "type": "lmh-split-tiles",
+      "blocks": {
+        "cartier": {
+          "type": "tile",
+          "settings": {
+            "title": "Cartier",
+            "collection": "cartier"
+          }
+        },
+        "van-cleef-arpels": {
+          "type": "tile",
+          "settings": {
+            "title": "Van Cleef & Arpels",
+            "collection": "van-cleef-arpels"
+          }
+        },
+        "tiffany": {
+          "type": "tile",
+          "settings": {
+            "title": "Tiffany & Co.",
+            "collection": "tiffany"
+          }
+        },
+        "david-webb": {
+          "type": "tile",
+          "settings": {
+            "title": "David Webb",
+            "collection": "david-webb"
+          }
+        }
+      },
+      "block_order": [
+        "cartier",
+        "van-cleef-arpels",
+        "tiffany",
+        "david-webb"
+      ],
+      "settings": {
+        "title": "Vintage & Pre-Owned Jewelry",
+        "intro": "Signed pieces and estate jewelry, selected by Laura and authenticated in New York.",
+        "featured_product": "1930s-art-deco-4-ct-square-emerald-cut-diamond-ring-platinum",
+        "vintage_edit": [
+          "bv-cartier-love-18k-yellow-gold-4-diamonds-size-19-box-and-papers-bracelet-j10225",
+          "bv-van-cleef-arpels-alhambra-18k-white-gold-20-motif-turquoise-necklace-j10554",
+          "bv-david-webb-18k-yellow-gold-rickrack-turquoise-diamond-white-enamel-cuff-bracelet-rr8424",
+          "bv-chanel-coco-18k-yellow-gold-diamond-necklace-j10598",
+          "bv-cartier-trinity-18k-white-gold-eu-55-trinity-circa-1999-ring-j10571",
+          "bv-van-cleef-arpels-alhambra-18k-yellow-gold-magic-bracelet-j10526"
+        ],
+        "style": "warm",
+        "layout": "designer-grid",
+        "footer_text": "Shop all vintage & pre-owned",
+        "footer_url": "/collections/estate-jewelry"
+      }
+    }
+  },
+  "order": [
+    "holiday",
+    "holiday-editorial",
+    "shop-links",
+    "hero",
+    "trust-strip",
+    "ring-builder",
+    "meet-laura",
+    "finished-engagement-rings",
+    "halo-engagement-rings",
+    "oval-engagement-rings",
+    "three-stone-engagement-rings",
+    "womens-wedding-bands",
+    "mens-wedding-bands",
+    "diamond-wedding-bands",
+    "eternity-wedding-bands",
+    "reviews",
+    "estate-edit",
+    "gold",
+    "chains-carousel",
+    "lab-grown",
+    "pre-owned",
+    "gifts-by-occasion",
+    "diamond-edit",
+    "diamond-search",
+    "private-clients"
+  ]
+}

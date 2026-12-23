@@ -1,0 +1,38 @@
+{{ 'lmny-home.css' | asset_url | stylesheet_tag }}
+{{ 'lmn-home.css' | asset_url | stylesheet_tag }}
+{%- assign st = section.settings -%}
+<section class="lmh lmn" style="background: #F5F0E8" id="private-viewings" aria-labelledby="Private-{{ section.id }}">
+  <div class="lmn__in lmn-private">
+    <div class="lmn-private__l">
+      <p class="lmh-eyebrow" style="margin-bottom: 12px">{{ st.eyebrow | escape }}</p>
+      <h2 class="lmh-h2" id="Private-{{ section.id }}">{{ st.title | escape }}</h2>
+      <p>{{ st.text | escape }}</p>
+      <a class="lmn-link" href="{{ st.story_link }}">{{ st.story_text | escape }}</a>
+    </div>
+    <div class="lmn-private__card">
+      <h3 class="lmh-h3">{{ st.card_title | escape }}</h3>
+      <p>{{ st.card_text | escape }}</p>
+      <address>{{ st.address | escape | newline_to_br }}</address>
+      <div class="lmn-private__acts">
+        <a class="lmh-btn lmh-btn--dark" href="{{ st.book_link }}">{{ st.book_text | escape }}</a>
+        <a class="lmn-link" href="{{ st.source_link }}">{{ st.source_text | escape }}</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% schema %}
+{ "name": "Home: private viewings", "tag": "div", "settings": [
+  { "type": "text", "id": "eyebrow", "label": "Eyebrow" },
+  { "type": "text", "id": "title", "label": "Heading" },
+  { "type": "text", "id": "text", "label": "Text" },
+  { "type": "text", "id": "story_text", "label": "Story link text" },
+  { "type": "url", "id": "story_link", "label": "Story link" },
+  { "type": "text", "id": "card_title", "label": "Card heading" },
+  { "type": "text", "id": "card_text", "label": "Card text" },
+  { "type": "textarea", "id": "address", "label": "Address" },
+  { "type": "text", "id": "book_text", "label": "Button" },
+  { "type": "url", "id": "book_link", "label": "Button link" },
+  { "type": "text", "id": "source_text", "label": "Second link text" },
+  { "type": "url", "id": "source_link", "label": "Second link" }
+], "presets": [{ "name": "Home: private viewings" }] }
+{% endschema %}

@@ -25,7 +25,7 @@ const kinds: Array<{ kind: Kind; key: EstateDocumentKey; pattern: RegExp }> = [
   { kind: 'certificate', key: 'authentication_document', pattern: /\b(?:original |official |red |signed |Cartier |David Webb |WEBB |VCA |Van Cleef & Arpels |Tiffany |designer )*(?:certificate(?: of authenticity)?(?: card)?|authenticity card|warranty card|guarantee card|cert)\b(?!\s*(?:number|no\.|of grading))/gi },
   { kind: 'pouch', key: 'accessories', pattern: /\b(?:original |vintage |black |red |Cartier |Tiffany |David Webb |designer |travel |protective )*(?:pouch|dust bag)\b/gi },
   { kind: 'screwdriver', key: 'accessories', pattern: /\b(?:original |Cartier )*screw\s*driver\b/gi },
-  { kind: 'receipt', key: 'papers', pattern: /\b(?:original |official |Cartier )*(?:service |purchase |sales )receipt\b|\breceipt of purchase\b|\b(?:copy of )?(?:valuation|appraisal) report\b/gi },
+  { kind: 'receipt', key: 'papers', pattern: /\b(?:original |official |Cartier )*(?:service\s*|purchase |sales )receipt\b|\breceipt of purchase\b|\b(?:copy of )?(?:valuation|appraisal) report\b/gi },
 ];
 
 const uncertain = /\b(?:may|might|possibly|potentially|if available|subject to availability|not (?:confirmed|specified|known|verified|guaranteed)|cannot confirm|whether|(?:available|provided|issued|supplied) (?:on|upon|by) request|can be (?:provided|issued|supplied)|optional|additional fee|upon request|on request|for (?:display|illustration|reference) only|not part of)\b/i;

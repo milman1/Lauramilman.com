@@ -11,7 +11,7 @@
 #upgrade{display:block;width:100%;background:#f6efe5;border:1px solid #dbc9b3;padding:14px;text-align:left;line-height:1.5;margin:14px 0}
 #actions{margin-top:16px;border-top:1px solid var(--line);padding-top:8px;display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap}
 #actions>*{padding:10px 3px;font-size:14px}#saved{display:flex;gap:16px;align-items:center;flex-wrap:wrap}#notice,#feedback{font-size:14px}#visual img,#visual video{display:block}
-</style></head><body><header><a href="{{ routes.root_url }}">Laura <i>Milman</i></a><a href="/pages/contact">Ask Laura ↗</a></header>
+</style><link rel="preload" as="image" href="{{ 'lmny-studio-metals.png' | asset_url }}"></head><body><header><a href="{{ routes.root_url }}">Laura <i>Milman</i></a><a href="/pages/contact">Ask Laura ↗</a></header>
 <noscript><a href="{{ page.url }}">Return to the ring builder</a></noscript>
 <style>
 #catalog{max-width:1280px;margin:auto;padding:26px 4% 70px}#catalog h1{font-size:clamp(30px,4vw,46px)}#catalog select,#catalog input{border:1px solid #ccbeb1;width:100%;background:white;color:inherit;font:inherit;padding:11px;border-radius:3px;min-width:0}
@@ -22,24 +22,73 @@
 #cards small{color:#766454}#detail{display:grid;grid-template-columns:1.1fr 1fr;gap:5%;margin:24px 0}#catalog [hidden],body [hidden]{display:none!important}#catalog .row{flex-wrap:wrap}#catalog .link{display:inline-block;margin:6px 0}#catalog p{line-height:1.5}#catalog .cta{margin-top:15px}#catalog .spec span:last-child{text-align:right}#catalog button:disabled{opacity:.4}#catalog .cta:disabled{cursor:default}
 @media(max-width:760px){#catalog #name{font-size:29px}#catalog select,#catalog input{font-size:16px}#cards{grid-template-columns:repeat(2,minmax(0,1fr))}#catalog .filters{grid-template-columns:1fr 1fr}#catalog input{grid-column:span 2}#detail{display:block}#detail img,#detail video{max-height:310px}#catalog{padding:18px 5% 60px}#cards button{font-size:12px}#catalog .spec{font-size:13px}}
 </style>
+<style>
+#loading{padding:14vh 0;text-align:center;font:28px Georgia;background:#f8f5ef;margin-top:20px}
+#catalog{max-width:1420px;padding-top:18px}
+#catalog #detail{margin-top:10px;grid-template-columns:1.17fr 1fr;gap:5%}
+#gallery{position:sticky;top:14px;align-self:start;text-align:center}
+#visual{background:radial-gradient(#fffdfa,#f6f2eb);display:grid;place-items:center;overflow:hidden}
+#visual>*{width:100%;max-width:min(100%,67vh);aspect-ratio:1}
+#visual img,#visual video{mix-blend-mode:normal;max-height:none}
+#visual .portrait{aspect-ratio:536/510;background-size:300% auto;background-repeat:no-repeat}
+#visual .spin{background-size:400% 300%;touch-action:pan-y;cursor:grab}
+#visual .spin:active{cursor:grabbing}
+#rotation,#views{font-size:14px}
+#rotation button,#views button{padding:12px 14px;min-height:44px}
+#views button[aria-pressed=true]{box-shadow:inset 0 -1px #48311d}
+#caption{margin:8px 0}
+#catalog #name{font:normal clamp(28px,3vw,44px)/1.08 Georgia;margin:0 0 10px}
+#ref{font:19px Georgia;color:#694923;border-bottom:1px solid var(--line);padding-bottom:16px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#swatches,#weights{display:flex;flex-wrap:wrap;gap:6px}
+#swatches button,#weights button{font-size:13px;border:1px solid #d6cabe;padding:9px 3px;flex:1 1 25%;min-height:44px;border-radius:3px}
+#weights button{flex:1 1 10%;white-space:nowrap}
+#swatches button[aria-pressed=true],#weights button[aria-pressed=true]{background:#f7f1e7;border-color:#533c26;box-shadow:inset 0 0 0 1px #533c26}
+#swatches small{display:block;margin-top:4px}
+#swatches i{display:block;background:linear-gradient(130deg,var(--shade),#fff 40%,var(--shade) 66%,#fff);border-radius:50%;margin:0 auto 6px;width:22px;height:22px;border:1px solid #0001}
+#catalog label{margin:18px 0 7px;font-weight:500}
+#catalog select{min-height:45px;text-overflow:ellipsis}
+#catalog #backlist{min-height:38px;padding-left:0}
+#catalog #saved{font-size:13px}
+@media(max-width:760px){
+#gallery{position:static;margin-bottom:20px}
+#visual>*{max-width:min(100%,39svh)}
+#catalog{padding-top:12px}
+#catalog #detail{margin-top:0}
+header{padding:12px 5%}
+#catalog #backlist{margin:0 0 4px}
+#catalog #name{font-size:27px}
+#ref{font-size:17px;padding-bottom:10px}
+#weights button{font-size:12px;flex-basis:11%}
+#swatches button{font-size:12px}
+#catalog select{padding:9px 4px}
+}
+</style>
 <section id="catalog" hidden>
-<div class="row"><span class="label">The setting collection</span><a href="{{ page.url }}" class="link">Back to builder</a></div>
+<div class="row"><span class="label">Ring Studio</span><a href="{{ page.url }}" class="link">Back to builder</a></div>
 <div id="saved" hidden><a class="link" id="reopen">Open saved ring →</a><button id="forget" class="link">Remove saved ring</button></div>
-<div id="list">
-<h1>Start with a setting</h1>
+<div id="loading" role="status">Preparing your ring…</div><div id="list" hidden><button class="link" id="resume">← Return to your ring</button>
+<h1>Choose a setting</h1>
 <p id="source"></p>
 <div class="filters"><input type="search" id="term" placeholder="Search settings" aria-label="Search settings"><select id="shape" aria-label="Shape"><option value="">All shapes</option></select><select id="order" aria-label="Price order"><option value="low">Lowest price</option><option value="high">Highest price</option></select></div>
 <div id="count" role="status"></div><div id="cards"></div>
 <div class="row"><button id="before" class="link">← Previous</button><span id="num"></span><button id="after" class="link">Next →</button></div>
 </div>
 <div id="item" hidden>
-<button class="link" id="backlist">← All settings</button>
-<div id="detail"><div id="visual"></div><div>
-<h1 id="name"></h1><p id="ref"></p>
-<label for="metal">Metal</label><select id="metal"></select>
-<label for="finger">US ring size</label><select id="finger"></select>
-<label for="origin">Center diamond</label><select id="origin"><option>Lab-Grown</option><option>Natural</option></select>
-<label for="weight">Center weight</label><select id="weight"><option value="">All carat weights</option><option value="0">Under 1 ct</option><option value="1">1 to 1.99 ct</option><option value="2" selected>2 to 2.99 ct</option><option value="3">3 to 3.99 ct</option><option value="4">4 to 4.99 ct</option><option value="5">5 ct and above</option></select>
+<button class="link" id="backlist">Browse all settings →</button>
+<div id="detail"><div id="gallery">
+<div id="visual" data-metals="{{ 'lmny-studio-metals.png' | asset_url }}"></div>
+<div id="rotation" hidden><button id="prevAngle" aria-label="Rotate left">←</button> Drag to rotate <button id="nextAngle" aria-label="Rotate right">→</button></div>
+<div id="views"></div>
+<p id="caption" class="muted"></p>
+</div><div>
+<h1 id="name"></h1><div id="ref" aria-live="polite"></div>
+<div class="pair"><div><label for="cut">Diamond shape</label><select id="cut"></select></div>
+<div><label for="design">Setting style</label><select id="design"></select></div></div>
+<label id="finish">Metal</label><select hidden id="metal"></select><div id="swatches" role="group" aria-labelledby="finish"></div>
+<div class="pair"><div><label for="finger">US ring size</label><select id="finger"></select>
+</div><div><label for="origin">Center diamond</label><select id="origin"><option>Lab-Grown</option><option>Natural</option></select>
+</div></div><label id="carats">Center weight</label><div id="weights" role="group" aria-labelledby="carats"></div><select hidden id="weight"><option value="">All carat weights</option><option value="0">Under 1 ct</option><option value="1">1 to 1.99 ct</option><option value="2" selected>2 to 2.99 ct</option><option value="3">3 to 3.99 ct</option><option value="4">4 to 4.99 ct</option><option value="5">5 ct and above</option></select>
 <label for="grade">Diamond quality</label>
 <select id="grade"><option value="curated">D–H color · VS2 or better</option><option value="all">All grades, including fancy colors</option></select>
 <label for="stone">Select a diamond</label><select id="stone"></select>
@@ -47,7 +96,7 @@
 <div class="row" id="paging"><button id="less" class="link">← Previous diamonds</button><button id="more" class="link">More diamonds →</button></div>
 <button type="button" id="upgrade" hidden></button>
 <div id="quote" aria-live="polite"></div>
-<p class="muted">The photograph illustrates the setting. The center diamond is priced separately and may look different. Laura must confirm dimensions, fit and availability. Taxes and discounts are excluded.</p>
+<p class="muted">The selected diamond may look different in your finished ring. Laura must confirm dimensions, fit and availability. Taxes and discounts are excluded.</p>
 <a id="check" class="cta" rel="noopener">Review your ring →</a>
 <div class="row"><a class="link" id="product" target="_blank" rel="noopener">View setting ↗</a><a class="link" id="loose" target="_blank" rel="noopener">View diamond ↗</a></div>
 <div id="actions" hidden>
@@ -59,4 +108,26 @@
 <input id="copylink" aria-label="Ring link to copy" readonly hidden>
 <p id="warning" role="status"></p>
 </div></div></div></section>
+<script type="application/json" id="angles">{
+"B1":{{ 'lmny-spin-B1.webp' | asset_url | json }},
+"B2":{{ 'lmny-spin-B2.webp' | asset_url | json }},
+"B3":{{ 'lmny-spin-B3.webp' | asset_url | json }},
+"B4":{{ 'lmny-spin-B4.webp' | asset_url | json }},
+"E1":{{ 'lmny-spin-E1.webp' | asset_url | json }},
+"E2":{{ 'lmny-spin-E2.webp' | asset_url | json }},
+"E3":{{ 'lmny-spin-E3.webp' | asset_url | json }},
+"E4":{{ 'lmny-spin-E4.webp' | asset_url | json }},
+"O1":{{ 'lmny-spin-O1.webp' | asset_url | json }},
+"O2":{{ 'lmny-spin-O2.webp' | asset_url | json }},
+"O3":{{ 'lmny-spin-O3.webp' | asset_url | json }},
+"O4":{{ 'lmny-spin-O4.webp' | asset_url | json }},
+"R1":{{ 'lmny-spin-R1.webp' | asset_url | json }},
+"R2":{{ 'lmny-spin-R2.webp' | asset_url | json }},
+"R3":{{ 'lmny-spin-R3.webp' | asset_url | json }},
+"R4":{{ 'lmny-spin-R4.webp' | asset_url | json }},
+"Y1":{{ 'lmny-spin-Y1.webp' | asset_url | json }},
+"Y2":{{ 'lmny-spin-Y2.webp' | asset_url | json }},
+"Y3":{{ 'lmny-spin-Y3.webp' | asset_url | json }},
+"Y4":{{ 'lmny-spin-Y4.webp' | asset_url | json }}
+}</script>
 <script src="{{ 'lmny-setting-catalog.js' | asset_url }}" defer></script></body></html>

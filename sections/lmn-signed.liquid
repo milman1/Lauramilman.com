@@ -1,0 +1,49 @@
+{{ 'lmny-home.css' | asset_url | stylesheet_tag }}
+{{ 'lmn-home.css' | asset_url | stylesheet_tag }}
+{%- assign st = section.settings -%}
+<section class="lmh lmn lmn--wine" id="signed-vintage" aria-labelledby="Signed-{{ section.id }}">
+  <div class="lmn__in">
+    <div class="lmn-signed">
+      <div>
+        <p class="lmh-eyebrow">{{ st.eyebrow | escape }}</p>
+        <h2 class="lmh-h2" id="Signed-{{ section.id }}">{{ st.title | escape }}</h2>
+        <p>{{ st.text | escape }}</p>
+        <a class="lmh-btn lmn-btn-ivory" href="{{ st.link }}">{{ st.link_text | escape }}</a>
+      </div>
+      {%- if st.plate.src contains 'R8708-b_1090164' -%}
+        <a class="lmn-plate" style="background-image: url('{{ 'lm-velvet.webp' | asset_url }}')" href="{{ st.plate_link }}" aria-label="{{ st.plate_alt | escape }}"><span>{% render 'lmh-img', img: st.plate, asset: '', alt: '', sizes: '(max-width: 900px) 150vw, 960px' %}</span></a>
+      {%- else -%}
+        <a href="{{ st.plate_link }}" aria-label="{{ st.plate_alt | escape }}">{% render 'lmh-img', img: st.plate, asset: '', alt: st.plate_alt, sizes: '(max-width: 900px) 100vw, 640px' %}</a>
+      {%- endif -%}
+    </div>
+    <nav class="lmn-designers" aria-label="Designers">
+      {%- for block in section.blocks -%}{%- if block.type == 'designer' -%}
+        <a href="{{ block.settings.link }}" {{ block.shopify_attributes }}>{{ block.settings.title | escape }}</a>
+      {%- endif -%}{%- endfor -%}
+    </nav>
+    <ul class="lmn-row">
+      {%- assign shown = 0 -%}
+      {%- for block in section.blocks -%}
+        {%- if block.type == 'piece' and block.settings.product.available and shown < 5 -%}
+          {%- assign shown = shown | plus: 1 -%}
+          <li {{ block.shopify_attributes }}>{% render 'lmn-product', p: block.settings.product, t: block.settings.title, s: block.settings.text, hide_price: true, sizes: '(max-width: 749px) 210px, 300px' %}</li>
+        {%- endif -%}
+      {%- endfor -%}
+    </ul>
+  </div>
+</section>
+{% schema %}
+{ "name": "Home: signed and vintage", "tag": "div", "settings": [
+  { "type": "text", "id": "eyebrow", "label": "Eyebrow", "default": "Selected by Laura" },
+  { "type": "text", "id": "title", "label": "Heading", "default": "Signed & Vintage" },
+  { "type": "text", "id": "text", "label": "Text" },
+  { "type": "text", "id": "link_text", "label": "Button", "default": "Shop the collection" },
+  { "type": "url", "id": "link", "label": "Button link" },
+  { "type": "image_picker", "id": "plate", "label": "Large photo" },
+  { "type": "text", "id": "plate_alt", "label": "Photo description" },
+  { "type": "url", "id": "plate_link", "label": "Photo link" }
+], "blocks": [
+  { "type": "designer", "name": "Designer", "settings": [ { "type": "text", "id": "title", "label": "Name" }, { "type": "url", "id": "link", "label": "Link" } ] },
+  { "type": "piece", "name": "Piece", "settings": [ { "type": "product", "id": "product", "label": "Product" }, { "type": "text", "id": "title", "label": "Short name" }, { "type": "text", "id": "text", "label": "Line under the name" } ] }
+], "presets": [{ "name": "Home: signed and vintage" }] }
+{% endschema %}

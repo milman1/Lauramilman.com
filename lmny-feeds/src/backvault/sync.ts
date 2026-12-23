@@ -31,6 +31,7 @@ import {
   supplierAvailability,
   type SupplierAvailability,
 } from './merchantListings.js';
+import { sourceConflicts } from './facts.js';
 import { normalizeBackVaultFeed } from './normalize.js';
 import { buildProductSetInput, contentHashFor, handleFor } from './product.js';
 import type { BackVaultItem } from './types.js';
@@ -455,6 +456,14 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<void>
 
   for (const decision of decisions) {
     if (decision.action === 'skip') continue;
+    const candidate = itemByHandle.get(decision.handle);
+    if (candidate && decision.action !== 'archive') {
+      const conflicts = sourceConflicts(candidate.title, candidate.descriptionHtml);
+      if (conflicts.length) {
+        warnings.push(decision.handle + ': source facts require verification: ' + conflicts.join('; '));
+        continue;
+      }
+    }
     try {
       if (decision.action === 'archive') {
         if (!opts.dryRun && decision.productId) {

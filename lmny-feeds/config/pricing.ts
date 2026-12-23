@@ -518,7 +518,17 @@ export const SETTING_ONLY = {
   costMultiple: 2.25,
   /** Flat add-on in USD for the 18K option on a setting listed in 14K. */
   upcharge18kUsd: 250,
+  /** Optional upgrade from 14K only when the design lacks platinum. */
+  upchargePlatinumUsd: 500,
 } as const;
+
+export function settingPlatinumRetailFrom14kRetail(retail14kUsd: number, includesPlatinum: boolean): number | null {
+  if (includesPlatinum) return null;
+  if (!Number.isFinite(retail14kUsd) || retail14kUsd <= 0) {
+    throw new Error('Invalid 14K setting retail');
+  }
+  return Math.round((retail14kUsd + SETTING_ONLY.upchargePlatinumUsd) * 100) / 100;
+}
 
 export function setting18kRetailFrom14kRetail(retail14kUsd: number): number {
   if (!Number.isFinite(retail14kUsd) || retail14kUsd <= 0) {
