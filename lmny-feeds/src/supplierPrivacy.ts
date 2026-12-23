@@ -113,4 +113,4 @@ export function planCollection(c: SmartCollection, renames = RENAMES): Collectio
 }
 
 /** Any text in a public field that still names a supplier. */
-export const SUPPLIER_NAME_PATTERN = /alyce|back[\s-]?vault|belgium|lgdusa|namdar|eric[\s-]?originals|royal[\s-]?chain/i;
+export const SUPPLIER_NAME_PATTERN = /alyce|diamond[\s-]?atelier|back[\s-]?vault|belgium|lgdusa|namdar|eric[\s-]?originals|royal[\s-]?chain/i;

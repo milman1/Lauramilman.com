@@ -101,6 +101,14 @@ export function labRetailMultipleFromCost(costUsd: number): number {
 /** Merchant-approved: new loose lab feed, total wholesale USD per stone. */
 export const STOCK_V7_LAB = { retailMultipleFromCost: labRetailMultipleFromCost } as const;
 
+/**
+ * Diamond Atelier loose lab-grown, white and fancy color (merchant decisions
+ * 2026-12-18 and 2026-12-23): the loose lab-grown tiers on the supplier's
+ * total cost. A stone priced above `maxOverSimilar` × the median of our
+ * similar live stones is held (src/diamondAtelierStock.ts).
+ */
+export const DIAMOND_ATELIER_LAB = { retailMultipleFromCost: labRetailMultipleFromCost, maxOverSimilar: 1.1 } as const;
+
 /** @deprecated Use labRetailMultipleFromCost for loose lab stones. */
 export const LAB_TIERS: LabTier[] = LOOSE_LAB_GROWN.tiers.map(t => ({...t}));
 

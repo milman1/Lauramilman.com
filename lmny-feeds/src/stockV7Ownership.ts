@@ -9,3 +9,19 @@ export function isStockV7Ref(ref: string): boolean {
 export function isStockV7Handle(handle: string): boolean {
   return handle.startsWith('lg-va7-') || handle.startsWith('lg-color-va7-');
 }
+
+/**
+ * Diamond Atelier stones (src/diamondAtelierStock.ts). Neutral on purpose:
+ * tags, SKUs and handles are public, so none of them names the supplier.
+ */
+export const DIAMOND_ATELIER_TAG = 'stone-feed-q';
+export const DIAMOND_ATELIER_REF_PREFIX = 'QX-';
+export const DIAMOND_ATELIER_COLOR_PREFIX = 'lg-color-qx-';
+export function isDiamondAtelierHandle(handle: string): boolean {
+  return handle.startsWith('lg-qx-') || handle.startsWith(DIAMOND_ATELIER_COLOR_PREFIX);
+}
+
+/** Loose lab stones a separate sync owns: the main sync never writes or archives them. */
+export function isSeparatelyOwnedHandle(handle: string): boolean {
+  return isStockV7Handle(handle) || isDiamondAtelierHandle(handle);
+}

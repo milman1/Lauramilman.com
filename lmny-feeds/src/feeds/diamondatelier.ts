@@ -69,6 +69,8 @@ export interface DiamondAtelierOptions {
   baseUrl?: string;
   fetchImpl?: FetchLike;
   maxPages?: number;
+  /** Extra tries for a failed page (network error, 429 or 5xx). Default 0. */
+  retries?: number;
   /** Which certified search to run. Default 'white'. */
   search?: DiamondAtelierSearch;
   /** Called after every page that added rows. */
@@ -93,14 +95,24 @@ async function postJson(
   url: string,
   body: unknown,
   token?: string,
+  retries = 0,
 ): Promise<unknown> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
   };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetchImpl(url, { method: 'POST', headers, body: JSON.stringify(body) });
   const path = new URL(url).pathname;
+  let res: Response;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      res = await fetchImpl(url, { method: 'POST', headers, body: JSON.stringify(body), signal: AbortSignal.timeout(120_000) });
+      if (attempt >= retries || (res.status !== 429 && res.status < 500)) break;
+    } catch {
+      if (attempt >= retries) throw new Error(`Diamond Atelier ${path}: request failed`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2000 * (attempt + 1)));
+  }
   if (!res.ok) throw new Error(`Diamond Atelier ${path}: HTTP ${res.status}`);
   let data: unknown;
   try {
@@ -259,7 +271,7 @@ export async function fetchDiamondAtelierCertified(
   });
 
   for (let page = 1; page <= maxPages; page++) {
-    const data = await postJson(fetchImpl, url, certifiedSearchBody(session, page, opts.search), session.token);
+    const data = await postJson(fetchImpl, url, certifiedSearchBody(session, page, opts.search), session.token, opts.retries);
     if (page === 1) {
       const isObj = data && typeof data === 'object' && !Array.isArray(data);
       responseKeys = isObj ? Object.keys(data) : [];

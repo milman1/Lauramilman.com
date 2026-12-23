@@ -209,5 +209,7 @@ describe('daytime feed schedules', () => {
     // Monday 13:41 UTC is 8:41 AM EST.
     expect(yamlCrons(readRepo('.github/workflows/vendor-catalog-sync.yml'))).toEqual(['41 13 * * 1']);
     expect(cronHours('41 13 * * 1')).toEqual([13]);
+    // A slow supplier read, three times a day inside the window.
+    expect(yamlCrons(readRepo('.github/workflows/diamond-atelier-sync.yml'))).toEqual(['51 13,18,23 * * *']);
   });
 });

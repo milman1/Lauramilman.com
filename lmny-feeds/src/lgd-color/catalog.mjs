@@ -17,7 +17,7 @@ export const BELGIUM_PREFIX = 'lg-color-bd-';
 // it up on their next rewrite.
 export const LGD_SUPPLIER = 'LGD';
 export const BELGIUM_SUPPLIER = 'Belgium Dia';
-export function ownsLgd(p) { return p.tags.includes(FEED_TAG) && p.handle.startsWith(PREFIX) && !p.handle.startsWith(BELGIUM_PREFIX) && !p.handle.startsWith('lg-color-va7-') && !p.tags.includes(BELGIUM_TAG); }
+export function ownsLgd(p) { return p.tags.includes(FEED_TAG) && p.handle.startsWith(PREFIX) && !p.handle.startsWith(BELGIUM_PREFIX) && !p.handle.startsWith('lg-color-va7-') && !p.handle.startsWith('lg-color-qx-') && !p.tags.includes(BELGIUM_TAG); }
 export function ownsBelgium(p) { return p.tags.includes(FEED_TAG) && p.tags.includes(BELGIUM_TAG) && p.handle.startsWith(BELGIUM_PREFIX); }
 export const COLORS = new Set(['BLUE', 'BROWN', 'GREEN', 'ORANGE', 'PINK', 'YELLOW']);
 export const INTENSITIES = new Set(['Fancy', 'Fancy Light', 'Fancy', 'Fancy Intense', 'Fancy Vivid', 'Fancy Deep', 'Fancy Dark', 'Light', 'Very Light', 'Faint']);
