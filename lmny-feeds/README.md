@@ -110,7 +110,31 @@ and rose gold. The product page captures half-size increments and a
 report is available upon request. The 22 other drafts remain review items.
 
 
-## Diamond Atelier API (probe only)
+## Diamond Atelier sync
+
+`scripts/sync-diamond-atelier.ts` lists Diamond Atelier's certified IGI stones,
+white and fancy color. The rules are in `src/diamondAtelierStock.ts`.
+
+- Listed: in stock, priced, IGI, one of the ten main shapes, and either no
+  similar live stone of ours or a price at most 10% above their median.
+  Similar means the same shape, color, clarity and lab, the same half-carat
+  band, and carat within 5% (white) or 10% (color).
+- Held: memo, hold and transfer stones, GIA, color phrases with a modifier,
+  reports another supplier already has live, and stones whose viewer has no
+  photo and MP4.
+- Ownership: handles `lg-qx-` and `lg-color-qx-`, tag `stone-feed-q`. The other
+  syncs never write or archive these (`isSeparatelyOwnedHandle`).
+
+Run **Actions → Diamond Atelier sync**: `dry-run`, then `sample` (five drafts to
+review), then `live`. A live run lists 20 stones, verifies them, then continues
+in batches of 100, and stops at the first mismatch. A new stone goes live only
+once Shopify has its photo. After the first live run, the timer refreshes stock
+three times a day; until then it does nothing. Set the repository variable
+`DIAMOND_ATELIER_SYNC_LIVE` to `false` to stop it. One run takes about an hour,
+because the supplier's API is slow. The log and report are public and never
+hold cost.
+
+## Diamond Atelier API client and probe
 
 `src/feeds/diamondatelier.ts` logs in to the Diamond Atelier certified-stone
 API (`https://api.diamondatelier.in:6023/api`) and pages through
@@ -132,10 +156,6 @@ A page holds about 30 stones. The report is saved every 10 pages, and the
 probe stops reading after `minutes` (default 80; the job limit is 120), so a
 long run still uploads a report. `complete: true` means the end of the stock
 was reached; `complete: false` gives the count so far and why it stopped.
-
-Before this feed creates products it needs a pricing row in `AGENTS.md` and a
-constant in `config/pricing.ts`, a neutral stock prefix and handle (never the
-supplier's name), the IGI/GIA gate, and `$app.supplier` = `Diamond Atelier`.
 
 ## How it works
 

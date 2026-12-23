@@ -15,7 +15,7 @@ import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, g
 import { ACCEPTED_DIAMOND_FEED_DROPS } from '../config/pricing.js';
 import { reconcileArchiveRedirects, reconcileStoneRedirects } from './archiveRedirects.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
-import { isStockV7Handle } from './stockV7Ownership.js';
+import { isSeparatelyOwnedHandle } from './stockV7Ownership.js';
 import { catchUpLooseDiamondChannels } from './channelCatchUp.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -372,7 +372,7 @@ async function main() {
   // 3. Read the catalog and diff. Held items are never created and existing
   //    ones are archived so they can recover with the same ID and handle.
   //    Products absent from a successfully fetched feed also archive.
-  const catalog: CatalogEntry[] = (await shopify.fetchCatalog()).filter(entry => !isStockV7Handle(entry.handle));
+  const catalog: CatalogEntry[] = (await shopify.fetchCatalog()).filter(entry => !isSeparatelyOwnedHandle(entry.handle));
   const searchStatusByHandle = new Map(catalog.map((p) => [p.handle, p.status]));
   console.log(`Catalog: ${catalog.length} feed-managed products`);
   const pendingUploadifyDeletes = uploadifyMetafieldDeletesForDiamonds(catalog);

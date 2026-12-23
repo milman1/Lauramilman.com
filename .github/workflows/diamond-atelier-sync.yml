@@ -1,0 +1,78 @@
+# Diamond Atelier loose lab-grown diamonds, white and fancy color.
+# Rules: lmny-feeds/src/diamondAtelierStock.ts. Merchant decisions 2026-12-18
+# and 2026-12-23: IGI only, the loose lab-grown price tiers, and no stone
+# priced more than 10% above our similar stones.
+#
+# Runs by hand first: dry-run, then sample (five drafts to review), then live.
+# The timer does nothing until stones are live, then keeps them current.
+# Set the repository variable DIAMOND_ATELIER_SYNC_LIVE to false to stop it.
+#
+# The supplier's API is slow: one full read takes about 50 minutes.
+# This repository is public, so logs and the report never hold supplier cost.
+name: Diamond Atelier sync
+on:
+  schedule:
+    # 8:51 AM, 1:51 PM and 6:51 PM EST.
+    - cron: '51 13,18,23 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'dry-run reads only, sample creates five drafts, live lists and withdraws stones'
+        type: choice
+        options: [dry-run, sample, live]
+        default: dry-run
+      max_withdrawals:
+        description: 'Live only: allow up to this many withdrawals after review (blank = normal limit)'
+        type: string
+        default: ''
+permissions:
+  contents: read
+concurrency:
+  group: diamond-atelier-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    if: github.event_name == 'workflow_dispatch' || vars.DIAMOND_ATELIER_SYNC_LIVE != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    defaults:
+      run:
+        working-directory: lmny-feeds
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: lmny-feeds/package-lock.json
+      - run: npm ci
+      - run: npx vitest run test/diamondAtelierStock.test.ts test/diamondatelier.test.ts
+      - name: Sync
+        env:
+          DIAMOND_ATELIER_USERNAME: ${{ secrets.DIAMOND_ATELIER_USERNAME }}
+          DIAMOND_ATELIER_PASSWORD: ${{ secrets.DIAMOND_ATELIER_PASSWORD }}
+          SHOPIFY_STORE_DOMAIN: ${{ secrets.SHOPIFY_STORE_DOMAIN }}
+          SHOPIFY_ADMIN_TOKEN: ${{ secrets.SHOPIFY_ADMIN_TOKEN }}
+          SHOPIFY_CLIENT_ID: ${{ secrets.SHOPIFY_CLIENT_ID }}
+          SHOPIFY_CLIENT_SECRET: ${{ secrets.SHOPIFY_CLIENT_SECRET }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          EVENT: ${{ github.event_name }}
+          MODE: ${{ inputs.mode }}
+          MAX_WITHDRAWALS: ${{ inputs.max_withdrawals }}
+        run: |
+          args=()
+          if [ "$EVENT" = "schedule" ]; then args=(--live --scheduled)
+          elif [ "$MODE" = "live" ]; then args=(--live)
+          elif [ "$MODE" = "sample" ]; then args=(--sample)
+          fi
+          if [ -n "$MAX_WITHDRAWALS" ] && [ "$MODE" = "live" ]; then args+=("--max-withdrawals=$MAX_WITHDRAWALS"); fi
+          npx tsx scripts/sync-diamond-atelier.ts "${args[@]}"
+      - name: Upload report (no supplier cost)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diamond-atelier-sync-${{ github.run_id }}
+          path: lmny-feeds/out/diamond-atelier-report.json
+          if-no-files-found: ignore
+          retention-days: 14

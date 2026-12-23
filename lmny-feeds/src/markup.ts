@@ -3,6 +3,7 @@ import {
   LAB_GUARDS,
   type LabTier,
   labRetailMultipleFromCost,
+  DIAMOND_ATELIER_LAB,
   STOCK_V7_LAB,
   SRD_STONE_TIERS,
   STONE_TIERS as FALLBACK_RULES,
@@ -127,7 +128,8 @@ export function priceLab(item: StoneItem): PriceResult {
     }
   }
 
-  const multiple = item.stockRef.startsWith('VA7-') ? STOCK_V7_LAB.retailMultipleFromCost : labRetailMultipleFromCost;
+  const multiple = item.stockRef.startsWith('VA7-') ? STOCK_V7_LAB.retailMultipleFromCost
+    : item.stockRef.startsWith('QX-') ? DIAMOND_ATELIER_LAB.retailMultipleFromCost : labRetailMultipleFromCost;
   const priced = priceFromLmnyCost(item, multiple(item.costUsd));
   if (!priced.ok) return priced;
 
