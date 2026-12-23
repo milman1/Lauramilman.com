@@ -11,7 +11,7 @@
   "product_appointments": {
     "book_appointment": "Book a Private Viewing",
     "private_viewing": "Book a Private Viewing",
-    "viewing_note": "In person in New York City or by FaceTime",
+    "viewing_note": "In person in New York City or by video call",
     "ask_about_diamond": "Ask about this diamond",
     "email_about_piece": "Email us about this piece",
     "email_about_stone": "Ask about this stone",
@@ -996,7 +996,7 @@
     "ask_setting": "Ask about this setting",
     "book_viewing": "Book a consultation",
     "book_private_viewing": "Book a Private Viewing",
-    "meeting_note": "In person in New York City or by FaceTime.",
+    "meeting_note": "In person in New York City or by video call.",
     "band_match": "Matches your {{ metal }} setting",
     "band_other": "Other metals",
     "size_guide": "Ring size guide",
@@ -1095,7 +1095,7 @@
     "remove_band": "Remove band",
     "size_request": "Need another size? Tell us your preferred US size. We’ll confirm whether this design can be resized and the timing before proceeding.",
     "size_label": "Requested US size (optional)",
-    "delivery_unknown": "Need this for a particular date? Ask us to confirm availability and delivery timing before ordering.",
+    "delivery_unknown": "Need this for a particular date? Every U.S. order ships free, fully insured, tracked, and signature-required. Loose diamonds arrive in about 1–2 business days. Other in-stock pieces leave our workshop within 2–3 business days.",
     "delivery_custom": "Made to order. Please confirm production and delivery timing with Laura before ordering.",
     "returns_standard": "Eligible unworn stones and jewelry may be returned within 30 days of delivery. Engraved pieces are final sale.",
     "returns_final": "Final sale. This piece may not be returned or exchanged.",
@@ -1105,7 +1105,7 @@
     "ring_interest": "An engagement ring or wedding bands",
     "consult_success": "Thank you — your request has been received. We’ll contact you to arrange your consultation.",
     "build_attached": "Your ring build is attached to this request.",
-    "consult_ring_intro": "Compare natural or lab-grown diamonds, settings and wedding bands with Laura, in person in New York City or by FaceTime. Your saved build gives us a place to start.",
+    "consult_ring_intro": "Compare natural or lab-grown diamonds, settings and wedding bands with Laura, in person in New York City or by video call. Your saved build gives us a place to start.",
     "consult_ring_title": "Plan your ring with Laura"
   },
   "navigation_simple": {

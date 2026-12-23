@@ -73,13 +73,13 @@ describe('ring builder templates (opt-in, ?view=ring-builder)', () => {
 });
 
 describe('ring builder page chrome', () => {
-  it('offers one private viewing for New York City or FaceTime', () => {
+  it('offers one private viewing for New York City or video call', () => {
     const flow = themeFile('sections/ring-builder-flow.liquid');
     const js = themeFile('assets/ring-builder-flow.js');
     const en = JSON.parse(themeFile('locales/en.default.json').replace(/^\s*\/\*[\s\S]*?\*\//, '')).ring_flow;
     const viewing = 'https://calendly.com/hello-lauramilman/virtual-meeting';
     expect(en.book_private_viewing).toBe('Book a Private Viewing');
-    expect(en.meeting_note).toBe('In person in New York City or by FaceTime.');
+    expect(en.meeting_note).toBe('In person in New York City or by video call.');
     expect(en.book_in_person).toBeUndefined();
     expect(en.book_virtual).toBeUndefined();
     expect(flow).toContain(`"virtualMeeting":{{ section.settings.virtual_meeting_url | default: '${viewing}' | json }}`);

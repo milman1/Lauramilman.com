@@ -68,7 +68,9 @@ it('shows discount restrictions only on diamond carts and preserves checkout', (
   expect(diamond).toContain('HOLIDAY10');
   expect(diamond).toContain('data-holiday-diamonds hidden');
   expect(diamond).toContain('type="submit" name="checkout"');
-  expect(diamond).toContain('Complimentary insured U.S. shipping');
+  expect(diamond).toContain('Free insured shipping within the U.S., with a signature required on delivery.');
+  expect(diamond).toContain('more than 30 years of experience');
+  expect(diamond).toContain('Watches, high jewelry, bespoke and engraved pieces, and specially sourced stones are final sale.');
   expect(cart('Bracelet')).not.toContain('HOLIDAY10');
 });
 

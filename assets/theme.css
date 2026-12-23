@@ -2538,6 +2538,29 @@ html, body {
   margin: var(--space-md) 0 var(--space-lg);
 }
 
+.cart-summary__reassure {
+  margin: var(--space-md) 0 var(--space-lg);
+  padding: 14px 0 0;
+  border-top: 1px solid var(--rule-light);
+  color: var(--text-dark);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+}
+
+.cart-summary__reassure p {
+  margin: 0 0 0.65rem;
+}
+
+.cart-summary__reassure p:last-child {
+  margin-bottom: 0;
+}
+
+.cart-summary__reassure a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .cart-summary__checkout-btn {
   width: 100%;
 }
@@ -2927,5 +2950,91 @@ html:has(.pdp-dialog[open]) {
     margin: 0;
     border: 0;
     border-radius: 0;
+  }
+}
+
+/* Shopify cookie consent: slim bar on phones, compact card on desktop. */
+#shopify-pc__banner,
+.shopify-pc__banner {
+  z-index: 40;
+}
+
+@media (min-width: 750px) {
+  #shopify-pc__banner.shopify-pc__banner__dialog,
+  .shopify-pc__banner.shopify-pc__banner__dialog {
+    max-width: 420px !important;
+    padding: 12px 14px !important;
+  }
+  #shopify-pc__banner .shopify-pc__banner__body h2,
+  .shopify-pc__banner .shopify-pc__banner__body h2 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    line-height: 1.25;
+  }
+  #shopify-pc__banner .shopify-pc__banner__body p,
+  .shopify-pc__banner .shopify-pc__banner__body p {
+    margin: 0 0 8px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  #shopify-pc__banner .shopify-pc__banner__btns,
+  .shopify-pc__banner .shopify-pc__banner__btns {
+    gap: 8px;
+  }
+  #shopify-pc__banner button,
+  .shopify-pc__banner button {
+    min-height: 36px !important;
+    padding: 6px 12px !important;
+  }
+}
+
+@media (max-width: 749px) {
+  #shopify-pc__banner.shopify-pc__banner__dialog,
+  .shopify-pc__banner.shopify-pc__banner__dialog {
+    top: auto !important;
+    right: 8px !important;
+    bottom: 8px !important;
+    left: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: none !important;
+    overflow: visible;
+    transform: none !important;
+    padding: 8px 10px !important;
+  }
+  #shopify-pc__banner .shopify-pc__banner__wrapper,
+  .shopify-pc__banner .shopify-pc__banner__wrapper {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 8px;
+  }
+  #shopify-pc__banner .shopify-pc__banner__body p,
+  .shopify-pc__banner .shopify-pc__banner__body p {
+    display: none;
+  }
+  #shopify-pc__banner .shopify-pc__banner__body h2,
+  .shopify-pc__banner .shopify-pc__banner__body h2 {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  #shopify-pc__banner .shopify-pc__banner__btns,
+  .shopify-pc__banner .shopify-pc__banner__btns {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-left: auto;
+  }
+  #shopify-pc__banner .shopify-pc__banner__btn-manage-prefs,
+  .shopify-pc__banner .shopify-pc__banner__btn-manage-prefs {
+    display: none !important;
+  }
+  #shopify-pc__banner button,
+  .shopify-pc__banner button {
+    min-height: 36px !important;
+    padding: 6px 10px !important;
   }
 }
