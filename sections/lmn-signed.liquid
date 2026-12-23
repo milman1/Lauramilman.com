@@ -24,7 +24,7 @@
     <ul class="lmn-row">
       {%- assign shown = 0 -%}
       {%- for block in section.blocks -%}
-        {%- if block.type == 'piece' and block.settings.product.available and shown < 4 -%}
+        {%- if block.type == 'piece' and block.settings.product.available and shown < 5 -%}
           {%- assign shown = shown | plus: 1 -%}
           <li {{ block.shopify_attributes }}>{% render 'lmn-product', p: block.settings.product, t: block.settings.title, s: block.settings.text, hide_price: true, sizes: '(max-width: 749px) 210px, 300px' %}</li>
         {%- endif -%}
