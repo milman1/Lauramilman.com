@@ -11,7 +11,32 @@
  *
  * Guards in markup.ts fail closed if the Belgium Dia cost mapping regresses
  * (e.g. treating $/ct as total).
+ *
+ * Customer-facing retail (merchant decision 2026-12-22, Avi Milman): after
+ * the source rule, every selling price is a whole dollar rounded UP to the
+ * next $10. An exact multiple of $10 stays. Rounding never lowers a price,
+ * so a ticket that already cleared a tier minimum or floor stays at or
+ * above it. Cost is never rounded this way.
  */
+
+/** Whole dollars, rounded up to the next $10. Exact multiples of $10 stay. */
+export const RETAIL_ROUND_UP_USD = 10;
+
+export function roundRetailUpToTen(usd: number): number {
+  if (!Number.isFinite(usd) || usd < 0) {
+    throw new Error(`Retail rounding: invalid price ${usd}`);
+  }
+  if (usd === 0) return 0;
+  const cents = Math.round(usd * 100);
+  const stepCents = RETAIL_ROUND_UP_USD * 100;
+  return (Math.ceil(cents / stepCents) * stepCents) / 100;
+}
+
+/** True when a customer-facing price is already a whole-dollar multiple of $10. */
+export function isRetailRoundedUpToTen(usd: number): boolean {
+  if (!Number.isFinite(usd) || usd < 0) return false;
+  return Math.round(usd * 100) === Math.round(roundRetailUpToTen(usd) * 100);
+}
 
 /**
  * Belgium Dia Amount $ is LMNY's invoice cost for every natural and
@@ -300,8 +325,10 @@ export function labGrownJewelryRetailFromCost(costUsd: number, sku?: string | nu
   if (!Number.isFinite(costUsd) || costUsd <= 0) {
     throw new Error(`Lab-grown jewelry pricing: invalid cost ${costUsd}`);
   }
-  if (isLabGrownEngagementRingSku(sku)) return Math.round(costUsd * LAB_GROWN_JEWELRY.engagementRingCostMultiple);
-  return Math.round(costUsd * LAB_GROWN_JEWELRY.costMultiple * 100) / 100;
+  const ticket = isLabGrownEngagementRingSku(sku)
+    ? Math.round(costUsd * LAB_GROWN_JEWELRY.engagementRingCostMultiple)
+    : Math.round(costUsd * LAB_GROWN_JEWELRY.costMultiple * 100) / 100;
+  return roundRetailUpToTen(ticket);
 }
 
 /**
@@ -497,7 +524,7 @@ export function supplierRetailFromCost(costUsd: number): number {
     throw new Error(`Supplier pricing: invalid cost ${costUsd}`);
   }
   const raw = costUsd * SUPPLIER_INTAKE.costMultiple;
-  return Math.ceil(raw / SUPPLIER_INTAKE.roundUpToUsd) * SUPPLIER_INTAKE.roundUpToUsd;
+  return roundRetailUpToTen(Math.ceil(raw / SUPPLIER_INTAKE.roundUpToUsd) * SUPPLIER_INTAKE.roundUpToUsd);
 }
 
 /**
@@ -541,7 +568,7 @@ export function settingOnlyRetailFromCost(costUsd: number): number {
   if (!Number.isFinite(costUsd) || costUsd <= 0) {
     throw new Error(`Setting-only pricing: invalid cost ${costUsd}`);
   }
-  return Math.round(costUsd * SETTING_ONLY.costMultiple);
+  return roundRetailUpToTen(Math.round(costUsd * SETTING_ONLY.costMultiple));
 }
 
 /**
@@ -551,8 +578,13 @@ export function settingOnlyRetailFromCost(costUsd: number): number {
  */
 export const LGD_COLOR_DIAMONDS = { welcomeDiscountPct: 0.1 } as const;
 
-export function coloredLabRetailFromCost(costUsd: number): number {
+/** Dollar ticket from the loose lab-grown tiers, before the $10 round-up. */
+export function coloredLabTicketFromCost(costUsd: number): number {
   return Math.round(costUsd * labRetailMultipleFromCost(costUsd));
+}
+
+export function coloredLabRetailFromCost(costUsd: number): number {
+  return roundRetailUpToTen(coloredLabTicketFromCost(costUsd));
 }
 
 
@@ -563,7 +595,7 @@ export function skylabRetailFromCost(costUsd: number): number {
   if (!Number.isFinite(costUsd) || costUsd <= 0) {
     throw new Error(`Skylab pricing: invalid cost ${costUsd}`);
   }
-  return Math.round(Math.round(costUsd * 100) * SKYLAB_RETAIL_MULTIPLE) / 100;
+  return roundRetailUpToTen(Math.round(Math.round(costUsd * 100) * SKYLAB_RETAIL_MULTIPLE) / 100);
 }
 
 /** Supplier reference pricing for made-to-order ring designs in the builder. */
@@ -577,12 +609,12 @@ export function builderRingDesignPricing(source: keyof typeof BUILDER_RING_DESIG
   if (source === 'skylab') {
     if (centerCostCents === undefined || !Number.isSafeInteger(centerCostCents) || centerCostCents <= 0 || centerCostCents >= listedCents) return null;
     const costCents = listedCents - centerCostCents;
-    const retailCents = Math.round(costCents * BUILDER_RING_DESIGNS.skylab.retailMultipleOfNetWholesale);
+    const retailCents = Math.round(roundRetailUpToTen(Math.round(costCents * BUILDER_RING_DESIGNS.skylab.retailMultipleOfNetWholesale) / 100) * 100);
     return Number.isSafeInteger(retailCents) ? { retailCents, costCents, estimatedCost: true } : null;
   }
   const { estimatedCostShareOfRegularRetail, priceShareOfRegularRetail } = BUILDER_RING_DESIGNS.alyce;
   return {
-    retailCents: Math.round(listedCents * priceShareOfRegularRetail),
+    retailCents: Math.round(roundRetailUpToTen(Math.round(listedCents * priceShareOfRegularRetail) / 100) * 100),
     costCents: Math.round(listedCents * estimatedCostShareOfRegularRetail),
     estimatedCost: true,
   };

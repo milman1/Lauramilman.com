@@ -5,7 +5,7 @@ import { labStone, naturalStone, watch } from './fixtures.js';
 describe('natural pricing', () => {
   it('prices expensive stones at 1.25× Amount (20% margin-on-retail)', () => {
     const r = priceNatural(naturalStone({ costUsd: 106_463 }));
-    expect(r.ok && r.priced.retailUsd).toBe(133_079);
+    expect(r.ok && r.priced.retailUsd).toBe(133_080);
   });
 
   it('uses the natural-diamond cost-band chart', () => {
@@ -36,7 +36,7 @@ describe('natural pricing', () => {
 
   it('prices a typical 1ct natural at 1.40× (through $4,000 Amount)', () => {
     const r = priceNatural(naturalStone({ costUsd: 3101.71 }));
-    expect(r.ok && r.priced.retailUsd).toBe(4342);
+    expect(r.ok && r.priced.retailUsd).toBe(4350);
   });
 
   it('prices SRD at 1.55× through $4,000 and 1.40× above, and leaves Belgium Dia at 1.40× / 1.25×', () => {
@@ -77,9 +77,9 @@ describe('lab pricing', () => {
     const mid = priceLab(labStone({ carat: 2.0, costUsd: 1200, pricePerCaratUsd: 600 }));
     const big = priceLab(labStone({ carat: 10.26, costUsd: 1662.12, pricePerCaratUsd: 162 }));
     expect(cheap.ok && cheap.priced.retailUsd).toBe(900);
-    expect(sold.ok && sold.priced.retailUsd).toBe(455);
+    expect(sold.ok && sold.priced.retailUsd).toBe(460);
     expect(mid.ok && mid.priced.retailUsd).toBe(2100);
-    expect(big.ok && big.priced.retailUsd).toBe(2909);
+    expect(big.ok && big.priced.retailUsd).toBe(2910);
   });
 
   it('does not compress markup on high-value lab stones', () => {
@@ -120,6 +120,15 @@ describe('lab pricing', () => {
     expect(r.ok && r.priced.retailUsd).toBe(180);
   });
 
+  it('rounds a published ticket up to the next $10 after the markup and floors', () => {
+    const natural = priceNatural(naturalStone({ costUsd: 3101.71 }));
+    expect(natural.ok && natural.priced.retailUsd).toBe(4350); // 4342 → 4350
+    const lab = priceLab(labStone({ carat: 1.0, costUsd: 130, pricePerCaratUsd: 130 }));
+    expect(lab.ok && lab.priced.retailUsd).toBe(330); // 325 → 330
+    const exact = priceNatural(naturalStone({ costUsd: 400 }));
+    expect(exact.ok && exact.priced.retailUsd).toBe(560); // already a multiple of $10
+  });
+
   it('holds a 1ct lab whose 2.5× ticket is just under the $180 floor', () => {
     const r = priceLab(labStone({ carat: 1.0, costUsd: 70, pricePerCaratUsd: 70 }));
     expect(!r.ok && r.hold.reason).toBe('lab_retail_floor');
@@ -127,7 +136,7 @@ describe('lab pricing', () => {
 
   it('publishes a 1ct lab once the ticket clears $180', () => {
     const r = priceLab(labStone({ carat: 1.0, costUsd: 130, pricePerCaratUsd: 130 }));
-    expect(r.ok && r.priced.retailUsd).toBe(325);
+    expect(r.ok && r.priced.retailUsd).toBe(330);
   });
 
   it('holds when retail < cost (structurally impossible)', () => {

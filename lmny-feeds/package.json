@@ -25,6 +25,7 @@
     "upload:royalchain-media": "tsx scripts/upload-royalchain-generated-media.ts",
     "validate:jewelry-csv": "tsx scripts/validate-jewelry-csv.ts",
     "probe:diamond-atelier": "tsx scripts/diamond-atelier-probe.ts",
+    "round:retail": "tsx scripts/round-retail-up-to-ten.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "jewelry:gate": "tsx scripts/jewelry-gate.ts",

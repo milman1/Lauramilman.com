@@ -15,7 +15,7 @@ const stone = (change: Record<string, unknown> = {}) => ({
 describe('new loose lab feed preflight', () => {
   it('prices total USD and treats Memo as available but not Hold', () => {
     const memo = planParin([stone({ StockStatus: 'On Memo' })], [], []);
-    expect(memo.candidates[0]).toMatchObject({ memo: true, collection: 'white', priced: { retailUsd: 563 } });
+    expect(memo.candidates[0]).toMatchObject({ memo: true, collection: 'white', priced: { retailUsd: 570 } });
     expect(planParin([stone({ StockStatus: 'HOLD' })], [], []).holds[0]?.reason).toBe('not_available');
     expect(planParin([stone({ StockStatus: '' })], [], []).holds[0]?.reason).toBe('not_available');
   });

@@ -20,7 +20,8 @@
  * Status: probe only. Nothing here creates, prices or archives a product.
  * Before this joins the sync it needs its own pricing row in AGENTS.md and
  * constant in config/pricing.ts (AGENTS.md "Any new supplier"), a neutral
- * stock prefix, and `$app.supplier` set on every product (rule 15).
+ * stock prefix, and `$app.supplier` set on every product (rule 15). Retail
+ * must then pass through `roundRetailUpToTen` after that supplier's markup.
  */
 
 export const DIAMOND_ATELIER_SUPPLIER = 'Diamond Atelier';

@@ -71,7 +71,7 @@ old CSV import are hidden and untouched.
 
 1. **The supplier is never named on the store.** "The Back Vault", "Back Vault", "back-vault", "thebackvault" must not appear in any title, body, tag, SEO field, alt text, handle, or metafield. `src/backvault/scrub.ts` enforces this and a run throws if a reference survives. Same discipline for any future supplier. **One exception (merchant decision 2026-11-30):** each feed-synced stone carries an admin-only `$app.supplier` field (`Belgium Dia`, `LGD`). It is app-owned, so it shows read-only on the product page in Shopify Admin and never reaches the theme or the Storefront API. Any new supplier sync sets it, The Back Vault and vendor imports included. **Tags and SKUs are public too** (Shopify serves them at `/products/<handle>.js`), so neither may name a supplier: use neutral codes (`estate-feed`, `vendor-a-import`, `VA-`). `scripts/supplier-privacy-migrate.ts` moved the old ones over.
 2. **Cost is never public.** Cost lives in Shopify "Cost per item" (`inventoryItem.cost`), `lmny_feed.cost_usd`, and `$app.cost_cents`. Never in `custom.*`, storefront copy, eBay, or a feed.
-3. **Pricing changes are pull requests against `lmny-feeds/config/pricing.ts`.** Never a one-off number typed into Shopify admin, never a hardcoded value in a script. A bulk reprice done by hand must match the rule in that file, and the file must be merged before the next scheduled sync or the sync will revert it. **Every source has its own rule** (section 2a); there is no store-wide multiplier, and a rule from one source is never applied to another.
+3. **Pricing changes are pull requests against `lmny-feeds/config/pricing.ts`.** Never a one-off number typed into Shopify admin, never a hardcoded value in a script. A bulk reprice done by hand must match the rule in that file, and the file must be merged before the next scheduled sync or the sync will revert it. **Every source has its own rule** (section 2a); there is no store-wide multiplier, and a rule from one source is never applied to another. After that source rule, every customer-facing selling price is a whole dollar rounded **up** to the next $10 (`roundRetailUpToTen`; merchant decision 2026-12-22). An exact multiple of $10 stays. Cost is never rounded this way.
 4. **Dry-run before live, verify after live.** Every bulk write is preceded by a read that produces a plan file, and followed by an independent read that confirms the store matches the plan. The verification is done by a different agent or a fresh query, never by trusting the write responses alone.
 5. **Idempotent work files.** Bulk jobs run from a snapshot file (CSV or JSONL) with the final values precomputed. Re-running a line must produce the same result. Never compute a delta from live data mid-run.
 6. **No destructive operations without an explicit instruction.** No product deletes, no theme deletes, no history rewrites on shared branches, no force-push. Archive instead of delete, including loose diamonds (merchant decision 2026-10-30, #385). Preserve their IDs and handles for returning supplier stock.
@@ -89,7 +89,11 @@ old CSV import are hidden and untouched.
 
 Cost means what LMNY pays. Each row is a different supplier, a different
 margin, and a different place in code. Before repricing anything, find
-its row; if the row says "merchant-set", ask, never assume.
+its row; if the row says "merchant-set", ask, never assume. After the
+row's rule, round the customer-facing ticket up to the next $10
+(`roundRetailUpToTen`). Feed syncs do this on the next run; existing
+non-feed jewelry is brought onto the same endings by
+`lmny-feeds/scripts/round-retail-up-to-ten.ts` (dry-run by default).
 
 | Source (how to recognize it) | Cost comes from | Retail rule | Where it lives |
 |---|---|---|---|

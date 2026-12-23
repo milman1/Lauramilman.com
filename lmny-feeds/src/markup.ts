@@ -3,6 +3,7 @@ import {
   LAB_GUARDS,
   type LabTier,
   labRetailMultipleFromCost,
+  roundRetailUpToTen,
   STOCK_V7_LAB,
   SRD_STONE_TIERS,
   STONE_TIERS as FALLBACK_RULES,
@@ -74,6 +75,13 @@ function priceFromLmnyCost(item: StoneItem, multiple: number): PriceResult {
   return { ok: true, priced: { retailUsd, marginPct } };
 }
 
+/** Round a published ticket up to $10 after every floor and minimum has passed. */
+function publishRetail(result: PriceResult, costUsd: number): PriceResult {
+  if (!result.ok) return result;
+  const retailUsd = roundRetailUpToTen(result.priced.retailUsd);
+  return { ok: true, priced: { retailUsd, marginPct: margin(retailUsd, costUsd) } };
+}
+
 function retailMultipleForCost(costUsd: number, tiers: readonly LabTier[]): number | undefined {
   return tiers.find((t) => costUsd <= t.maxCostUsd)?.multiplier;
 }
@@ -89,7 +97,7 @@ export function priceNatural(item: StoneItem): PriceResult {
   if (multiple === undefined) {
     return { ok: false, hold: { kind: item.kind, stockRef: item.stockRef, reason: 'natural_no_markup_tier' } };
   }
-  return priceFromLmnyCost(item, multiple);
+  return publishRetail(priceFromLmnyCost(item, multiple), item.costUsd);
 }
 
 /**
@@ -146,7 +154,7 @@ export function priceLab(item: StoneItem): PriceResult {
     };
   }
 
-  return priced;
+  return publishRetail(priced, item.costUsd);
 }
 
 export interface WatchComp {
@@ -193,7 +201,7 @@ export function priceWatch(item: WatchItem): PriceResult {
     };
   }
 
-  const retailUsd = outcome.retailUsd;
+  const retailUsd = roundRetailUpToTen(outcome.retailUsd);
   return {
     ok: true,
     priced: {

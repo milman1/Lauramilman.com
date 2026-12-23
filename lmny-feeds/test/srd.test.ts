@@ -125,8 +125,8 @@ describe('SRD normalize', () => {
     expect(large.costUsd).toBe(5051.93);
     const smallPrice = priceNatural(small);
     const largePrice = priceNatural(large);
-    expect(smallPrice.ok && smallPrice.priced.retailUsd).toBe(4374); // 2,821.63 × 1.55
-    expect(largePrice.ok && largePrice.priced.retailUsd).toBe(7073); // 5,051.93 × 1.40
+    expect(smallPrice.ok && smallPrice.priced.retailUsd).toBe(4380); // 2,821.63 × 1.55 → 4,374 → 4,380
+    expect(largePrice.ok && largePrice.priced.retailUsd).toBe(7080); // 5,051.93 × 1.40 → 7,073 → 7,080
   });
 
   it('uses a collision-free SKU and handle and an admin-only supplier', () => {
@@ -168,7 +168,7 @@ describe('SRD normalize', () => {
     expect(tagsFor(stone)).toEqual(expect.arrayContaining(['colored-natural-feed', 'Yellow', 'Fancy', 'Brownish', 'Cushion', 'GIA']));
     expect(tagsFor(stone)).not.toContain('lmny-feed');
     const priced = priceNatural(stone);
-    expect(priced.ok && priced.priced.retailUsd).toBe(2088); // 1,347.19 × 1.55
+    expect(priced.ok && priced.priced.retailUsd).toBe(2090); // 1,347.19 × 1.55 → 2,088 → 2,090
   });
 
   it('never puts the stone city, the supplier, or Diamond District on the public product', () => {
@@ -245,7 +245,7 @@ describe('natural certificate dedup', () => {
     const belgium = price('B4802372', 3000, 'Belgium Dia');
     const srd = price('SX-4802372', 2821.63, 'SRD');
     expect(belgium.priced.retailUsd).toBe(4200); // 3,000 × 1.40
-    expect(srd.priced.retailUsd).toBe(4374); // 2,821.63 × 1.55
+    expect(srd.priced.retailUsd).toBe(4380); // 2,821.63 × 1.55 → 4,374 → 4,380
     const { kept, holds } = dedupeByCert([belgium, srd], new Set());
     expect(kept).toEqual([belgium]);
     expect(holds).toEqual([{ kind: 'natural', stockRef: 'SX-4802372', reason: 'listed_from_other_supplier' }]);

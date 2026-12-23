@@ -21,7 +21,7 @@ describe('Belgium Dia colored lab stones', () => {
 
   it('prices on the white lab-grown tiers from Buy_Price x Weight, same as LGD', () => {
     const stone = normalizeBelgiumRow(row()).stone!;
-    expect(stone).toMatchObject({ cost: 300, retail: 675, handle: 'lg-color-bd-bx100', color: 'Pink', intensity: 'Fancy Intense', certificate: 'LG612345678', sourceTag: BELGIUM_TAG });
+    expect(stone).toMatchObject({ cost: 300, retail: 680, handle: 'lg-color-bd-bx100', color: 'Pink', intensity: 'Fancy Intense', certificate: 'LG612345678', sourceTag: BELGIUM_TAG });
   });
 
   it('reads the intensity codes Belgium Dia sends, including the confirmed light grades', () => {
@@ -180,7 +180,7 @@ describe('Belgium Dia colored lab stones', () => {
     expect(p.status).toBe('DRAFT');
     expect(p.tags).toEqual(expect.arrayContaining([FEED_TAG, BELGIUM_TAG, 'Colored Lab-Grown Diamond', 'Pink', 'Fancy Intense']));
     expect(p.title).toBe('2.00ct Oval Lab-Grown Diamond — Fancy Intense Pink VS1, IGI Certified');
-    expect(p.variants[0].price).toBe('675.00');
+    expect(p.variants[0].price).toBe('680.00');
   });
 
   it('labels the supplier in an admin-only field, never in tags, title or copy', () => {

@@ -43,7 +43,7 @@ describe('normalizeBackVaultFeed', () => {
     ]);
     expect(items.map((i) => [i.costUsd, i.priceUsd])).toEqual([
       [45066.67, 67600],
-      [633.67, 950.5],
+      [633.67, 960],
     ]);
   });
 
