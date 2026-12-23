@@ -1,4 +1,4 @@
-import { BACKVAULT } from '../../config/pricing.js';
+import { BACKVAULT, roundRetailUpToTen } from '../../config/pricing.js';
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -26,7 +26,7 @@ export function backVaultCostFromListed(listedPriceUsd: number): number {
  */
 export function backVaultRetailFromListed(listedPriceUsd: number): number {
   assertListed(listedPriceUsd);
-  return round2(listedPriceUsd + BACKVAULT.markupOverListedUsd);
+  return roundRetailUpToTen(round2(listedPriceUsd + BACKVAULT.markupOverListedUsd));
 }
 
 /**
@@ -42,5 +42,5 @@ export function backVaultRetail(listedPriceUsd: number, competitorPriceUsd?: num
   if (competitorPriceUsd === undefined || competitorPriceUsd === null) return flat;
   if (!Number.isFinite(competitorPriceUsd) || competitorPriceUsd <= 0) return flat;
   const midpoint = round2((listedPriceUsd + competitorPriceUsd) / 2);
-  return Math.max(midpoint, flat);
+  return roundRetailUpToTen(Math.max(midpoint, flat));
 }

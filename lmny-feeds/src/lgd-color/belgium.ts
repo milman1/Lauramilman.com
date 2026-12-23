@@ -31,7 +31,7 @@
  * is the in-stock list, matching the white sync.
  */
 import { pathToFileURL } from 'node:url';
-import { LAB_GUARDS, coloredLabRetailFromCost } from '../../config/pricing.js';
+import { LAB_GUARDS, coloredLabRetailFromCost, coloredLabTicketFromCost } from '../../config/pricing.js';
 import { fetchBelgiumDiaFeed } from '../feeds/belgiumdia.js';
 import { certNumberFromUrl, collectUrls, normalizeUrl, pick, resolveStoneCost } from '../normalize.js';
 import { BELGIUM_PREFIX, BELGIUM_SUPPLIER, BELGIUM_TAG, CLARITIES, COLORS, INTENSITIES, SHAPES, ownsBelgium, titleCase } from './catalog.mjs';
@@ -233,8 +233,9 @@ export function normalizeBelgiumRow(raw: Raw): { stone?: Record<string, unknown>
   // a total lands far below any real cost per carat.
   const floor = (LAB_GUARDS.minCostPerCarat.find((b) => carat <= b.maxCarat) ?? LAB_GUARDS.minCostPerCarat.at(-1)!).minUsd;
   if (!(cost / carat >= floor)) return { reason: 'cost_mismatch' };
+  const ticket = coloredLabTicketFromCost(cost);
+  if (carat >= LAB_GUARDS.minCaratForRetailFloor && ticket < LAB_GUARDS.minRetailUsd) return { reason: 'cost_mismatch' };
   const retail = coloredLabRetailFromCost(cost);
-  if (carat >= LAB_GUARDS.minCaratForRetailFloor && retail < LAB_GUARDS.minRetailUsd) return { reason: 'cost_mismatch' };
 
   const image = collectUrls(raw, IMAGE_KEYS).map((u) => https(u, /\.(jpg|jpeg|png|webp)$/i)).find(Boolean) ?? null;
   const video = collectUrls(raw, VIDEO_KEYS).map((u) => https(u, /\.(mp4|webm)$/i)).find(Boolean) ?? null;

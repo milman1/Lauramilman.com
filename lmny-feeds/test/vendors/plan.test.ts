@@ -24,6 +24,19 @@ const ours = (over: Partial<OurProduct> = {}): OurProduct => ({
 });
 
 describe('vendor catalog sync plan', () => {
+  it('rounds a vendor ticket up to the next $10', () => {
+    const odd: VendorProduct = {
+      ...ring,
+      variants: [{ id: 9001, sku: 'RNG1', price: '2126.67', available: true }],
+    };
+    const plan = planVendor(alyce, [odd], [ours({
+      variants: [{ id: 'gid://shopify/ProductVariant/11', sku: 'VA-9001', price: '2126.67' }],
+    })]);
+    expect(plan.priceUpdates).toEqual([
+      expect.objectContaining({ variantId: 'gid://shopify/ProductVariant/11', from: 2126.67, to: 2130 }),
+    ]);
+  });
+
   it('matches the vendor price per variant, up or down, using the variant id in our SKU', () => {
     const plan = planVendor(alyce, [ring], [ours()]);
     expect(plan.matched).toBe(1);

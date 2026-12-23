@@ -6,7 +6,7 @@ describe('Back Vault pricing (merchant decision 2026-11-11)', () => {
   it('sells at the price the supplier lists', () => {
     expect(BACKVAULT.markupOverListedUsd).toBe(0);
     expect(backVaultRetailFromListed(22700)).toBe(22700);
-    expect(backVaultRetailFromListed(1234.56)).toBe(1234.56);
+    expect(backVaultRetailFromListed(1234.56)).toBe(1240);
     expect(backVaultRetailFromListed(0)).toBe(0);
   });
 

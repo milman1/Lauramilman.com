@@ -6,12 +6,24 @@ import {
   builderRingDesignPricing,
   skylabRetailFromCost,
   labRetailMultipleFromCost,
+  roundRetailUpToTen,
   SRD_STONE_TIERS,
   STONE_TIERS,
   WATCH,
   WATCH_RETAIL_CAP_BY_STOCK,
   WATCH_SALE,
 } from '../config/pricing.js';
+
+describe('customer-facing $10 round-up', () => {
+  it('rounds up to the next $10 and leaves an exact multiple unchanged', () => {
+    expect(roundRetailUpToTen(403)).toBe(410);
+    expect(roundRetailUpToTen(1866)).toBe(1870);
+    expect(roundRetailUpToTen(1912.5)).toBe(1920);
+    expect(roundRetailUpToTen(410)).toBe(410);
+    expect(roundRetailUpToTen(180)).toBe(180);
+    expect(roundRetailUpToTen(0)).toBe(0);
+  });
+});
 
 describe('pricing SSOT — API + lab jewelry', () => {
   it('keeps Belgium Dia at 1.40× through $4,000 Amount and 1.25× above', () => {
@@ -51,14 +63,14 @@ describe('pricing SSOT — API + lab jewelry', () => {
     // Live catalog, 2026-11-27: engagement-style rings at cost × 2.75 to the dollar.
     ['RG14WSOOV150PNS', 1200, 3300],
     ['RG14YSOOV200PNS', 1200, 3300],
-    ['RG14TTSOMQ250PNS', 1300, 3575],
-    ['RG14WSORAD150PNS', 1150, 3163],
-    ['RG14YSOOV350HBNS', 2250, 6188],
-    ['RG14WHHRD150P', 850, 2338],
-    ['RG14W3OV350HMPNS', 1750, 4813],
-    ['RG14YSDSEM75RDBEW', 700, 1925],
-    ['LMNY-MTO-RG14W3MQ75RDPNS-14K-4', 650, 1788],
-    ['LMNY-MTO-RG14YSDSPS75RDPIN-14K-4', 750, 2063],
+    ['RG14TTSOMQ250PNS', 1300, 3580],
+    ['RG14WSORAD150PNS', 1150, 3170],
+    ['RG14YSOOV350HBNS', 2250, 6190],
+    ['RG14WHHRD150P', 850, 2340],
+    ['RG14W3OV350HMPNS', 1750, 4820],
+    ['RG14YSDSEM75RDBEW', 700, 1930],
+    ['LMNY-MTO-RG14W3MQ75RDPNS-14K-4', 650, 1790],
+    ['LMNY-MTO-RG14YSDSPS75RDPIN-14K-4', 750, 2070],
     // Everything else at cost × 2.
     ['BC14WTSRD550P', 2250, 4500],
     ['NK14WTSEM550BEW', 4950, 9900],
@@ -76,7 +88,7 @@ describe('pricing SSOT — API + lab jewelry', () => {
     expect(LAB_GROWN_JEWELRY.vendors).toContain('Peaceful Diamonds');
     expect(LAB_GROWN_JEWELRY.skuPrefixes).toEqual(['BC14', 'NK14']);
     expect(labGrownJewelryRetailFromCost(250)).toBe(500);
-    expect(labGrownJewelryRetailFromCost(333.33)).toBe(666.66);
+    expect(labGrownJewelryRetailFromCost(333.33)).toBe(670);
   });
 
   it('rejects non-positive lab jewelry cost', () => {
@@ -86,10 +98,10 @@ describe('pricing SSOT — API + lab jewelry', () => {
 });
 
 describe('Skylab retail', () => {
-  it('applies 2.25× to wholesale cost and rounds to cents', () => {
-    expect(skylabRetailFromCost(123.45)).toBe(277.76);
+  it('applies 2.25× to wholesale cost and rounds the ticket up to $10', () => {
+    expect(skylabRetailFromCost(123.45)).toBe(280);
     expect(builderRingDesignPricing('skylab', 22345, 10000)).toEqual({
-      retailCents: 27776, costCents: 12345, estimatedCost: true,
+      retailCents: 28000, costCents: 12345, estimatedCost: true,
     });
   });
 });

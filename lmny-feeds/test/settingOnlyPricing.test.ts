@@ -5,9 +5,9 @@ describe('settingOnlyRetailFromCost', () => {
   it('prices a setting without its center stone at 2.25× cost, to the dollar', () => {
     expect(SETTING_ONLY.costMultiple).toBe(2.25);
     expect(settingOnlyRetailFromCost(600)).toBe(1350);
-    expect(settingOnlyRetailFromCost(750)).toBe(1688);
-    expect(settingOnlyRetailFromCost(900)).toBe(2025);
-    expect(settingOnlyRetailFromCost(1100)).toBe(2475);
+    expect(settingOnlyRetailFromCost(750)).toBe(1690);
+    expect(settingOnlyRetailFromCost(900)).toBe(2030);
+    expect(settingOnlyRetailFromCost(1100)).toBe(2480);
   });
 
   it('refuses a missing or zero cost instead of inventing a price', () => {

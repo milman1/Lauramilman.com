@@ -8,7 +8,7 @@
  * vendor (config/pricing.ts VENDOR_CATALOG_SYNC); a product the vendor no
  * longer lists, or lists with nothing available, is drafted.
  */
-import { VENDOR_CATALOG_SYNC, type VendorCatalogConfig } from '../../config/pricing.js';
+import { VENDOR_CATALOG_SYNC, roundRetailUpToTen, type VendorCatalogConfig } from '../../config/pricing.js';
 
 export interface VendorVariant {
   id: number | string;
@@ -183,7 +183,7 @@ export function planVendor(
         plan.noVendorPrice.push({ handle: p.handle, sku: ours.sku });
         continue;
       }
-      const to = round2(vendorPrice * vendor.priceFactor);
+      const to = roundRetailUpToTen(round2(vendorPrice * vendor.priceFactor));
       const from = Number(ours.price);
       if (Math.abs(to - from) < 0.005) continue;
       const change: PriceChange = { productId: p.id, handle: p.handle, variantId: ours.id, sku: ours.sku, from, to };
