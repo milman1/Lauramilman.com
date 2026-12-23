@@ -75,6 +75,28 @@ jobs:
         working-directory: lmny-feeds
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: ${{ github.event_name == 'push' && '0' || '1' }}
+
+      - name: Identify the trigger across the entire main push
+        id: route
+        if: github.event_name == 'push'
+        working-directory: .
+        shell: bash
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          [[ "$BEFORE" =~ ^[0-9a-f]{40}$ && "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]
+          git merge-base --is-ancestor "$BEFORE" "$GITHUB_SHA"
+          docs=lmny-feeds/src/backvault/documentation-backfill.ts
+          publish=lmny-feeds/.backvault-publish-trigger
+          changed=$(git diff --no-renames --name-only --diff-filter=AM "$BEFORE" "$GITHUB_SHA" -- "$docs" "$publish")
+          case "$changed" in
+            "$docs") echo "mode=documentation" >> "$GITHUB_OUTPUT" ;;
+            "$publish") echo "mode=full" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Missing or mixed triggers, refusing catalog writes"; exit 1 ;;
+          esac
 
       - uses: actions/setup-node@v4
         with:
@@ -98,13 +120,12 @@ jobs:
           EVENT: ${{ github.event_name }}
           DRY_RUN_INPUT: ${{ inputs.dry_run }}
           DOCUMENTATION_ONLY: ${{ inputs.documentation_only }}
-          DOCUMENTATION_PUSH: ${{ github.event_name == 'push' && (contains(github.event.head_commit.added, 'lmny-feeds/src/backvault/documentation-backfill.ts') || contains(github.event.head_commit.modified, 'lmny-feeds/src/backvault/documentation-backfill.ts')) }}
-          FULL_SYNC_PUSH: ${{ github.event_name == 'push' && (contains(github.event.head_commit.added, 'lmny-feeds/.backvault-publish-trigger') || contains(github.event.head_commit.modified, 'lmny-feeds/.backvault-publish-trigger')) }}
+          PUSH_MODE: ${{ steps.route.outputs.mode }}
         run: |
           if [ "$EVENT" = "pull_request" ]; then
             echo "Mode: documentation audit (read-only)"
             npx tsx src/backvault/documentation-backfill.ts
-          elif [ "$DOCUMENTATION_PUSH" = "true" ]; then
+          elif [ "$PUSH_MODE" = "documentation" ]; then
             echo "Mode: documentation-only repair"
             npx tsx src/backvault/documentation-backfill.ts --apply
           elif [ "$DOCUMENTATION_ONLY" = "true" ]; then
@@ -116,7 +137,7 @@ jobs:
           elif [ "$EVENT" = "workflow_dispatch" ] && [ "$DRY_RUN_INPUT" = "false" ]; then
             echo "Mode: LIVE"
             npx tsx src/backvault/sync.ts
-          elif [ "$EVENT" = "schedule" ] || [ "$FULL_SYNC_PUSH" = "true" ]; then
+          elif [ "$EVENT" = "schedule" ] || [ "$PUSH_MODE" = "full" ]; then
             echo "Mode: LIVE ($EVENT)"
             npx tsx src/backvault/sync.ts
           elif [ "$EVENT" = "push" ]; then

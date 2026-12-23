@@ -2,7 +2,7 @@
  * Content-only estate catalogue repair. Exact source handle AND variant SKU
  * are required; disagreement in the vendor's own facts is a review exception.
  * PR mode is strictly read-only. The existing workflow executes --apply on
- * main after review. The repair uses the same listing/specs path as new items.
+ * main after review when the Git range changes this file alone among triggers. The repair uses the same listing/specs path as new items.
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { ShopifyClient, exchangeClientCredentials } from '../shopify.js';
