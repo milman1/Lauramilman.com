@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   diamondAtelierCredentialsFromEnv,
   fetchDiamondAtelierCertified,
   loginDiamondAtelier,
   profileRows,
+  withoutPrivateFields,
 } from '../src/feeds/diamondatelier.js';
 
 const json = (body: unknown, status = 200) =>
@@ -171,5 +173,19 @@ describe('Diamond Atelier client', () => {
     const p = profileRows([{ LAB: 'IGI', WGT: 1.01 }, { LAB: 'GIA', WGT: '' }]);
     expect(p.find((f) => f.field === 'LAB')).toMatchObject({ filled: 2, values: { IGI: 1, GIA: 1 } });
     expect(p.find((f) => f.field === 'WGT')).toMatchObject({ filled: 1, types: ['number'] });
+  });
+});
+
+describe('public artifact safety', () => {
+  it('drops cost, discount, seller and memo fields and keeps grading fields', () => {
+    const row = { PACKET_NO: 'X-1', SHAPE: 'Round', REPORT_DATE: '01/01/2026', RATE: 1, NET_RATE: 2, NET_VALUE: 3, DISC_PER: 4, NAME: 'a', SELLER_NAME: 'b', MEMO_NO: 5, MEMO_DATE: 'c' };
+    expect(withoutPrivateFields([row])).toEqual([{ PACKET_NO: 'X-1', SHAPE: 'Round', REPORT_DATE: '01/01/2026' }]);
+  });
+
+  it('never uploads the stones file, which holds supplier cost', () => {
+    const workflow = readFileSync(new URL('../../.github/workflows/diamond-atelier-probe.yml', import.meta.url), 'utf8');
+    const upload = workflow.slice(workflow.indexOf('actions/upload-artifact'));
+    expect(upload).toContain('diamond-atelier-probe.json');
+    expect(upload).not.toContain('stones');
   });
 });
