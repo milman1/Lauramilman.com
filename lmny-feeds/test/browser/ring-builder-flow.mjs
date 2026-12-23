@@ -710,5 +710,7 @@ console.log('PASS distinct oval styles, duplicate photography grouped, exact ref
 }
 console.log('PASS Shopify setting, separate custom request, paginated partner bands, non-variant ring size and four-item cart.');
 
+const {testStudio}=await import('./ring-studio.mjs');
+await testStudio(b);
 await b.close();
 
