@@ -13,7 +13,7 @@
       {%- if st.plate.src contains 'R8708-b_1090164' -%}
         <a class="lmn-plate" style="background-image: url('{{ 'lm-velvet.webp' | asset_url }}')" href="{{ st.plate_link }}" aria-label="{{ st.plate_alt | escape }}"><span>{% render 'lmh-img', img: st.plate, asset: '', alt: '', sizes: '(max-width: 900px) 150vw, 960px' %}</span></a>
       {%- else -%}
-        <a href="{{ st.plate_link }}" aria-label="{{ st.plate_alt | escape }}">{% render 'lmh-img', img: st.plate, asset: '', alt: st.plate_alt, sizes: '(max-width: 900px) 100vw, 640px' %}</a>
+        <a href="{{ st.plate_link }}" aria-label="{{ st.plate_alt | escape }}">{% render 'lmh-img', img: st.plate, asset: 'lmny-signed-cartier-alhambra.webp', alt: st.plate_alt, sizes: '(max-width: 900px) 100vw, 640px' %}</a>
       {%- endif -%}
     </div>
     <nav class="lmn-designers" aria-label="Designers">
