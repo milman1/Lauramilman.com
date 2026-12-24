@@ -746,11 +746,12 @@ for (const width of [390,1440]) {
  await p.setViewportSize({width,height:900});
  await p.route('https://fixtures.supabase.co/**',r=>{
   const q=new URL(r.request().url()).searchParams;
-  const shape=q.get('shape');
+  const shape=q.get('shape').split(',')[0];
   const images=shape==='Asscher'?['https://images.test/broken.jpg','https://images.test/second.jpg']:[];
   const stones=[{...baseStones[0],shape,stock_ref:'missing-media',image_urls:images,video_urls:[]}];
   return r.fulfill({json:{stones,total:1,total_pages:1}});
  });
+ await p.route('https://cdn.shopify.com/**',r=>r.fulfill({contentType:'image/png',body:Buffer.from(pixel.split(',')[1],'base64')}));
  await p.route('https://images.test/broken.jpg',r=>r.abort());
  await p.route('**/products/lg-missing-media*',r=>r.fulfill({status:404,body:''}));
  const shapes=fs.readFileSync(repo+'/snippets/diamond-shape-order.liquid','utf8').trim().split('\n').pop().split(';').map(x=>x.split('|').pop().split(',')[0]);
@@ -763,6 +764,7 @@ for (const width of [390,1440]) {
    assert.equal(await p.locator('.studio-media-bar small').textContent(),'Diamond only');
   }else{
    assert.equal(await p.locator('.studio-media-bar small').textContent(),'Shape example only',shape);
+   assert.equal(await img.count(),1,shape+' '+await p.locator('.studio-preview').innerText());
    assert.match(await img.getAttribute('src'),/^https:\/\/cdn\.shopify\.com\//);
   }
   assert.ok(await img.isVisible(),shape);
