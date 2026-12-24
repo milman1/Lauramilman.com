@@ -59,6 +59,20 @@ export async function testStudio(browser,flow){
   await press('weights','3 ct');await total('$2,876');
   const angle=await frame();await press('views','Side');assert.ok(angle!==await frame());
   await press('views','Top');await press('views','Toggle zoom');
+  await press('views','Angle');
+  const full=await frame();
+  await page.click('#turn');
+  await page.locator('#turn[aria-pressed="true"]').waitFor();
+  await page.waitForFunction(()=>document.querySelector('#model').width===320);
+  assert.notEqual(await frame(),full);
+  await page.locator('#turn[aria-pressed="false"]').waitFor({timeout:30000});
+  assert.equal(await frame(),full);
+  await page.locator('#model').press('ArrowRight');
+  await page.waitForFunction(before=>{
+   const c=document.querySelector('#model');
+   return c.width>320&&c.toDataURL()!==before;
+  },full);
+  assert.notEqual(await frame(),full);
   await page.click('#save');
   const u=new URL(await page.getAttribute('#reopen','href'));
   assert.equal(u.href,await page.getAttribute('#check','href'));
@@ -74,10 +88,15 @@ export async function testStudio(browser,flow){
   await page.click('#backlist');await fit();
   await page.fill('#term','other-round');
   await page.click('#cards button');
+  await page.click('#turn');
+  await page.click('#photo');
+  assert.equal(await page.getAttribute('#turn','aria-pressed'),'false');
+  await page.click('#spin');await page.locator('#model').waitFor();
   await page.click('#photo');await page.locator('#visual img').waitFor();
   assert.match(await page.getAttribute('#product','href'),/other-round$/);
   await visit('?start=setting');await page.locator('#cards button').first().waitFor();
   assert.equal(await page.locator('#cards button').count(),3);
+  assert.equal(await page.locator('#cards button').filter({hasText:'360° Preview'}).count(),3);
   await visit('?setting=other-round');await total('$2,076');
   assert.match(await page.getAttribute('#product','href'),/other-round$/);
   await visit('?diamond=lg-pinned');await page.locator('#cards button').first().waitFor();

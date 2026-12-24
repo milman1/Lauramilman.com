@@ -86,13 +86,14 @@ async function loadSettingClips(path){
   if(selected)$('movie').hidden=!selected.video;
   const cards=$('cards').children;
   for(const card of cards){
-   if(card.setting?.video)card.querySelector('small').textContent=card.setting.shape+' · Video';
+   if(card.setting?.video)card.querySelector('small').textContent=cardInfo(card.setting);
   }
  }
 }
 loadSettingClips(config.catalogPath).catch(()=>{});
 function low(x){return Math.min(...x.variants.map(v=>v[1]))}
 for(let x of [...new Set(sets.map(s=>s.shape))].sort())$('shape').add(new Option(x,x))
+function cardInfo(s){return s.shape+(model?' · 360° Preview':'')+(s.video?' · Video':'')}
 function draw(){
  const rows=sets.filter(s=>(!$('shape').value||$('shape').value===s.shape)&&(s.title+' '+s.handle).toLowerCase().includes($('term').value.toLowerCase().trim())).sort((a,b)=>(low(a)-low(b))*($('order').value==='low'?1:-1));
  $('count').textContent=rows.length+(rows.length===1?' setting · ':' settings · ')+sets.length+' in collection';
@@ -101,7 +102,7 @@ function draw(){
  for(let s of rows.slice(page*12,page*12+12)){
   let el=document.createElement('button');el.innerHTML='<img alt=""><span></span><strong></strong><small></small>';
   let im=el.querySelector('img');im.alt=s.shape+' setting';im.loading='lazy';im.src=s.image;
-  el.querySelector('span').textContent=s.title;el.querySelector('strong').textContent='From '+fmt(low(s));el.querySelector('small').textContent=s.shape+(s.video?' · Video':'');
+  el.querySelector('span').textContent=s.title;el.querySelector('strong').textContent='From '+fmt(low(s));el.querySelector('small').textContent=cardInfo(s);
   el.setting=s;el.onclick=()=>{stage='setting';track('setting',s.shape);pick(s)};$('cards').append(el)
  }
 }
@@ -111,7 +112,7 @@ for(let id of ['term','shape','order'])$(id).oninput=()=>{
  else track(id,$('shape').value)
 };
 $('before').onclick=()=>{track('page');page--;draw();scrollTo(0,0)};$('after').onclick=()=>{track('page');page++;draw();scrollTo(0,0)};
-$('backlist').onclick=()=>{generation++;stage='catalog';selected=null;track('back');$('visual').replaceChildren();$('item').hidden=true;$('list').hidden=false;scrollTo(0,previousPosition)};
+$('backlist').onclick=()=>{model?.stopTurn();generation++;stage='catalog';selected=null;track('back');$('visual').replaceChildren();$('item').hidden=true;$('list').hidden=false;scrollTo(0,previousPosition)};
 const model=window.ringModel?.($('model'));
 if(!model)$('spin').hidden=true;
 const unique=a=>[...new Set(a)];
@@ -134,6 +135,7 @@ function group(to,id,label=x=>x){
 }
 let mode='spin',lastModel='';
 function media(type,index=0){
+ if(type!=='spin')model?.stopTurn();
  if(!model&&type==='spin')type='photo';
  mode=type;
  for(let k of ['spin','photo','movie'])$(k).setAttribute('aria-pressed',String(type===k));
@@ -143,7 +145,7 @@ function media(type,index=0){
  $('model').hidden=$('views').hidden=$('caption').hidden=type!=='spin';
  $('visual').hidden=type==='spin';
  $('movie').hidden=!selected.video;
- $('note').textContent=type==='spin'?'3D preview · Proportions are approximate. See setting photos for details.':'Actual setting · The pictured center stone and metal may differ from your selection.';
+ $('note').textContent=type==='spin'?'Drag to rotate · Illustrative design. See photos for exact details.':'Actual setting · The pictured center stone and metal may differ from your selection.';
  if(type==='spin')return;
  const photos=selected.images?.length?selected.images:[selected.image];
  const v=document.createElement(type==='movie'?'video':'img');
@@ -164,7 +166,15 @@ function media(type,index=0){
  $('visual').append(v)
 }
 for(let k of ['spin','photo','movie'])$(k).onclick=()=>media(k);
-for(let b of $('views').children)b.onclick=()=>model.view(b.textContent==='＋'?'zoom':b.textContent);
+for(let b of $('views').children){
+ if(b.id==='turn'){
+  b.onclick=()=>model.toggleTurn(running=>{
+   b.textContent=running?'Stop':'Turn 360°';
+   b.setAttribute('aria-pressed',String(running));
+  })
+ }else b.onclick=()=>model.view(b.textContent==='＋'?'zoom':b.textContent)
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)model?.stopTurn()});
 function variants(s){
  return unique(s.variants.map(([t])=>metalOf(s,t)))
 }
@@ -252,6 +262,7 @@ function switchTo(s,m){
  if(changed)load(1)
 }
 function setControls(s,target,prev){
+ $('model').setAttribute('aria-label',s.title.split(/ in /i)[0]+'. 360° design illustration. Drag or use left and right arrows to rotate.');
  $('product').href=shop+'/products/'+s.handle;
  $('name').textContent=style(s);
  const m=setAlloy(s,target,prev);
