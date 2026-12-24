@@ -28,6 +28,16 @@ const fmt=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFr
 let sets=[],config,page=0,dp=1,selected,diamonds=[],generation=0,previousPosition=0;
 function options(id,rows){$(id).replaceChildren(...rows.map(([value,name])=>new Option(name,value)))}
 let stage='catalog', opened=false, leaving=false, searchTimer;
+let pinned=null;
+const params=new URLSearchParams(location.search);
+const classic=new URL('/pages/ring-builder',shop);
+classic.search=location.search;
+classic.searchParams.delete('view');
+classic.searchParams.set('classic','1');
+$('classic').href=classic.href;
+if(params.get('start')==='diamond'&&!params.has('diamond')){
+ classic.searchParams.delete('classic');location.replace(classic.href);return
+}
 const entry=new URLSearchParams(location.search).get('from')||'builder';
 function track(action,shape=selected?.shape){
  if(window.Shopify?.customerPrivacy?.analyticsProcessingAllowed?.()!==true) return;
@@ -46,17 +56,41 @@ else try{window.Shopify?.loadFeatures?.([{name:'consent-tracking-api',version:'0
 window.addEventListener('pageshow',()=>{leaving=false;startAnalytics()});
 window.addEventListener('pagehide',()=>{if(!leaving&&opened)track('exit')});
 
-$('catalog').hidden=false;$('source').textContent='Loading settings…';
+$('catalog').classList.add('waiting');$('catalog').hidden=false;$('source').textContent='Preparing your ring…';
  try{
   const source=await fetch('/pages/ring-builder',{cache:'no-store',signal:AbortSignal.timeout(15000)});
   const doc=new DOMParser().parseFromString(await source.text(),'text/html');
   config=JSON.parse(doc.querySelector('[data-flow-config]').textContent);
   if(config.currency!=='USD')throw Error('USD required');
   const items=config.catalogPages>1?await fullSettings(config.catalogPath):config.settings.filter(x=>x.image&&x.setting&&x.available&&x.variants.some(v=>v.available&&v.price>0));
-  if(!items.length)throw Error("Empty catalog");
-  sets=items.map(s=>({handle:s.handle,title:s.title,shape:s.shape,image:s.image,images:s.images||[],video:s.videos?.[0],variants:s.variants.filter(v=>v.available&&v.price>0).map(v=>[v.options.join(' / '),v.price/100])}));
+  sets=items.map(s=>({handle:s.handle,title:s.title,shape:s.shape,images:s.images,image:s.image,video:s.videos?.[0],variants:s.variants.filter(v=>v.available&&v.price>0).map(v=>[v.options.join(' / '),v.price/100])}));
   $('source').textContent='Setting prices exclude the center diamond.';
- }catch{stage='error';track('error');$('loading').textContent='The USD setting collection could not load. Please return to the current builder.';return}
+ }catch{$('catalog').classList.remove('waiting');stage='error';track('error');$('source').textContent='The USD setting collection could not load. Please return to the current builder.';return}
+async function loadSettingClips(path){
+ if(!path||!sets.some(s=>!s.video))return;
+ const u=new URL(path,location.origin);
+ if(u.origin!==location.origin)return;
+ u.searchParams.set('view','atelier-settings');
+ let pages=1;
+ for(let page=1;page<=pages;page++){
+  u.searchParams.set('page',page);
+  const r=await fetch(u,{signal:AbortSignal.timeout(10000)});
+  if(!r.ok)return;
+  const data=await r.json();
+  if(data.page!==page||!Number.isInteger(data.pages)||!data.clips)return;
+  pages=data.pages;
+  for(const s of sets){
+   const clip=data.clips[s.handle];
+   if(!s.video&&typeof clip==='string'&&/^https:\/\/(?:im\.lgdus\.co\/Jwl\/|lgdus\.co\/RG)[a-z0-9_./%-]+\.mp4$/i.test(clip))s.video=clip;
+  }
+  if(selected)$('movie').hidden=!selected.video;
+  const cards=$('cards').children;
+  for(const card of cards){
+   if(card.setting?.video)card.querySelector('small').textContent=card.setting.shape+' · Video';
+  }
+ }
+}
+loadSettingClips(config.catalogPath).catch(()=>{});
 function low(x){return Math.min(...x.variants.map(v=>v[1]))}
 for(let x of [...new Set(sets.map(s=>s.shape))].sort())$('shape').add(new Option(x,x))
 function draw(){
@@ -68,7 +102,7 @@ function draw(){
   let el=document.createElement('button');el.innerHTML='<img alt=""><span></span><strong></strong><small></small>';
   let im=el.querySelector('img');im.alt=s.shape+' setting';im.loading='lazy';im.src=s.image;
   el.querySelector('span').textContent=s.title;el.querySelector('strong').textContent='From '+fmt(low(s));el.querySelector('small').textContent=s.shape+(s.video?' · Video':'');
-  el.onclick=()=>{stage='setting';track('setting',s.shape);pick(s)};$('cards').append(el)
+  el.setting=s;el.onclick=()=>{stage='setting';track('setting',s.shape);pick(s)};$('cards').append(el)
  }
 }
 for(let id of ['term','shape','order'])$(id).oninput=()=>{
@@ -77,124 +111,205 @@ for(let id of ['term','shape','order'])$(id).oninput=()=>{
  else track(id,$('shape').value)
 };
 $('before').onclick=()=>{track('page');page--;draw();scrollTo(0,0)};$('after').onclick=()=>{track('page');page++;draw();scrollTo(0,0)};
-const signature='setting-for-9209736626247-rg7551';
-const rotations=new Map([
- [signature,'B'],
- ['round-solitaire-engagement-ring-setting-in-14k-or-18k-white-gold','B'],
- ['oval-hidden-halo-engagement-ring-setting-in-18k-yellow-gold-0-09-ct','O'],
- ['round-hidden-halo-engagement-ring-setting-in-yellow-gold-0-08-ct','Y'],
- ['emerald-pave-hidden-halo-engagement-ring-setting-in-14k-or-18k-white-gold','E'],
- ['radiant-pave-hidden-halo-engagement-ring-setting-in-14k-or-18k-white-gold','R']
-]);
-const sheets=JSON.parse($('angles').textContent);
-let mode,angle=0,lastMedia;
-function button(parent,label,click){
- const b=document.createElement('button');
- b.type='button';b.textContent=label;b.onclick=click;$(parent).append(b);
- return b;
+$('backlist').onclick=()=>{generation++;stage='catalog';selected=null;track('back');$('visual').replaceChildren();$('item').hidden=true;$('list').hidden=false;scrollTo(0,previousPosition)};
+const model=window.ringModel?.($('model'));
+if(!model)$('spin').hidden=true;
+const unique=a=>[...new Set(a)];
+const metalOf=(s,t)=>t.split(' / ')[1]||s.title.split(/ in /i).pop().split(/,| · /)[0];
+const tone=m=>/platinum/i.test(m)&&!/gold/i.test(m)?'Platinum':/yellow/i.test(m)?'Yellow':/rose/i.test(m)?'Rose':/white/i.test(m)?'White':m;
+const karat=m=>m.match(/\d+K/i)?.[0]?.toUpperCase()||(/platinum/i.test(m)?'Platinum':m);
+const style=s=>s.title.split(/ in /i)[0].replace(/engagement ring setting|ring setting|setting/ig,'').replace(s.shape,'').trim()||s.shape+' setting';
+const family=s=>style(s).toLowerCase().replace(/[^a-zé]/g,'');
+function button(to,text,on,fn){
+ let b=document.createElement('button');b.textContent=text;b.setAttribute('aria-pressed',String(on));b.onclick=fn;$(to).append(b);return b
 }
-function rotate(i){
- angle=(i+12)%12;
- const spin=$('visual').querySelector('.spin');
- if(spin)spin.style.backgroundPosition=(angle%4)*100/3+'% '+Math.floor(angle/4)*50+'%';
+function choice(id,value){
+ const el=$(id);el.value=value;el.onchange()
 }
-$('prevAngle').onclick=()=>rotate(angle-1);
-$('nextAngle').onclick=()=>rotate(angle+1);
-function preview(){
- const s=selected,metal=$('metal').value,stone=diamonds[$('stone').value];
- const key=rotations.get(s.handle),weight=Math.max(1,Math.min(4,Math.round(+(stone?.carat||$('weight').value||2))));
- const media=[s.handle,mode,metal,weight].join('|');
- if(media===lastMedia)return;
- lastMedia=media;
- const visual=$('visual');
- visual.replaceChildren();$('views').replaceChildren();
- $('rotation').hidden=mode!=='spin';
- const views=[];
- if(s.handle===signature)views.push(['portrait','Metal preview']);
- if(key)views.push(['spin','360°']);
- views.push(['photo','Photo']);
- if(s.video)views.push(['video','Video']);
- if(views.length>1)for(const [id,label] of views){
-  const b=button('views',label,()=>{mode=id;preview();[...$('views').children][views.findIndex(v=>v[0]===id)].focus({preventScroll:true})});
-  b.setAttribute('aria-pressed',id===mode);
+function group(to,id,label=x=>x){
+ $(to).replaceChildren();
+ for(let o of $(id).options)if(o.value!==''||id==='weight'){
+  button(to,label(o.text,o.value),o.selected,()=>choice(id,o.value))
  }
- if(mode==='photo'||mode==='video'){
-  const v=document.createElement(mode==='video'?'video':'img');
-  if(s.video&&mode==='video'){v.controls=true;v.playsInline=true;v.preload='metadata';v.poster=s.image}
-  v.src=mode==='video'?s.video:s.image;v.alt=s.title;visual.append(v);
-  $('caption').textContent='Original setting · Metal and center stone shown may vary.';
-  return;
- }
- const art=document.createElement('div');
- art.className=mode;art.setAttribute('role','img');visual.append(art);
- const url=mode==='portrait'?visual.dataset.metals:sheets[key+weight];
- const probe=new Image();
- probe.onerror=()=>{if(art.isConnected){mode='photo';preview()}};
- probe.src=url;
- art.style.backgroundImage='url("'+url+'")';
- if(mode==='portrait'){
-  art.style.backgroundPosition=(/platinum/i.test(metal)?100:/18k/i.test(metal)?50:0)+'% 0';
-  $('caption').textContent=metal+' · Illustrative preview';
- }else{
-  rotate(angle);
-  let x,start;
-  art.onpointerdown=e=>{x=e.clientX;start=angle;art.setPointerCapture(e.pointerId)};
-  art.onpointermove=e=>{if(art.hasPointerCapture(e.pointerId))rotate(start+Math.round((e.clientX-x)*12/art.clientWidth))};
-  $('caption').textContent='Illustration · '+weight+' ct example · '+(key==='O'||key==='Y'?'Yellow':'White')+' metal';
- }
- art.setAttribute('aria-label',s.shape+' ring · '+$('caption').textContent);
 }
-function title(s){return s.title.replace(/ in (?:14k|18k|platinum|yellow gold|white gold|rose gold).*$/i,'').replace(/ engagement ring setting/i,'').replace(/ ring setting/i,'')}
-function metalOf(t){return t.split(' / ')[1]||''}
-function priceFor(s,m){return Math.min(...s.variants.filter(([t])=>metalOf(t)===m).map(v=>v[1]))}
-function choices(input,parent,labels){
- $(parent).replaceChildren();
- for(const opt of $(input).options){
-  const b=button(parent,labels?.[opt.index]||opt.text,()=>{
-   $(input).value=opt.value;$(input).onchange();
+let mode='spin',lastModel='';
+function media(type,index=0){
+ if(!model&&type==='spin')type='photo';
+ mode=type;
+ for(let k of ['spin','photo','movie'])$(k).setAttribute('aria-pressed',String(type===k));
+ const prior=$('visual').querySelector('video');
+ if(prior){prior.onerror=null;prior.pause();prior.removeAttribute('src');prior.load()}
+ $('visual').replaceChildren();$('angles').replaceChildren();
+ $('model').hidden=$('views').hidden=$('caption').hidden=type!=='spin';
+ $('visual').hidden=type==='spin';
+ $('movie').hidden=!selected.video;
+ $('note').textContent=type==='spin'?'3D preview · Proportions are approximate. See setting photos for details.':'Actual setting · The pictured center stone and metal may differ from your selection.';
+ if(type==='spin')return;
+ const photos=selected.images?.length?selected.images:[selected.image];
+ const v=document.createElement(type==='movie'?'video':'img');
+ if(type==='movie'){v.controls=true;v.playsInline=true;v.poster=selected.image;v.muted=true;v.autoplay=true;v.loop=true;
+  v.setAttribute('aria-label',selected.title+' · Setting video');
+  v.onerror=()=>{
+   if(mode==='movie'&&v.isConnected){
+    media('photo');$('note').textContent='Video unavailable. Showing the setting photo. The center stone and metal may differ.'
+   }
+  };
+  v.src=selected.video}
+ else{
+  v.src=photos[index];v.alt=selected.title;
+  if(photos.length>1)photos.forEach((url,i)=>{
+   let b=button('angles','',i===index,()=>media('photo',i));let im=new Image();im.src=url;im.alt='Setting photo '+(i+1);b.append(im)
+  })
+ }
+ $('visual').append(v)
+}
+for(let k of ['spin','photo','movie'])$(k).onclick=()=>media(k);
+for(let b of $('views').children)b.onclick=()=>model.view(b.textContent==='＋'?'zoom':b.textContent);
+function variants(s){
+ return unique(s.variants.map(([t])=>metalOf(s,t)))
+}
+// Only a priced variant of this exact product can be ordered directly.
+// Alternate metals have a separate preview and inquiry path.
+const goldParts=m=>/^(14K|18K) (Yellow|White|Rose) Gold$/i.exec(m);
+const knownMetal=m=>goldParts(m)||/^Platinum$/i.test(m);
+const isCustom=()=>$('metal').value==='@request';
+let preferredGold;
+function setAlloy(s,target,prev){
+ const native=variants(s);
+ const m=target||native[0];
+ const custom=!native.includes(m);
+ const rows=unique(s.variants.map(([t])=>t.split(' / ')[1]||'')).map(v=>[v,v||native[0]]);
+ if(custom)rows.push(['@request',m]);
+ options('metal',rows);
+ $('metal').value=rows.find(([,label])=>label===m)[0];
+ const sizes=custom
+   ?unique(s.variants.map(([t])=>t.split(' / ')[0])).map(size=>['request-'+size,size])
+   :s.variants.filter(([t])=>metalOf(s,t)===m).map(([t])=>[t,t.split(' / ')[0]]);
+ options('finger',[['','Choose ring size'],...sizes]);
+ const same=sizes.find(([,label])=>label===prev);
+ if(same)$('finger').value=same[0];
+ $('alloy').textContent=m;
+ $('purity').replaceChildren();$('swatches').replaceChildren();
+ const gold=goldParts(m);
+ if(gold)preferredGold=tone(m);
+ const colors=unique([...native.filter(goldParts).map(tone),'Yellow','White']);
+ const preferred=preferredGold||native.filter(goldParts).map(tone)[0]||'White';
+ function add(id,label,to,active,swatch){
+  const b=button(id,label,active,()=>{
+   if(!active){
+    switchTo(s,to);
+    $(id).querySelector('[aria-pressed="true"]')?.focus({preventScroll:true})
+   }
   });
-  b.value=opt.value;
-  b.setAttribute('aria-label',opt.text);
-  if(input==='metal'){
-   const swatch=document.createElement('i'),price=document.createElement('small');
-   swatch.style.setProperty('--shade',/rose/i.test(opt.text)?'#c57757':/yellow/i.test(opt.text)?(/18/i.test(opt.text)?'#bd8014':'#d1a555'):'#90989f');
-   price.textContent=fmt(priceFor(selected,opt.value));b.prepend(swatch);b.append(price);
+  if(swatch){
+   let dot=document.createElement('i');
+   dot.style.setProperty('--tone',({White:'#aaa8a5',Yellow:karat(to)==='18K'?'#bf8428':'#d6a044',Rose:'#cf8266',Platinum:'#81929f'})[swatch]||'#c6bba8');
+   b.prepend(dot)
+  }
+  b.title=to;
+  if(!native.includes(to)){
+   const tag=document.createElement('small');tag.textContent='By request';b.append(tag);
+   b.title+=' · By request';
   }
  }
+ for(const g of ['14K','18K']){
+  if(g==='14K'&&!native.some(v=>goldParts(v)&&karat(v)===g))continue;
+  const sameTone=g+' '+preferred+' Gold';
+  const to=native.find(v=>goldParts(v)&&karat(v)===g&&tone(v)===preferred)||sameTone;
+  add('purity',g+' Gold',to,!!gold&&karat(m)===g)
+ }
+ const pt=native.find(v=>/^platinum$/i.test(v))||'Platinum';
+ add('purity','Platinum',pt,m===pt,'Platinum');
+ // Mixed-metal settings stay distinct from pure gold or platinum.
+ for(const v of native.filter(v=>!knownMetal(v)))add('purity',v,v,v===m);
+ $('swatches').hidden=!gold;
+ if(gold)for(const t of colors){
+  const to=native.find(v=>goldParts(v)&&karat(v)===karat(m)&&tone(v)===t)||karat(m)+' '+t+' Gold';
+  add('swatches',t,to,tone(m)===t,t)
+ }
+ $('metalNote').hidden=!custom;
+ $('metalNote').textContent=custom?'Request availability and pricing for this setting in '+m+'.':'';
+ return m
 }
-$('backlist').onclick=()=>{
- stage='catalog';track('back');$('visual').querySelector('video')?.pause();
- $('item').hidden=true;$('list').hidden=false;draw();scrollTo(0,previousPosition)
-};
-$('resume').onclick=()=>{previousPosition=scrollY;$('list').hidden=true;$('item').hidden=false;quote();scrollTo(0,0)};
+function quoteURL(s,a){
+ const u=new URL('/pages/private-clients',shop);
+ const size=$('finger').value?'US '+$('finger').selectedOptions[0].text:'';
+ const design=[$('metal').selectedOptions[0].text,size,s.handle,s.shape+' '+style(s)].filter(Boolean).join(' · ');
+ const diamond=a?[$('origin').value,s.shape,a.title,a.handle].join(' · '):
+  [$('origin').value,$('weight').selectedOptions[0]?.text,s.shape,'diamond to be selected'].filter(Boolean).join(' · ');
+ u.search=new URLSearchParams({interest:'ring',quote_design:design.slice(0,120),quote_diamond:diamond.slice(0,180)});
+ return u.href
+}
+function switchTo(s,m){
+ const old=selected,prev=$('finger').value?$('finger').selectedOptions[0].text:'',oldMetal=$('metal').selectedOptions[0].text;
+ const target=m||variants(s).find(v=>v===oldMetal)||variants(s).find(v=>tone(v)===tone(oldMetal))||variants(s)[0];
+ if(old!==s)preferredGold='';
+ const changed=old.shape!==s.shape;
+ if(changed){generation++;diamonds=[];$('stone').replaceChildren();$('upgrade').hidden=true}
+ selected=s;setControls(s,target,prev);
+ $('switch').textContent=(s!==old?'Setting changed to '+s.title+'. ':'')+(prev&&!$('finger').value?'Choose an available size.':'');
+ track(changed?'shape':s===old?'metal':'setting');
+ if(changed)load(1)
+}
+function setControls(s,target,prev){
+ $('product').href=shop+'/products/'+s.handle;
+ $('name').textContent=style(s);
+ const m=setAlloy(s,target,prev);
+ $('cut').textContent=s.shape;
+ $('cuts').replaceChildren();
+ const rank=x=>(family(x)===family(s)?100:0)+(variants(x).includes(m)?8:0)+(variants(x).some(v=>tone(v)===tone(m))?3:0)+(/halo/i.test(x.title)&&/halo/i.test(s.title)?12:0);
+ const sorted=[...sets].sort((a,b)=>rank(b)-rank(a));
+ for(let shape of unique(['Oval','Round','Emerald','Radiant','Pear','Cushion','Princess','Marquise','Asscher','Heart',...sets.map(x=>x.shape)])){
+  let best=sorted.find(x=>x.shape===shape);if(!best)continue;
+  let b=button('cuts',shape,shape===s.shape,()=>{if(s.shape!==shape)switchTo(best)});
+  let icon=$('icon-'+shape);if(icon)b.prepend(icon.content.cloneNode(true));
+  b.title=shape===s.shape?s.title:best.title
+ }
+ $('alt').replaceChildren();
+ const others=sorted.filter(x=>x!==s).sort((a,b)=>(b.shape===s.shape)-(a.shape===s.shape));
+ for(let x of [...new Map(others.map(x=>[family(x)+tone(variants(x)[0]),x]).reverse()).values()].reverse().slice(0,10)){
+  let b=button('alt','',false,()=>{switchTo(x);scrollTo(0,0)}),i=new Image(),t=document.createElement('span');
+  i.src=x.image;i.loading='lazy';i.alt=x.title;t.textContent=x.shape+' '+style(x)+' · '+fmt(low(x));b.append(i,t)
+ }
+ media('spin');quote()
+}
 function pick(s){
- const metal=$('metal').value,size=$('finger').value.split(' / ')[0];
- if(!$('list').hidden)previousPosition=scrollY;
- selected=s;$('list').hidden=true;$('item').hidden=false;scrollTo(0,0);
- mode=s.handle===signature?'portrait':rotations.has(s.handle)?'spin':'photo';
- angle=0;lastMedia=null;
- $('cut').value=s.shape;
- const styles=sets.filter(x=>x.shape===s.shape);
- options('design',styles.map(x=>[x.handle,title(x)+' · '+fmt(low(x))+' · '+x.handle.split('-').pop().toUpperCase()]));
- $('design').value=s.handle;
- $('name').textContent=title(s);$('product').href=shop+'/products/'+s.handle;
- const metals=[...new Set(s.variants.map(([t])=>metalOf(t)))].sort((a,b)=>priceFor(s,a)-priceFor(s,b));
- options('metal',metals.map(m=>[m,m||s.title.split(' in ').pop()]));
- if(metals.includes(metal))$('metal').value=metal;
- choices('metal','swatches');
- changeMetal(size);load(1)
+ preferredGold='';selected=s;previousPosition=scrollY;$('list').hidden=true;$('item').hidden=false;scrollTo(0,0);
+ $('switch').textContent='';$('grade').value='curated';$('compare').open=false;
+ diamonds=[];$('stone').replaceChildren();$('upgrade').hidden=true;
+ if(pinned){diamonds=[pinned];options('stone',[['0',pinned.title]])}
+ setControls(s);if(!pinned)load(1)
 }
-function changeMetal(size){
- options('finger',[['','Choose ring size'],...selected.variants.filter(([t])=>metalOf(t)===$('metal').value).map(([t])=>[t,t.split(' / ')[0]])]);
- const same=[...$('finger').options].find(x=>x.text===size);
- if(same)$('finger').value=same.value;
+function refresh(s,a,v,price,manual){
+ const m=$('metal').selectedOptions[0].text;
+ const ct=Number(a?.carat)||Number($('weight').value)||($('weight').value==='0'?.75:2);
+ let key=[s.handle,ct,m].join('|');
+ if(key!==lastModel){model?.build(s,ct,m,!a);lastModel=key}
+ const custom=isCustom();
+ const total=custom?'Price on request':a?fmt(price+a.price):fmt(price);
+ $('price').textContent=total+(a||custom?'':' · setting only');
+ $('amount').innerHTML=custom?'<small>SETTING</small>By request':'<small>'+(a?'RING TOTAL':'SETTING')+'</small>'+total;
+ const finger=$('finger').value?$('finger').selectedOptions[0].text:'';
+ $('ref').textContent=[a?a.title:s.shape,m,finger?'US '+finger:''].filter(Boolean).join(' · ');
+ $('ct').textContent=a?a.carat+' ct '+s.shape:$('stone').options[0]?.text||'Finding diamonds…';
+ $('sizeVal').textContent=finger||'Select size';
+ group('sizes','finger');group('origins','origin');group('weights','weight',(t,w)=>w===''?'Any':w==='0'?'< 1 ct':w==='5'?'5+ ct':w+' ct');
+ refine();group('grades','grade',t=>t.startsWith('All')?'All grades':'D–H · VS2 or better');group('stones','stone');
+ $('cart').textContent=custom?'Request a quote':manual?'Ask Laura':!a?'Choose a diamond':!v?'Choose your size':'Review your ring';
+ $('cartNote').textContent='';
+ if(!a&&$('stone').options.length&&$('stone').options[0]?.text!=='Loading…')$('compare').open=true;
 }
-options('cut',[...new Set(sets.map(s=>s.shape))].sort().map(x=>[x,x]));
-$('cut').onchange=()=>{
- const group=sets.filter(x=>x.shape===$('cut').value);
- pick(group.find(x=>x.handle===signature)||group.find(x=>rotations.has(x.handle))||group[0]);track('shape')
-};
-$('design').onchange=()=>{pick(sets.find(x=>x.handle===$('design').value));track('setting')};
+let colorFilter='',clarityFilter='';
+function refine(){
+ $('fine').hidden=$('grade').value!=='curated';
+ for(let [id,values,active] of [['colorButtons',colors,colorFilter],['clarityButtons',clarities,clarityFilter]]){
+  $(id).replaceChildren();
+  for(let val of ['',...values])button(id,val||'Any',val===active,()=>{
+   if(id==='colorButtons')colorFilter=val;else clarityFilter=val;
+   load(1);track('grade')
+  })
+ }
+}
 async function diamondPage(query, id) {
   const key = config.apiKey;
   const headers = key ? { apikey:key, Authorization:'Bearer '+key } : {};
@@ -243,7 +358,7 @@ async function offerUpgrade(){
  const kind=$('origin').value==='Natural'?'natural':'lab',shape=selected.shape;
  const next=Math.floor(+a.carat)+1;
  const q=new URLSearchParams({kind,shape,page:1,per_page:12,sort:'price_asc',min_carat:next,max_carat:next+0.99,
-  colors:colors.slice(0,colors.indexOf(a.color)+1).join(','),clarities:clarities.slice(0,clarities.indexOf(a.clarity)+1).join(',')});
+  colors:colorFilter||colors.slice(0,colors.indexOf(a.color)+1).join(','),clarities:clarityFilter||clarities.slice(0,clarities.indexOf(a.clarity)+1).join(',')});
  try{
   const result=await diamondPage(q,id);
   if(token!==upgradeId||generation!==id)return;
@@ -281,10 +396,14 @@ async function load(n){
    if(+weight>0)q.set('min_carat',weight);
    if(+weight<5)q.set('max_carat',String(+weight+0.99));
   }
-  if(strict)qualityQuery(q);
+  if(strict){
+   qualityQuery(q);
+   if(colorFilter)q.set('colors',colorFilter);
+   if(clarityFilter)q.set('clarities',clarityFilter)
+  }
   const result=await diamondPage(q,id);
   if(generation!==id)return;
-  diamonds=selectRows(result,s.shape,kind,strict);
+  diamonds=selectRows(result,s.shape,kind,strict).filter(x=>!strict||((!colorFilter||x.color===colorFilter)&&(!clarityFilter||x.clarity===clarityFilter)));
   $('paging').hidden=result.total_pages<=1;
   $('less').disabled=n<=1;$('more').disabled=n>=result.total_pages;
   $('more').onclick=()=>{track('next_stones');load(dp+1)};
@@ -335,33 +454,27 @@ $('hint').onclick=()=>track('hint');
 $('check').onclick=()=>{leaving=true;track('review')};
 function quote(){
  const s=selected,a=diamonds[$('stone').value],v=s.variants.find(([t])=>t===$('finger').value);
- const price=v?v[1]:Math.min(...s.variants.filter(([t])=>(t.split(' / ')[1]||'')===$('metal').value).map(t=>t[1]));
- for(const [id,target] of [['metal','swatches'],['weight','weights']]){
-  for(const b of $(target).children)b.setAttribute('aria-pressed',b.value===$(id).value);
- }
- preview();
- $('ref').textContent=a?fmt(price+a.price)+' estimated · '+a.carat+' ct '+s.shape:fmt(price)+' setting';
- $('quote').innerHTML='<div class="spec">Setting <span>'+fmt(price)+'</span></div>'+(a?'<div class="spec">Center diamond <span>'+fmt(a.price)+'</span></div><div class="spec"><strong>Estimated ring total</strong><strong>'+fmt(price+a.price)+'</strong></div>':'');
+ const custom=isCustom();
+ const price=custom?null:v?v[1]:Math.min(...s.variants.filter(([t])=>(t.split(' / ')[1]||'')===$('metal').value).map(t=>t[1]));
+ $('quote').innerHTML=custom?'<div class="spec">Setting <span>By request</span></div>'+(a?'<div class="spec">Center diamond only <span>'+fmt(a.price)+'</span></div>':''):'<div class="spec">Setting <span>'+fmt(price)+'</span></div>'+(a?'<div class="spec">Center diamond <span>'+fmt(a.price)+'</span></div><div class="spec"><strong>Estimated ring total</strong><strong>'+fmt(price+a.price)+'</strong></div>':'');
  $('loose').hidden=!a;if(a)$('loose').href=shop+'/products/'+a.handle;
- const manual=s.handle==='oval-hidden-halo-engagement-ring-setting-in-18k-yellow-gold-0-11-ct';
- $('check').hidden=!a||!v||manual;
+ $('terms').hidden=custom;$('product').textContent=custom?'View original setting ↗':'View setting ↗';
+ const manual=custom||s.handle==='oval-hidden-halo-engagement-ring-setting-in-18k-yellow-gold-0-11-ct';
+ refresh(s,a,v,price,manual);$('check').hidden=true;
  $('actions').hidden=!a||manual;
  $('feedback').textContent='';$('copylink').hidden=true;
- stage=!a?'diamond':!v?'size':manual?'setting':'ready';
- $('warning').textContent=manual?'Contact Laura to confirm fit before proceeding.':!a?'':!v?'Choose a ring size to review.':'';
+ stage=custom?'quote':!a?'diamond':!v?'size':manual?'setting':'ready';
+ $('check').removeAttribute('href');$('hint').removeAttribute('href');$('copylink').value='';
+ $('warning').textContent=custom?'':manual?'Contact Laura to confirm fit before proceeding.':!a?'':!v?'Choose a ring size to review.':'';
  if(a&&!manual){
   const u=new URL(shop+'/pages/ring-builder');
   u.search=new URLSearchParams({setting:s.handle,diamond:a.handle,step:'review'});
   u.hash='build='+encodeURIComponent(JSON.stringify({v:1,setting:s.handle,diamond:a.handle,size:v?v[0].split(' / ')[0]:'',options:$('metal').value?['',$('metal').value]:[''],engraving:'',font:'block',date:'',bands:[]}));
   $('check').href=u.href;
-  $('hint').href='mailto:?subject='+encodeURIComponent('A little hint from Laura Milman New York')+'&body='+encodeURIComponent('I found a ring I love and wanted to share it with you.\n\n'+title(s)+' · '+$('metal').selectedOptions[0].text+'\n'+$('origin').value+' · '+a.title+'\n\n'+u.href);
+  $('hint').href='mailto:?subject='+encodeURIComponent('A little hint from Laura Milman New York')+'&body='+encodeURIComponent('I found a ring I love and wanted to share it with you.\n\n'+s.title+'\n'+$('origin').value+' · '+a.title+'\n\n'+u.href);
  }
 }
-for(const k of ['weight','origin','grade'])$(k).onchange=()=>{if(k==='weight'&&rotations.has(selected.handle))mode='spin';load(1);track(k)};
-$('metal').onchange=()=>{const size=$('finger').value.split(' / ')[0];changeMetal(size);
- if(selected.handle===signature)mode='portrait';
- quote();track('metal');
- if($('visual').getBoundingClientRect().bottom<100)$('gallery').scrollIntoView()};
+for(const k of ['weight','origin','grade'])$(k).onchange=()=>{load(1);track(k)};
 $('less').onclick=()=>{track('next_stones');load(dp-1)};
 $('finger').onchange=()=>{quote();track('size')};
 $('stone').onchange=()=>{
@@ -371,7 +484,61 @@ $('stone').onchange=()=>{
  }
  quote();track('diamond');offerUpgrade()
 };
-choices('weight','weights',['All','<1','1–1.99','2–2.99','3–3.99','4–4.99','5+']);
-savedLink();$('loading').hidden=true;
-pick(sets.find(s=>s.handle===signature)||sets.find(s=>rotations.has(s.handle))||sets[0])
+$('cart').onclick=()=>{
+ const s=selected,a=diamonds[$('stone').value],f=$('finger').value;
+ if(isCustom()){
+  track('quote');location.assign(quoteURL(s,a));return
+ }
+ if(s.handle==='oval-hidden-halo-engagement-ring-setting-in-18k-yellow-gold-0-11-ct'){location.href='/pages/contact';return}
+ if(!a){$('compare').open=true;$('compare').scrollIntoView({block:'start'});return}
+ if(!f){$('sizesTitle').scrollIntoView({block:'start'});$('sizes').firstChild.focus({preventScroll:true});return}
+ if($('check').hasAttribute('href')){
+  leaving=true;track('review');location.assign($('check').href)
+ }
+};
+async function useDiamond(handle){
+ if(!/^[a-z0-9-]+$/.test(handle))throw Error();
+ const res=await fetch('/products/'+handle+'?view=ring-flow-data',{cache:'no-store',signal:AbortSignal.timeout(14000)});
+ if(!res.ok)throw Error();
+ const p=await res.json();
+ const v=p.variants?.find(x=>x.available);
+ if(p.handle!==handle||!p.available||!v||!Number.isFinite(v.price)||v.price<=0||
+    !['Natural Diamond','Lab-Grown Diamond'].includes(p.type)||!p.shape)throw Error();
+ let carat=Number(p.title.match(/(\d+(?:\.\d+)?)\s*(?:ct\b|carat)/i)?.[1]||p.accent);
+ if(!(carat>0)){
+  const result=await diamondPage(new URLSearchParams({stock_ref:handle.replace(/^(lg|nd)-/,'')}),generation);
+  carat=Number(result?.stone?.carat)
+ }
+ if(!(carat>0&&carat<100))throw Error();
+ pinned={handle,title:p.title,carat,price:v.price/100};
+ sets=sets.filter(s=>s.shape===p.shape);
+ $('shape').value=p.shape;$('shape').disabled=true;
+ $('origin').value=p.type==='Natural Diamond'?'Natural':'Lab-Grown';
+ $('listTitle').textContent='Choose a setting for your '+p.shape.toLowerCase()+' diamond';
+ $('fixedTitle').textContent=p.title+' · '+fmt(pinned.price);
+ $('source').textContent=$('fixedTitle').textContent+' · Setting prices below exclude your diamond.';
+ $('fixedDiamond').hidden=false;
+ for(const id of ['weights','origins','compare','upgrade'])$(id).hidden=true;
+}
+async function start(){
+ savedLink();
+ if(params.has('diamond')){
+  try{await useDiamond(params.get('diamond'))}
+  catch{
+   $('source').textContent='We could not confirm your diamond. Choose another diamond or retry in the classic builder.';
+   stage='error';track('error');return
+  }
+ }else if(sets.some(s=>s.shape===params.get('shape')))$('shape').value=params.get('shape');
+ if(!sets.length){
+  $('source').textContent='No matching settings are available here. Try the classic builder for more options.';
+  return
+ }
+ draw();
+ const wanted=params.get('setting')||params.get('design');
+ if(!wanted&&(pinned||params.get('start')==='setting'||params.has('shape')))return;
+ const initial=sets.find(s=>s.handle===(wanted||'setting-for-9209736626247-rg7551'))||(!wanted&&sets[0]);
+ if(initial){stage='setting';pick(initial)}
+ else $('source').textContent+=' The requested setting is unavailable for this selection. Please choose another.';
+}
+try{await start()}finally{$('catalog').classList.remove('waiting')}
 })();

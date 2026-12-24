@@ -12,7 +12,7 @@ const settings=['oval-hidden-halo-engagement-ring-setting-in-18k-yellow-gold-0-0
   options:['6.25',metal],price:[147600,197600,172600][k],available:true
  }))
 }));
-export async function testStudio(browser){
+export async function testStudio(browser,flow){
  for(const [width,height] of [[390,844],[1440,960]]){
   const page=await browser.newPage({viewport:{width,height},isMobile:width<600,hasTouch:width<600});
   const errors=[];
@@ -20,8 +20,16 @@ export async function testStudio(browser){
   page.setDefaultTimeout(6500);
   await page.route('**/*',route=>{
    const {pathname,searchParams:q}=new URL(route.request().url());
-   if(pathname==='/studio')return route.fulfill({contentType:'text/html',body:html});
-   if(pathname==='/pages/ring-builder')return route.fulfill({body:'<script data-flow-config>'+JSON.stringify({currency:'USD',catalogPages:1,settings,apiBase:'/stones'})+'</script>'});
+   if(pathname==='/assets/ring-builder-flow.js')return route.fulfill({contentType:'text/javascript',body:read(pathname.slice(1))});
+   if(pathname==='/products/lg-pinned')return route.fulfill({json:{handle:'lg-pinned',title:'2.77 ct Round E VS1',shape:'Round',type:'Lab-Grown Diamond',available:true,variants:[{available:true,price:123400}]}});
+   if(pathname==='/pages/ring-builder'&&route.request().isNavigationRequest()&&q.get('view')!=='ring-studio')
+    return route.fulfill({contentType:'text/html',body:q.get('step')==='review'?'<p>review</p>':flow});
+   if(q.get('view')==='ring-studio')return route.fulfill({contentType:'text/html',body:html});
+   if(pathname==='/pages/ring-builder')return route.fulfill({body:'<script data-flow-config>'+JSON.stringify({currency:'USD',catalogPages:width===390?2:1,catalogPath:'/collections/ring-settings',settings:width===390?settings.slice(0,2):settings,apiBase:'/stones'})+'</script>'});
+   if(pathname==='/collections/ring-settings'){
+    const page=Number(q.get('page'));
+    return route.fulfill({json:q.get('view')==='studio-settings'?{page,pages:2,items:page===1?settings.slice(0,2):settings.slice(2)}:{page,pages:1,clips:{}}});
+   }
    if(pathname==='/stones'){
     const carat=Number(q.get('min_carat')||1);
     return route.fulfill({json:{total_pages:1,stones:carat>=5?[]:[{shape:q.get('shape'),kind:q.get('kind'),color:'E',clarity:'VS1',lab:'IGI',stock_ref:'demo'+carat,retail_usd:carat*300,carat}]}});
@@ -29,39 +37,60 @@ export async function testStudio(browser){
    if(pathname.startsWith('/assets/lmny-')&&!pathname.endsWith('ga4.js'))return route.fulfill({body:read(pathname.slice(1)),contentType:pathname.endsWith('js')?'application/javascript':pathname.endsWith('png')?'image/png':'image/webp'});
    return route.abort();
   });
-  await page.goto('https://studio.test/studio');
+  const base='https://studio.test/pages/ring-builder';
+  const visit=async query=>{await page.goto(base+query,{waitUntil:'commit'});await page.waitForURL(/view=ring-studio/)};
+  await visit('');
   const fit=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  const total=async value=>page.locator('#ref').filter({hasText:value}).waitFor();
+  const total=async value=>page.locator('#price').filter({hasText:value}).waitFor();
+  const press=async(id,text)=>page.locator('#'+id).getByRole('button',{name:text,exact:true}).click();
   await total('$2,076');await fit();
-  await page.locator('.portrait').waitFor();
-  await page.evaluate(async()=>{const i=new Image();i.src=document.querySelector('#visual').dataset.metals;await i.decode()});
+  await page.locator('#model').waitFor();
+  const frame=()=>page.locator('#model').evaluate(c=>c.toDataURL());
+  const initial=await frame();
+  assert.ok(initial.length>20000);
   const shot=await page.screenshot({type:'jpeg',quality:45});
   console.log('STUDIO-'+width+' '+shot.toString('base64').match(/.{1,6000}/g).join('\n')+'\nEND-STUDIO');
   assert.equal(await page.isVisible('#list'),false);
-  await page.selectOption('#finger',{label:'6.25'});
-  await page.click('#swatches button[value^="18K"]');await total('$2,326');
-  await page.click('#swatches button[value="Platinum"]');await total('$2,576');
+  await press('sizes','6.25');
+  await press('purity','18K Gold');await total('$2,326');
+  await press('purity','Platinum');await total('$2,576');
   assert.equal(await page.inputValue('#finger'),'6.25 / Platinum');
-  assert.match(await page.locator('.portrait').evaluate(e=>e.style.backgroundPosition),/^100%/);
-  await page.click('#weights button[value="3"]');await total('$2,876');
-  await page.click('#nextAngle');
-  assert.match(await page.locator('.spin').evaluate(e=>e.style.backgroundPosition),/^33/);
+  assert.ok(initial!==await frame());
+  await press('weights','3 ct');await total('$2,876');
+  const angle=await frame();await press('views','Side');assert.ok(angle!==await frame());
+  await press('views','Top');await press('views','Toggle zoom');
   await page.click('#save');
   const u=new URL(await page.getAttribute('#reopen','href'));
   assert.equal(u.href,await page.getAttribute('#check','href'));
   const build=JSON.parse(decodeURIComponent(u.hash.slice(7)));
   assert.deepEqual([build.size,build.options[1],build.diamond,build.setting],['6.25','Platinum','lg-demo3',settings[1].handle]);
-  await page.selectOption('#cut','Oval');await total('3 ct Oval');await fit();
-  await page.selectOption('#origin','Natural');
-  await page.locator('#check[href*="nd-demo3"]').waitFor();
-  await page.click('#weights button[value="5"]');
+  await page.locator('#cuts button').filter({hasText:'Oval'}).click();
+  await page.locator('#ct').filter({hasText:'3 ct Oval'}).waitFor();await fit();
+  await press('origins','Natural');
+  await page.locator('#check[href*="nd-demo3"]').waitFor({state:'attached'});
+  await press('weights','5+ ct');
   await page.locator('#warning').filter({hasText:'No matching'}).waitFor();
-  assert.equal(await page.isVisible('#check'),false);
+  assert.equal(await page.getAttribute('#check','href'),null);
   await page.click('#backlist');await fit();
   await page.fill('#term','other-round');
   await page.click('#cards button');
-  await page.locator('#visual img').waitFor();
-  assert.equal(await page.inputValue('#design'),'other-round');
+  await page.click('#photo');await page.locator('#visual img').waitFor();
+  assert.match(await page.getAttribute('#product','href'),/other-round$/);
+  await visit('?start=setting');await page.locator('#cards button').first().waitFor();
+  assert.equal(await page.locator('#cards button').count(),3);
+  await visit('?setting=other-round');await total('$2,076');
+  assert.match(await page.getAttribute('#product','href'),/other-round$/);
+  await visit('?diamond=lg-pinned');await page.locator('#cards button').first().waitFor();
+  assert.equal(await page.locator('#cards button').count(),2);
+  await page.locator('#cards button').first().click();await total('$2,710');
+  await press('purity','Platinum');await press('sizes','6.25');await total('$3,210');await fit();
+  assert.equal(await page.isVisible('#weights'),false);
+  await page.click('#cart');await page.waitForURL(/step=review/);
+  const review=JSON.parse(decodeURIComponent(new URL(page.url()).hash.slice(7)));
+  assert.deepEqual([review.diamond,review.size,review.options[1]],['lg-pinned','6.25','Platinum']);
+  await visit('?diamond=lg-missing');
+  await page.locator('#source').filter({hasText:'could not confirm'}).waitFor();
+  assert.equal(await page.locator('#cards button').count(),0);
   assert.deepEqual(errors,[]);
   await page.close();
   console.log('PASS Ring Studio '+width+'x'+height);

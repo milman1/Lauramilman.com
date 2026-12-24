@@ -6,12 +6,12 @@
 {%- endif -%}
 {%- assign settings_collection = section.settings.settings_collection -%}
 {%- assign first_diamond = section.settings.diamond_product -%}
-<div id="lmny-ring-builder">
+<div id="lmny-ring-builder" data-studio-entry>
   <div class="intro">
-    <h1>{{ 'ring_flow.title' | t }}</h1>
+    <h1>{% if cart.currency.iso_code == 'USD' %}Ring Studio{% else %}{{ 'ring_flow.title' | t }}{% endif %}</h1>
     <p class="quiet">{{ 'ring_flow.intro' | t }}</p>
     {% if cart.currency.iso_code == 'USD' %}
-      <a href="{{ page.url }}?view=ring-studio" style="display:inline-block;padding:8px 12px;text-decoration:underline;text-underline-offset:4px">Browse all settings in the Ring Studio →</a>
+      <a href="{{ page.url }}?view=ring-studio&amp;start=setting" style="display:inline-block;padding:8px 12px;text-decoration:underline;text-underline-offset:4px">Start with a setting →</a>
     {% endif %}
     <nav aria-label="{{ 'ring_flow.title' | t | escape }}">
       <span data-stage="1" class="active">1 · {{ 'ring_flow.choose' | t }}</span>
@@ -382,6 +382,7 @@
   </script>
 </div>
 <script src="{{ 'colored-diamond-filter.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'lmny-ring-model.js' | asset_url }}" defer></script>
 <script src="{{ 'ring-builder-flow.js' | asset_url }}" defer="defer"></script>
 {% schema %}
 {
