@@ -25,7 +25,11 @@ export async function testStudio(browser,flow){
    if(pathname==='/pages/ring-builder'&&route.request().isNavigationRequest()&&q.get('view')!=='ring-studio')
     return route.fulfill({contentType:'text/html',body:q.get('step')==='review'?'<p>review</p>':flow});
    if(q.get('view')==='ring-studio')return route.fulfill({contentType:'text/html',body:html});
-   if(pathname==='/pages/ring-builder')return route.fulfill({body:'<script data-flow-config>'+JSON.stringify({currency:'USD',catalogPages:1,settings,apiBase:'/stones'})+'</script>'});
+   if(pathname==='/pages/ring-builder')return route.fulfill({body:'<script data-flow-config>'+JSON.stringify({currency:'USD',catalogPages:width===390?2:1,catalogPath:'/collections/ring-settings',settings:width===390?settings.slice(0,2):settings,apiBase:'/stones'})+'</script>'});
+   if(pathname==='/collections/ring-settings'){
+    const page=Number(q.get('page'));
+    return route.fulfill({json:q.get('view')==='studio-settings'?{page,pages:2,items:page===1?settings.slice(0,2):settings.slice(2)}:{page,pages:1,clips:{}}});
+   }
    if(pathname==='/stones'){
     const carat=Number(q.get('min_carat')||1);
     return route.fulfill({json:{total_pages:1,stones:carat>=5?[]:[{shape:q.get('shape'),kind:q.get('kind'),color:'E',clarity:'VS1',lab:'IGI',stock_ref:'demo'+carat,retail_usd:carat*300,carat}]}});
