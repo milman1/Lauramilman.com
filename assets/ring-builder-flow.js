@@ -631,6 +631,7 @@
     }
     function setDiamondOrigin(origin) {
       if (isColored(origin) !== isColored(state.filters.origin)) { state.filters.color = ''; state.filters.cut = ''; }
+      previewMode = 'diamond';
       state.filters.origin = origin;
     }
     function queueSearch(delay) {
@@ -652,7 +653,7 @@
     }
 
     // The highlighted row is a preview only. Selection still resolves the Shopify product.
-    let focusShape = '', previewIndex = 0, previewMode = 'ring', resultsOpen = false, visibleRows = 4;
+    let focusShape = '', previewIndex = 0, previewMode = 'diamond', resultsOpen = false, visibleRows = 4;
     function showMatches(open) {
       resultsOpen = open;
       root.classList.toggle('studio-results-open', open);
@@ -672,24 +673,118 @@
         Object.hasOwn(inspirationNames, shape) && safeURL(cfg.inspiration?.[shape]);
     }
     const photoZoom = `<button type="button" class="studio-zoom" aria-label="Enlarge photo" data-action="studio-zoom"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6M10 7v6"/></svg></button>`;
-    function studioMedia(row, design, mode) {
+    // Catalog reference images are illustrations only, never priced products.
+    const shapeExamples = {
+      "round": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_a8b00628-60f9-48c0-a97b-292126165fe7.jpg?v=1785359930",
+      "princess": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_40fa3e10-bbe4-48f0-b0a0-3245de9e6a42.jpg?v=1785359937",
+      "cushion": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_b2fefe9f-3acc-48ec-99c2-357c6e9e432b.jpg?v=1788540539",
+      "emerald": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_5524ae96-f3e3-4475-9a09-9e6a9a0fe846.jpg?v=1785359932",
+      "oval": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_c053e41c-f777-4deb-b7d5-0e47ebd12d2f.jpg?v=1785359931",
+      "radiant": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_a5838078-eec0-49e8-88a4-4fab30e93749.jpg?v=1785359930",
+      "asscher": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_ffca7bbf-0332-48a9-939f-475fbfb42f5c.jpg?v=1785359951",
+      "marquise": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_5cf7ad62-a037-4559-a03c-f536a071bd92.jpg?v=1785359930",
+      "heart": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_6fd12175-f808-4b99-a5a9-786342839cb9.jpg?v=1785359931",
+      "pear": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_44bfb43d-dd59-4dfc-bea7-8b71a04a0b0f.jpg?v=1785359930",
+      "ashoka": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_970e1986-9c08-4b92-9d84-b1f3b0f2557e.jpg?v=1785359930",
+      "old miner": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_672b71e1-0847-445a-b513-14d3fece1d64.jpg?v=1785359949",
+      "dutch marquise step": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_56309dba-3c44-4592-aa1f-b083af3ac27c.jpg?v=1785359983",
+      "oval step": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_bcb7f69f-da51-4b24-ab65-02d8749b225e.jpg?v=1785359933",
+      "pear step": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_ba1897fc-f82d-4be0-95fa-cd1d860a1c3b.jpg?v=1785360009",
+      "portuguese": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_bc91b0ed-b421-465e-86f9-768019ae421d.jpg?v=1785360678",
+      "half moon": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_98d58775-c65f-4b5e-bf2e-722279be299d.jpg?v=1785359966",
+      "moval": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_fedd5f49-594c-422f-b096-ecac3f320a0c.jpg?v=1785359970",
+      "triangle": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_5ca84cc9-88fc-4845-9093-3f8384c3ead3.jpg?v=1796097414",
+      "cushion brilliant": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_120a190d-3414-40f7-a37b-5cfb753ad661.jpg?v=1785360052",
+      "european cut": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_f3587310-6905-46c9-bcfc-b41f88960e0f.jpg?v=1785360119",
+      "criss cut": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_e29563e3-53f7-4efd-a532-efaec9e5d49d.jpg?v=1785359961",
+      "trilliant": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_418d1541-5346-4e49-a877-50720326783d.jpg?v=1785360047",
+      "shield": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_edb4c587-5500-4f60-a7c2-837bc03ba465.jpg?v=1785359958",
+      "bullet": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_976d756a-6568-40b2-b63e-d9477bc1e71e.jpg?v=1785360108",
+      "butterfly": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_e6e257c4-aee3-42ec-acc1-cafe3329d7c6.jpg?v=1788240170",
+      "hexagonal": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_77cf20a8-de03-43fb-8596-001a4c5ec245.jpg?v=1785359945",
+      "lozenge": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_9ca51aa1-6acc-48a8-8cde-b9d24a77c992.jpg?v=1785359965",
+      "cadillac": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_27479c55-38e6-4e69-a80c-c160dc64d342.jpg?v=1785360244",
+      "oldmine pear": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_28a6e549-2b77-4418-bd0a-55e72b9b4430.jpg?v=1792174490",
+      "pentagonal": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_bba56b2c-e0a8-4338-bf7d-46bbe0d1224b.jpg?v=1785359941",
+      "oldmine oval": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_58fe92ca-fe00-4646-ad34-901d3a5a480a.jpg?v=1789414507",
+      "horse head": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_0f2e3685-00f1-4467-9dc4-cf09aed66fe0.jpg?v=1788240176",
+      "kite": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_c13132c5-9ae2-4018-8747-1e92141346d9.jpg?v=1785360137",
+      "trapezoid": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_b46d259b-0712-4999-9542-8613058fdc5e.jpg?v=1785359984",
+      "old european": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_02d7a1e0-7fb7-43e7-a748-bc579a2c8474.jpg?v=1792174494",
+      "lady heart": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_95ae710b-88e9-45a7-aae3-b67e284bba13.jpg?v=1787176274",
+      "cushion modified": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_3abff918-2569-4237-a3a2-ca2644eada06.jpg?v=1796097362",
+      "capsule": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_140091f0-6aee-4597-9275-4ef5c7e9006f.jpg?v=1785360112",
+      "octagonal": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_336c7f00-ff36-416b-a216-47ef02d5fa08.jpg?v=1785359973",
+      "oldmine moval": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_79a5f95b-3aeb-4295-90ff-6aedbb452745.jpg?v=1787709982",
+      "tycoon": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_2bd0c20d-cbb8-4a59-a0b7-7f88976653dc.jpg?v=1797391939",
+      "round star": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_00e79e80-f40d-4d3c-8292-05a98b84a207.jpg?v=1785360158",
+      "trump": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_c2508424-aa56-4f94-8d6c-66d4034afea8.jpg?v=1789414522",
+      "cross": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_42f4fb0d-fdf5-4e5b-b15b-1faf9e5626d3.jpg?v=1790973505",
+      "oldmine asscher": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_5e8b4dc4-f882-4382-a59e-1aaf1fbf2166.jpg?v=1788240168",
+      "duck": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_0a91de07-b11b-45d6-a5b2-b5eae8f40b69.jpg?v=1790973506",
+      "oldmine cushion": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_5890edd0-1ab5-4305-a8c4-1fba4297f8da.jpg?v=1792521365",
+      "round rose cut": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_9175ee2b-8147-4df3-936a-dca1e49fcb5e.jpg?v=1791857687",
+      "oldmine marquise": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_43fadce2-1b25-439b-999e-6d8829657c8d.jpg?v=1792185917",
+      "oval polygon step cut": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_cb161ecb-7472-4b08-bb53-ecfec3effcb0.jpg?v=1791582833",
+      "square cushion stepcut": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_a3fdafe6-f415-4848-97bf-2e08bf3edc11.jpg?v=1791597322",
+      "oval step cut": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_1256bdac-a83a-4b8d-8d64-3a1a0be24e35.jpg?v=1785360033",
+      "dutch marquise": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_f9f47664-10a6-4192-9613-5a50ce82128a.jpg?v=1785360198",
+      "marquise step": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_584d13d6-6736-4309-b08a-5773cea10ac2.jpg?v=1785360191",
+      "horse": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_10c61712-2b9a-4217-bbac-dc0135d18339.jpg?v=1796097795",
+      "angel cut": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_d2e6b1ad-0954-424d-9111-47973f7e2def.jpg?v=1793229809",
+      "marquise modified brilli": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_5cf7ad62-a037-4559-a03c-f536a071bd92.jpg?v=1785359930",
+      "halfmoon": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_98d58775-c65f-4b5e-bf2e-722279be299d.jpg?v=1785359966",
+      "europeancut": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_f3587310-6905-46c9-bcfc-b41f88960e0f.jpg?v=1785360119",
+      "hexagonal step": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_77cf20a8-de03-43fb-8596-001a4c5ec245.jpg?v=1785359945",
+      "lozenge step": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_9ca51aa1-6acc-48a8-8cde-b9d24a77c992.jpg?v=1785359965",
+      "lozenge step cut": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_9ca51aa1-6acc-48a8-8cde-b9d24a77c992.jpg?v=1785359965",
+      "pentagonal step": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_bba56b2c-e0a8-4338-bf7d-46bbe0d1224b.jpg?v=1785359941",
+      "kite step cut": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_c13132c5-9ae2-4018-8747-1e92141346d9.jpg?v=1785360137",
+      "kite step": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_c13132c5-9ae2-4018-8747-1e92141346d9.jpg?v=1785360137",
+      "octagonal step cut": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_336c7f00-ff36-416b-a216-47ef02d5fa08.jpg?v=1785359973",
+      "old moval": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_79a5f95b-3aeb-4295-90ff-6aedbb452745.jpg?v=1787709982",
+      "tycoon cut": "https://cdn.shopify.com/s/files/1/1727/2565/files/still_2bd0c20d-cbb8-4a59-a0b7-7f88976653dc.jpg?v=1797391939"
+    };
+    const failedMedia = new Set();
+    const supplemental = new WeakMap();
+    const usable = src => safeURL(src) && !failedMedia.has(safeURL(src));
+    function studioMedia(row, design, shape) {
+      const extra = row && supplemental.get(row);
+      const photo = [...(row?.image_urls || []), ...(extra?.images || [])].find(usable);
+      const clip = [...(row?.video_urls || []), ...(extra?.videos || [])].find(usable);
+      const setting = usable(design?.image);
+      const example = Object.hasOwn(shapeExamples, shape) && shapeExamples[shape];
+      // Check Shopify for additional media belonging to this exact stone.
+      if (row && !photo && !clip && !extra) {
+        supplemental.set(row, {});
+        diamond(stoneHandle(row), row).then(p => {
+          if (p.shape.toLowerCase() !== shape) return;
+          supplemental.set(row, {images:[p.image, ...(p.images || [])], videos:p.videos});
+          if (state.rows[previewIndex] === row && state.kind === 'diamond') updateStudio();
+        }).catch(() => { /* Keep the labelled example. */ });
+      }
+      let mode = previewMode;
+      if (mode === 'ring' && !setting) mode = 'diamond';
+      if (mode === 'video' && !clip) mode = 'diamond';
+      if (mode === 'diamond' && !photo && clip) mode = 'video';
+      if (!shape && !row && !setting) return '';
       const ring = mode === 'ring';
-      const photo = ring ? design?.image : row?.image_urls?.find(safeURL);
-      const clip = row?.video_urls?.find(safeURL);
-      const title = ring ? design?.title : row && stoneTitle(row);
-      const label = ring ? (design?.inspiration ? 'Setting inspiration' : 'Your setting') : 'Diamond only';
+      const reference = mode === 'diamond' && !photo;
+      const title = ring ? design.title : reference ? shape.replace(/\b\w/g, c => c.toUpperCase()) : stoneTitle(row);
+      const label = ring ? (design.inspiration ? 'Setting inspiration' : 'Your setting') :
+        reference ? 'Shape example only' : 'Diamond only';
       const media = mode === 'video' && safeURL(clip)
         ? `<video controls playsinline muted preload="metadata" src="${esc(safeURL(clip))}"></video>`
-        : image(photo, label + ' · ' + title, 'studio-image', true);
-      if (!media) return '';
+        : image(ring ? design.image : reference ? (usable(example) ? example : '') : photo, label + ' · ' + title, 'studio-image', true);
+      const fallback = '<p class="quiet">Photo unavailable for this diamond.</p>';
       const tab = (name, key) => button(name, 'studio-' + key, 'studio-tab', `aria-pressed="${mode === key}"`);
       const tabs = [
-        design?.image ? tab('Ring', 'ring') : '',
-        row?.image_urls?.some(safeURL) ? tab('Diamond', 'diamond') : '',
+        setting ? tab('Ring', 'ring') : '',
+        photo || (!clip && shape) ? tab('Diamond', 'diamond') : '',
         clip ? tab('Video', 'video') : ''
       ].filter(Boolean);
-      const zoom = mode === 'video' ? '' : photoZoom;
-      return `<div class="studio-preview ${ring && design?.inspiration ? 'editorial' : ''}"><div class="studio-visual">${media}${zoom}</div><div class="studio-media-bar"><div><small>${label}</small><strong>${esc(title)}</strong></div>${tabs.length > 1 ? `<div class="studio-toggle">${tabs.join('')}</div>` : ''}</div></div>`;
+      const zoom = mode === 'video' || !media ? '' : photoZoom;
+      return `<div class="studio-preview ${ring && design?.inspiration ? 'editorial' : ''}"><div class="studio-visual">${media || fallback}${zoom}</div><div class="studio-media-bar"><div><small>${label}</small><strong>${esc(title)}</strong></div>${tabs.length > 1 ? `<div class="studio-toggle">${tabs.join('')}</div>` : ''}</div></div>`;
     }
     function updateStudio() {
       const host = main.querySelector('[data-studio-media]');
@@ -700,13 +795,7 @@
         d.reference === state.filters.design && d.shape.toLowerCase() === shape && !d.genericPhoto));
       const editorial = inspirationPhoto(shape);
       const design = chosen || (editorial && { image: editorial, title: inspirationNames[shape], inspiration: true });
-      const hasPhoto = row?.image_urls?.some(safeURL);
-      const video = row?.video_urls?.some(safeURL);
-      let mode = previewMode;
-      if (mode === 'video' && !video) mode = 'diamond';
-      if (mode === 'ring' && !design?.image) mode = 'diamond';
-      if (mode === 'diamond' && !hasPhoto) mode = video ? 'video' : 'ring';
-      host.innerHTML = studioMedia(row, design, mode);
+      host.innerHTML = studioMedia(row, design, shape);
       host.hidden = !host.innerHTML;
       main.querySelectorAll('[data-preview-index]').forEach(el => el.setAttribute('aria-pressed', String(Number(el.dataset.previewIndex) === previewIndex)));
       const target = main.querySelector('[data-studio-buy]');
@@ -719,15 +808,18 @@
     }
     const rowPrice = row => esc(money(Math.round((row.currency ? row.price : row.retail_usd) * 100), row.currency || 'USD'));
     function previewRows(rows) {
-      const preferred = rows.findIndex(row => String(row.shape).toLowerCase() === focusShape.toLowerCase());
+      const group = [...shapeDoc.querySelectorAll('.lm-shape input')].find(input =>
+        input.value.split(',').includes(focusShape));
+      const aliases = (group?.value || focusShape).toLowerCase().split(',');
+      const preferred = rows.findIndex(row => aliases.includes(String(row.shape).toLowerCase()));
       const selected = rows.findIndex(row => stoneHandle(row) === state.diamond?.handle);
       const last = main.querySelector('[data-studio-buy] a')?.pathname.split('/').pop();
       const current = last ? rows.findIndex(row => stoneHandle(row) === last) : -1;
       // The most recently checked shape may only appear on later pages.
       // Keep its example visible without pairing it with another shape's price.
-      const waitingForPick = focusShape && preferred < 0 && state.filters.shape.includes(',') &&
-        inspirationPhoto(focusShape.toLowerCase());
-      previewIndex = current >= 0 ? current : preferred >= 0 ? preferred : waitingForPick ? -1 : selected >= 0 ? selected : 0;
+      const waitingForPick = focusShape && preferred < 0 && state.filters.shape.includes(',');
+      previewIndex = waitingForPick ? -1 : current >= 0 && (!focusShape || aliases.includes(String(rows[current].shape).toLowerCase()))
+        ? current : preferred >= 0 ? preferred : selected >= 0 ? selected : 0;
       visibleRows = Math.max(visibleRows, previewIndex + 1);
       return `<div class="studio-list">${rows.map((row, i) => {
         const info = [t(row.kind === 'natural' ? 'natural' : 'lab'), row.color, row.clarity, row.cut, row.lab].filter(Boolean).join(' · ');
@@ -3404,13 +3496,10 @@
     root.addEventListener('error', event => {
       const img = event.target;
       if (img.matches?.('.setting-diamond .thumb')) { img.hidden = true; return; }
-      if (!img.matches?.('.studio-grid img')) return;
-      img.hidden = true;
-      if (img.closest('.studio-visual')) {
-        if (img.closest('.editorial') && state.rows[previewIndex]?.image_urls?.some(safeURL)) {
-          previewMode = 'diamond'; updateStudio();
-        } else img.parentElement.hidden = true;
-      }
+      if (img.matches?.('.studio-visual img, .studio-visual video') && main.contains(img)) {
+        failedMedia.add(img.src);
+        updateStudio();
+      } else if (img.matches?.('.studio-grid img')) img.hidden = true;
     }, true);
 
     root.addEventListener('click', async event => {
@@ -3476,6 +3565,7 @@
         return;
       }
       if (action === 'studio-pick') {
+        if (previewMode === 'ring' && !state.setting) previewMode = 'diamond';
         previewIndex = Number(el.dataset.previewIndex);
         focusShape = state.rows[previewIndex]?.shape || '';
         updateStudio(); return;
@@ -3716,6 +3806,7 @@
       if (el.closest('#DiamondFilterForm')) {
         readDiamondFilters(); paintDiamondFilters();
         if (el.closest('.lm-shape')) {
+          previewMode = 'diamond';
           focusShape = el.checked ? el.value.split(',')[0] : state.filters.shape.split(',')[0];
           if (!state.setting && (state.filters.design || state.filters.style || state.filters.metal)) {
             Object.assign(state.filters, { design: '', style: '', metal: '' }); state.entry = 'diamond'; setStages();
