@@ -245,6 +245,9 @@ was reached; `complete: false` gives the count so far and why it stopped.
    dilute the 20% protection against a truncated feed. SRD naturals are guarded
    on their own count and follow the SRD feed, so a failed or protected Belgium
    Dia natural feed does not stop SRD listings from being added or archived.
+   Belgium Dia stopped sending the XX partner stones around 2026-12-20. Those
+   listings stay up (merchant decision 2026-12-23) and do not count toward the
+   20%, until the feed holds any XX stone again (`keepMissingPartnerStones`).
    Archives carry a cause: `left_feed` (the stock ref is gone — sold or
    withdrawn) or `held_in_feed` (still listed, but a gate or a pricing rule
    refused it this run). Held items archive, since an unpriceable item must not
