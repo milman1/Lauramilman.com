@@ -5,6 +5,42 @@
     if (!root || root.dataset.initialized) return;
     root.dataset.initialized = 'true';
     const cfg = JSON.parse(root.querySelector('[data-flow-config]').textContent);
+    // The main page also serves the full diamond search, review and classic fallback.
+    const here = new URL(location.href);
+    const params = here.searchParams;
+    const studio = root.hasAttribute('data-studio-entry') && cfg.currency === 'USD' &&
+      !params.has('classic') && !params.has('edit_group') && !window.Shopify?.designMode;
+    function studioURL(setting, diamond) {
+      const u = new URL(here);
+      u.searchParams.set('view', 'ring-studio');
+      u.searchParams.delete('step');
+      u.searchParams.delete('start');
+      if (setting) u.searchParams.set('setting', setting);
+      else u.searchParams.delete('setting');
+      if (diamond) u.searchParams.set('diamond', diamond);
+      else u.searchParams.delete('diamond');
+      u.hash = '';
+      return u;
+    }
+    function enterStudio() {
+      if (!studio || here.hash || params.has('step') || params.has('view') || params.has('contact_posted') ||
+          (params.has('setting') && params.has('diamond'))) return false;
+      // Preserve filter deep links, custom orders and unfinished classic builds.
+      if (['design','style','origin','metal','color','clarity','cut','min_carat','max_carat','min_price','max_price','sort'].some(k=>params.has(k))) return false;
+      if (params.get('start')==='diamond' && !params.has('diamond')) return false;
+      if (params.has('shape') && params.get('start')!=='setting' && !params.has('diamond') && !params.has('setting')) return false;
+      if (!params.has('setting') && !params.has('diamond') && !params.has('start')) {
+        try {
+          const draft=JSON.parse(localStorage.getItem('lmRingFlowV1'));
+          if (draft && (draft.setting || draft.diamond || draft.designDraft || draft.editGroup) && Date.now()-Number(draft.saved)<30*86400000) return false;
+        } catch {}
+      }
+      const u=new URL(here);
+      u.searchParams.set('view','ring-studio');
+      location.replace(u.href);
+      return true;
+    }
+    if (enterStudio()) return;
     if (cfg.catalogPath && cfg.catalogPages > 1) {
       try {
         cfg.settings = await fullSettings(cfg.catalogPath);
@@ -2934,6 +2970,28 @@
         if (wanted && o.values.includes(wanted)) state.bandOptions[i] = wanted;
       });
     }
+    function reviewModel() {
+      if (!studio || !window.ringModel || !both()) return;
+      const ct = diamondCarats(state.diamond);
+      const target = main.querySelector('.review-images');
+      if (!target || !(ct > 0 && ct < 100)) return;
+      const box = document.createElement('details');
+      box.className='review-spin';
+      box.innerHTML='<summary>360° ring preview</summary><canvas aria-label="Illustrative ring. Drag to rotate or use the view buttons."></canvas><div></div><small>Illustration only. See the setting and diamond photos for details.</small>';
+      target.before(box);
+      box.ontoggle=()=>{
+        if (!box.open || box.dataset.ready) return;
+        box.dataset.ready='1';
+        const model=window.ringModel(box.querySelector('canvas'));
+        model.build(state.setting,ct,chosenDetails(state.setting)||state.setting.title.split(/ in /i).pop());
+        for (const label of ['Top','Side','Angle','Zoom']) {
+          const b=document.createElement('button');
+          b.type='button';b.textContent=label;
+          b.onclick=()=>model.view(label==='Zoom'?'zoom':label);
+          box.querySelector('div').append(b)
+        }
+      };
+    }
     function review() {
       if (!both()) return go('catalog');
       const p = state.setting, si = sizeIndex(p), available = p.variants.filter(v => v.available);
@@ -3057,7 +3115,7 @@
       if (state.screen === 'start') start();
       if (state.screen === 'catalog') { catalogShell(); if (state.kind === 'setting') settingResults(); else search(); }
       if (state.screen === 'detail') detail();
-      if (state.screen === 'review') review();
+      if (state.screen === 'review') { review(); reviewModel(); }
       designReview();
 
       summary();
@@ -3296,6 +3354,13 @@
 
         state.group = '';
         track(state.kind + '_selected');
+        if (studio && state.kind === 'diamond' && !state.setting && !state.filters.design &&
+            !state.filters.style && !state.filters.metal && !state.editGroup && !designDraft &&
+            cfg.settings.some(s=>s.shape===state.diamond.shape && s.available && s.image)){
+          const u=studioURL(null,state.diamond.handle);
+          u.searchParams.set('from','diamond');
+          location.assign(u.href);return;
+        }
         if (both()) go('review'); else { state.kind = state.kind === 'setting' ? 'diamond' : 'setting'; state.page = 1; state.returnIndex = null; navPush = true; go('catalog'); }
       } catch (error) { notice(error.message, true); }
     }
@@ -3373,6 +3438,9 @@
         state.busy = true; lockControls(); notice(t('loading_piece'));
         try {
           const selected = await product(handle);
+          if (studio && !state.editGroup && !state.setting && !state.size && !state.engraving && !hasBands()){
+            location.assign(studioURL(handle,state.diamond?.handle).href);return;
+          }
           setSetting(selected);
           designDraft = null; state.filters.design = ''; state.group = '';
           track('setting_selected', { product_kind: 'setting' });
@@ -3475,6 +3543,9 @@
       if (action === 'choose-band') { await chooseBand(el.dataset.bandHandle); return; }
       if (action === 'remove-band') { state.band = null; state.bandOptions = []; state.group = ''; render(); }
       else if (action.startsWith('start-') || action.startsWith('change-')) {
+        if (studio && action === 'start-setting' && !state.setting && !state.diamond) {
+          const u=studioURL();u.searchParams.set('start','setting');location.assign(u.href);return;
+        }
         const starting = action.startsWith('start-');
         state.kind = action.split('-')[1]; state.page = 1; state.returnIndex = null;
         if (starting) {

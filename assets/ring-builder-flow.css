@@ -467,3 +467,8 @@ body:has(#lmny-ring-builder) .breadcrumbs { display:none; }
 #lmny-ring-builder.studio-settings .setting-filters:has([data-ring-budget]) { display:flex; flex-wrap:wrap; max-width:none; gap:10px 20px; }
 #lmny-ring-builder.studio-settings .setting-filters label:has([data-ring-budget]) { flex-wrap:wrap; max-width:100%; }
 #lmny-ring-builder [data-ring-budget] { max-width:100%; min-height:44px; }
+
+#lmny-ring-builder .review-spin { margin: 1rem 0; }
+#lmny-ring-builder .review-spin summary { cursor: pointer; text-decoration: underline; text-underline-offset:4px; padding:10px 0; }
+#lmny-ring-builder .review-spin canvas { display:block; width:100%; height:min(50vh,440px); object-fit:contain; background:#faf7f1; touch-action:pan-y pinch-zoom; cursor:grab; }
+#lmny-ring-builder .review-spin button { background:white;color:#39261e;border:1px solid #dfd7cf;margin:6px 4px 4px 0;padding:10px 14px;cursor:pointer; }

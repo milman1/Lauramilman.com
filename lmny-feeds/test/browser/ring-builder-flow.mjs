@@ -711,6 +711,21 @@ console.log('PASS distinct oval styles, duplicate photography grouped, exact ref
 console.log('PASS Shopify setting, separate custom request, paginated partner bands, non-variant ring size and four-item cart.');
 
 const {testStudio}=await import('./ring-studio.mjs');
-await testStudio(b);
+const studioFlow=html.replace('id="lmny-ring-builder"','id="lmny-ring-builder" data-studio-entry');
+await testStudio(b,studioFlow);
+for(const width of [390,1440]){
+ const p=await newPage();await p.setViewportSize({width,height:900});
+ await p.route('**/pages/ring-builder*',r=>r.fulfill({contentType:'text/html',body:r.request().url().includes('view=ring-studio')?'<p>Studio</p>':studioFlow}));
+ await p.goto('https://lmny.test/pages/ring-builder?start=diamond');
+ await findDiamonds(p);await click(p,'quick-0');
+ await p.waitForURL(u=>u.searchParams.get('view')==='ring-studio'&&!!u.searchParams.get('diamond'));
+ await p.addInitScript({path:repo+'/assets/lmny-ring-model.js'});
+ await p.goto('https://lmny.test/pages/ring-builder?setting=round-white-setting&diamond=lg-round-test&step=review');
+ await p.locator('[data-field="size"]').waitFor();
+ await p.locator('.review-spin summary').click();
+ await p.locator('.review-spin button').first().click();
+ assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await p.close();
+}
 await b.close();
 

@@ -1,0 +1,21 @@
+{% layout none %}
+{% paginate collection.products by 150 %}
+{"page":{{ paginate.current_page | json }},"pages":{{ paginate.pages | json }},"clips":{
+{%- assign emitted = false -%}
+{%- for ring in collection.products -%}
+  {%- if ring.available and ring.tags contains 'ring-setting' -%}
+    {%- liquid
+      assign clip = ring.metafields.skylab_feed.video.value.sources.first | default: ring.metafields.backvault_feed.video.value.sources.first
+      assign prefix = clip.url | slice: 0, 24
+      assign short_prefix = clip.url | slice: 0, 19
+      assign suffix = clip.url | slice: -4, 4 | downcase
+    -%}
+    {%- if clip.type == 'video/mp4' and suffix == '.mp4' -%}
+      {%- if prefix == 'https://im.lgdus.co/Jwl/' or short_prefix == 'https://lgdus.co/RG' -%}
+        {%- if emitted -%},{%- endif -%}{{ ring.handle | json }}:{{ clip.url | json }}
+        {%- assign emitted = true -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endfor -%}}}
+{% endpaginate %}
