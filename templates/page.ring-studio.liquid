@@ -51,6 +51,19 @@ header{padding:12px 5%}header a:first-child{font-size:21px}#catalog{padding:5px 
 #compare .choices button{min-width:0}#compare .legend{margin:14px 0 8px}#compare{scroll-margin-top:40svh}
 #item #model{touch-action:pan-y pinch-zoom}
 @media(max-width:760px){#editor{padding-bottom:0}#alt{padding-bottom:24px}#gallery #note{line-height:1.4}#cartNote:not(:empty){position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));left:0;width:100%;background:white;padding:10px 4%;z-index:7}#cart{margin-right:30px}#buy{gap:10px}}
+</style><style>
+#views #turn{background:#412d23;color:white;min-width:83px;font-variant-numeric:tabular-nums}
+#views button{min-height:38px}
+#caption{bottom:30px}
+#model:focus-visible{outline:2px solid #996f35;outline-offset:-3px}
+#cards small{line-height:1.5;color:#604526}
+@media(max-width:1100px){#caption{display:none}}
+@media(max-width:760px){
+ #views{width:max-content;max-width:100%;left:50%;transform:translateX(-50%);white-space:nowrap}
+ #views button{padding:7px 9px;min-height:36px}
+ #caption{display:none}
+ #stage #model{padding-block:45px}
+}
 </style><section id="catalog" class="waiting">
 <div class="row"><a class="link" href="{{ page.url }}?start=diamond" id="startDiamond">Start with a diamond</a>
 <a class="link" href="{{ page.url }}?view=ring-studio&amp;start=setting" id="startSetting">Start with a setting</a></div>
@@ -76,9 +89,9 @@ header{padding:12px 5%}header a:first-child{font-size:21px}#catalog{padding:5px 
 <div id="gallery">
 <div id="stage">
 <div id="visual" hidden></div>
-<canvas id="model" width="960" height="960" aria-label="3D ring illustration. Drag to turn or use the viewing buttons."></canvas>
-<div class="row" id="tabs"><button id="spin" aria-pressed="true">360° Design</button><button id="photo">Setting photos</button><button id="movie">Video</button></div>
-<div id="views"><button>Top</button><button>Side</button><button>Angle</button><button aria-label="Toggle zoom">＋</button></div>
+<canvas id="model" tabindex="0" aria-keyshortcuts="ArrowLeft ArrowRight" width="960" height="960" aria-label="3D ring illustration. Drag to turn or use the viewing buttons."></canvas>
+<div class="row" id="tabs"><button id="spin" aria-pressed="true">360° Preview</button><button id="photo">Setting photos</button><button id="movie">Video</button></div>
+<div id="views"><button id="turn" aria-pressed="false">Turn 360°</button><button>Top</button><button>Side</button><button>Angle</button><button aria-label="Toggle zoom">＋</button></div>
 <div id="caption">Drag to rotate</div></div>
 <div id="angles" class="choices"></div>
 <small id="note">Illustration for scale. See setting photos for the exact design.</small>

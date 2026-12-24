@@ -2,6 +2,7 @@
    with a shape-specific outline. Dimensions are illustrative. */
 window.ringModel=canvas=>{
  const ctx=canvas.getContext('2d'),{PI:pi,sin,cos,sqrt,hypot,max,min,abs}=Math,turn=2*pi;
+ if(!ctx)return null;
  const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
  const unit=a=>{let l=hypot(...a)||1;return a.map(v=>v/l)};
  const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a];
@@ -69,7 +70,7 @@ window.ringModel=canvas=>{
   tube(t=>[p[0],p[1]-r*cos(t*pi),p[2]],t=>r*sin(t*pi),8,12)
  }
  function stone(x,y,z,r,shape='Round',tilt=0,small=false){
-  const elongated=/Oval|Emerald|Radiant|Pear|Marquise/.test(shape);
+  const elongated=/Elongated|Oval|Emerald|Radiant|Pear|Marquise/.test(shape);
   const w=r*(elongated?.825:1),h=r*(elongated?1.21:1),c=cos(tilt),s=sin(tilt);
   const cut=cuts[/Emerald|Asscher/.test(shape)?1:/Radiant|Cushion|Princess/.test(shape)?2:0];
   function pos([a,b,d]){
@@ -77,7 +78,8 @@ window.ringModel=canvas=>{
    if(/Emerald|Radiant|Asscher|Princess/.test(shape)){
     let f=g/(max(abs(a),abs(d),(abs(a)+abs(d))/(shape==='Princess'?2:1.72))||1);X*=f;Z*=f
    }
-   if(shape==='Cushion'){let f=g/(Math.pow(a**4+d**4,.25)||1);X*=f;Z*=f}
+   if(/Cushion/.test(shape)){let f=g/(Math.pow(a**4+d**4,.25)||1);X*=f;Z*=f}
+   if(shape==='Half Moon')X=(a+Math.sign(x)*abs(a)*.96)*.49;
    if(shape==='Pear')X*=1+.34*d/g;
    if(shape==='Marquise')X*=1-.54*(d/g)**2;
    if(shape==='Heart'){X=a**3/(g*g);let t=Math.atan2(a,d);Z=-g*(13*cos(t)-5*cos(2*t)-2*cos(3*t)-cos(4*t)+2)/16}
@@ -135,10 +137,13 @@ window.ringModel=canvas=>{
    last=row
   }
  }
+ let mixed=false;
  function build(setting,ct,alloy,waiting=false){
+  stopTurn();
+  mixed=/two.tone|yellow.*platinum/i.test(alloy);
   mesh=[];
   const rich=/18K/i.test(alloy);
-  metal=/^platinum$/i.test(alloy)?[.819,.855,.884]:
+  metal=mixed?[1,.745,.39]:/^platinum$/i.test(alloy)?[.819,.855,.884]:
    /yellow/i.test(alloy)?(rich?[1,.719,.332]:[1,.785,.448]):
    /rose/i.test(alloy)?(rich?[1,.743,.57]:[1,.718,.585]):
    rich?[.959,.961,.954]:[.94,.953,.97];
@@ -153,15 +158,35 @@ window.ringModel=canvas=>{
    stone(10.29*sin(a),10.29*cos(a),0,.69,'Round',a,true);
    for(let k of [-1,1])bead([10.31*sin(a+.073),10.31*cos(a+.073),k*.47],.145)
   }
-  let pt=stone(0,y,0,r,setting.shape);
-  let halo=/halo/.test(name),hidden=/hidden/.test(name),rim=halo&&!hidden?1.15:.87;
+  const shape=/elongated cushion/.test(name)?'Elongated Cushion':setting.shape;
+  if(/heart and marquise/.test(name)){
+   // Paired baskets meet at the center of the shank.
+   for(const k of [-1,1]){
+    const size=k<0?r:r*.79,x=k*(r*.88+.28);
+    const gem=stone(x,y-.4,0,size,k<0?'Heart':'Marquise',k*.14);
+    tube(t=>gem(turn*t,.88,-.22),.22,64,10);
+    for(let n=0;n<4;n++){
+     let a=(n+.5)*pi/2,A=gem(a,.25,-.9);A[1]=9.2;
+     claw(A,gem(a,1.16,-.54),gem(a,1.18,.04),gem(a,.88,.11),true);
+    }
+   }
+   if(waiting)update();else redraw();
+   return
+  }
+  let pt=stone(0,y,0,r,shape);
+  const hidden=/hidden/.test(name)||setting.handle==='round-four-prong-pave-engagement-ring-setting-in-white-gold-0-40-ct';
+  const halo=hidden||/halo/.test(name),rim=halo&&!hidden?1.15:.87;
   if(/three|3.stone|side stone|five.stone|5.stone/.test(name))for(let k of [-1,1]){
    const five=/five.stone|5.stone/.test(name);
    for(let j=0;j<(five?2:1);j++){
-    let rad=five?1.23:1.68;
-    let angle=k*(Math.asin(min(.64,(r+.8)/10.65))+j*.255);
-    let x=10.65*sin(angle),cy=10.65*cos(angle);
-    let side=stone(x,cy,0,rad,'Round',angle);
+    const moon=/half.moon/.test(name);
+    const rad=five?2.87:moon?2.3:1.68;
+    const reach=five?12.25:11.18;
+    const clearance=(/Oval|Pear|Emerald/.test(shape)?.825:1)*r+(moon?.12:rad*.78);
+    const angle=k*(Math.asin(min(.73,clearance/reach))+j*.49);
+    const x=reach*sin(angle),cy=reach*cos(angle);
+    const side=stone(x,cy,0,rad,moon?'Half Moon':'Round',angle);
+    if(five)tube(t=>mix([x*.77,cy*.77,0],[x,cy,0],t),.54,8,10);
     tube(t=>side(turn*t,.91,-.13),.19,40,10);
     for(let l=0;l<4;l++){
      let a=(l+.5)*turn/4,tip=side(a,.93,.1);
@@ -276,7 +301,7 @@ window.ringModel=canvas=>{
    let grain=fast?0:(((Math.imul(i^i>>>7,1597334677)>>>16)/65535)-.5)*.018;
    let strength=shadow*(.977+.035*ny)*(1-.23*smooth((-9.12-py)*.91)*sat(-y));
    for(let j=0;j<3;j++){
-    let gold=metal[j],saturation=gold*(1-bounce*(1-gold)*.56);
+    let gold=mixed&&py>10?[.87,.89,.92][j]:metal[j],saturation=gold*(1-bounce*(1-gold)*.56);
     let natural=saturation*(.959*f+.035)+(1-saturation)*white*min(1,f*1.08);
     if(natural>.83)natural=.83+.228*(natural-.83)/(natural-.83+.19);
     pixels[index+j]=255*(strength*natural+grain)
@@ -466,8 +491,53 @@ window.ringModel=canvas=>{
   cancelAnimationFrame(frame);clearTimeout(idle);
   frame=requestAnimationFrame(()=>render(true));idle=setTimeout(redraw,125)
  }
- canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch]};
- canvas.onpointermove=e=>{if(!drag)return;yaw=drag[2]+(e.clientX-drag[0])*.014;pitch=drag[3]+(e.clientY-drag[1])*.012;update()};
- canvas.onlostpointercapture=()=>{drag=null;update()};
- return {build,view(k){if(k==='zoom')zoom=zoom===1?1.34:1;else{[yaw,pitch]=({Top:[0,pi/2],Side:[0,0],Angle:[.47,.75]})[k];zoom=1}redraw()}}
+ // A user-initiated revolution. Limit angular steps even on slow devices.
+ let tour,notify;
+ function stopTurn(){
+  if(!tour)return;
+  cancelAnimationFrame(tour.frame);
+  tour=null;
+  notify?.(false);
+ }
+ function toggleTurn(status){
+  if(tour){stopTurn();redraw();return}
+  drag=null;clearTimeout(idle);cancelAnimationFrame(frame);
+  notify=status;
+  tour={start:yaw,angle:0,last:performance.now()};
+  notify(true);
+  function step(now){
+   if(!tour)return;
+   tour.angle+=min(turn/32,max(0,now-tour.last)*turn/6000);
+   tour.last=now;
+   if(tour.angle>=turn){
+    yaw=tour.start;stopTurn();redraw();return
+   }
+   yaw=tour.start+tour.angle;
+   render(true);
+   tour.frame=requestAnimationFrame(step)
+  }
+  tour.frame=requestAnimationFrame(step)
+ }
+ function nudge(delta){stopTurn();yaw+=delta;update()}
+ canvas.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  stopTurn();canvas.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch,e.pointerId]
+ };
+ canvas.onpointermove=e=>{
+  if(!drag||drag[4]!==e.pointerId)return;
+  yaw=drag[2]+(e.clientX-drag[0])*turn/max(180,canvas.clientWidth*.82);
+  pitch=drag[3]+(e.clientY-drag[1])*.012;update()
+ };
+ canvas.onlostpointercapture=e=>{if(drag?.[4]===e.pointerId){drag=null;update()}};
+ canvas.onkeydown=e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault();nudge((e.key==='ArrowRight'?1:-1)*pi/12)
+  }
+ };
+ return {build,toggleTurn,stopTurn,view(k){
+  stopTurn();
+  if(k==='zoom')zoom=zoom===1?1.34:1;
+  else{[yaw,pitch]=({Top:[0,pi/2],Side:[0,0],Angle:[.47,.75]})[k];zoom=1}
+  redraw()
+ }}
 }
