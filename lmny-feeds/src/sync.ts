@@ -11,7 +11,7 @@
  */
 
 import { supplierBackfillWrites } from './supplierBackfill.js';
-import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, guardGroupFor, protectIncompleteDiamondFeeds } from './feedSafety.js';
+import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, guardGroupFor, keepMissingPartnerStones, protectIncompleteDiamondFeeds } from './feedSafety.js';
 import { ACCEPTED_DIAMOND_FEED_DROPS } from '../config/pricing.js';
 import { reconcileArchiveRedirects, reconcileStoneRedirects } from './archiveRedirects.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
@@ -545,6 +545,15 @@ async function main() {
       d.reason = 'held_in_feed';
     }
   }
+  // Only a healthy natural feed can say the XX stones are missing.
+  const keptPartner = health.natural ? keepMissingPartnerStones(decisions, catalog, presentHandles) : new Set<string>();
+  // Search rows are keyed by stock number, so match them by source handle.
+  const keptPartnerSources = new Set([...keptPartner].map(handle => sourceHandle(catalogByHandle.get(handle)!)));
+  if (keptPartner.size > 0) {
+    const message = `Kept ${keptPartner.size} XX partner listing(s) that the natural feed no longer sends (merchant decision 2026-12-23).`;
+    notes.push(message);
+    console.log(message);
+  }
   // Per-row review holds must NOT archive or overwrite an existing watch.
   // Valid rows in the same feed continue normally.
   const pricingReviewHolds = holds.filter((h) => PRICING_REVIEW_HOLD_REASONS.has(h.reason));
@@ -607,7 +616,7 @@ async function main() {
   }
   const confirmedNaturals = confirmedNaturalListings(publishable, catalog);
   const acceptedDrops = acceptedDiamondDrops({ natural: feeds.natural?.fetched, lab: feeds.lab?.fetched }, decisions);
-  const protectedKinds = protectIncompleteDiamondFeeds(decisions, catalog, confirmedNaturals, acceptedDrops);
+  const protectedKinds = protectIncompleteDiamondFeeds(decisions, catalog, confirmedNaturals, acceptedDrops, keptPartner);
   for (const kind of acceptedDrops) {
     const rule = ACCEPTED_DIAMOND_FEED_DROPS[kind as keyof typeof ACCEPTED_DIAMOND_FEED_DROPS];
     const deferred = deferArchivesOverCap(decisions, kind, rule.archivesPerRun);
@@ -1217,6 +1226,7 @@ async function main() {
           ...sb,
           // Keep search availability aligned with Shopify's feed protection.
           keepStockRef: (ref, kind) =>
+            keptPartnerSources.has(handleForRef(kind, ref)) ||
             (!fetchedKinds.has(kind) && !srdFetched(handleForRef(kind, ref))) ||
             !sourceHealthy(catalogByHandle.get(handleForRef(kind, ref)) ?? { handle: handleForRef(kind, ref) }, health),
         });

@@ -24,6 +24,33 @@ export function guardGroupFor(listing: GuardedListing): GuardGroup | null {
   return isSrdHandle(listing.handle) && isSrdHandle(source) ? 'srd' : 'natural';
 }
 
+/**
+ * Merchant decision 2026-12-23: Belgium Dia's natural feed stopped sending the
+ * XX partner stones (2,848 live) around 2026-12-20. Keep those listings up and
+ * let the rest of the natural feed sync normally. The rule ends by itself: once
+ * the feed holds any XX stone again, XX listings follow the feed like the rest.
+ */
+const PARTNER_HANDLE = 'nd-xx';
+const isPartnerStone = (listing: GuardedListing) =>
+  sourceHandle({ handle: listing.handle, sourceStockRef: listing.sourceStockRef ?? null }).startsWith(PARTNER_HANDLE);
+
+/** Turns the removal of missing XX listings into a skip. Returns the kept handles. */
+export function keepMissingPartnerStones(
+  decisions: Decision[], catalog: GuardedListing[], presentHandles: ReadonlySet<string>,
+): Set<string> {
+  const kept = new Set<string>();
+  if ([...presentHandles].some(handle => handle.startsWith(PARTNER_HANDLE))) return kept;
+  const listings = new Map(catalog.map(p => [p.handle, p]));
+  for (const decision of decisions) {
+    const listing = listings.get(decision.handle);
+    if (decision.action !== 'archive' || !listing || !isPartnerStone(listing)) continue;
+    decision.action = 'skip';
+    decision.reason = 'partner_stone_kept';
+    kept.add(decision.handle);
+  }
+  return kept;
+}
+
 /** A short snapshot can confirm a row that it actually contains. Require the
  * existing active listing's handle, grading lab and report to match before
  * refreshing it. Do not infer removals or publish new listings from this data.
@@ -55,13 +82,15 @@ export function protectIncompleteDiamondFeeds(
   catalog: (GuardedListing & Partial<Pick<CatalogEntry, 'status'>>)[],
   confirmedNaturals: ReadonlySet<string> = new Set(),
   accepted: ReadonlySet<DiamondKind> = new Set(),
+  /** Listings kept on purpose: they must not dilute the 20% share either. */
+  kept: ReadonlySet<string> = new Set(),
 ): Map<GuardGroup, string> {
   const protectedKinds = new Map<GuardGroup, string>();
   const listings = new Map(catalog.map(p => [p.handle, p]));
   const groupOf = (handle: string) => guardGroupFor(listings.get(handle) ?? { handle });
   for (const kind of GUARD_GROUPS) {
     // Retained archives must not dilute the guard as the historical catalog grows.
-    const existing = new Set(catalog.filter(p => guardGroupFor(p) === kind && p.status !== 'ARCHIVED').map(p => p.handle)).size;
+    const existing = new Set(catalog.filter(p => guardGroupFor(p) === kind && p.status !== 'ARCHIVED' && !kept.has(p.handle)).map(p => p.handle)).size;
     const removals = new Set(decisions.filter(d => groupOf(d.handle) === kind &&
       (d.action === 'delete' || d.action === 'archive')).map(d => d.handle)).size;
     if (kind !== 'srd' && accepted.has(kind)) continue;

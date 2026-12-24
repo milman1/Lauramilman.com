@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, guardGroupFor, protectIncompleteDiamondFeeds } from '../src/feedSafety.js';
+import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, guardGroupFor, keepMissingPartnerStones, protectIncompleteDiamondFeeds } from '../src/feedSafety.js';
 import { diffCatalog } from '../src/diff.js';
 import type { CatalogEntry, Decision, Publishable, StoneItem } from '../src/types.js';
 
@@ -176,4 +176,38 @@ it('archives sold SRD stones when only the Belgium Dia natural feed failed', () 
   expect(actions(diffCatalog([], catalog, new Set(['lab'])))).toEqual([
     ['nd-sx-sold', 'skip', 'feed_unavailable'], ['nd-xx1', 'skip', 'feed_unavailable'],
   ]);
+});
+
+it('keeps missing XX partner stones up while other sold naturals are archived', () => {
+  // Live counts on 2026-12-24: 2,848 XX and 294 others missing, 5,886 listings in the group.
+  const partner = Array.from({ length: 2848 }, (_, i) => ({ handle: `nd-xx${i}` }));
+  const other = Array.from({ length: 3038 }, (_, i) => ({ handle: `nd-b${i}` }));
+  const catalog = [...partner, ...other];
+  const decisions = [...removals(partner), ...removals(other.slice(0, 294))];
+  const kept = keepMissingPartnerStones(decisions, catalog, new Set(['nd-b2000']));
+  expect(kept.size).toBe(2848);
+  expect(protectIncompleteDiamondFeeds(decisions, catalog, new Set(), new Set(), kept).size).toBe(0);
+  expect(decisions.filter(d => d.action === 'archive')).toHaveLength(294);
+  expect(decisions.some(d => d.action === 'archive' && d.handle.startsWith('nd-xx'))).toBe(false);
+});
+
+it('still trips the guard on another mass removal, measured without the kept XX stones', () => {
+  const partner = Array.from({ length: 2848 }, (_, i) => ({ handle: `nd-xx${i}` }));
+  const other = Array.from({ length: 1000 }, (_, i) => ({ handle: `nd-b${i}` }));
+  const catalog = [...partner, ...other];
+  const decisions = [...removals(partner), ...removals(other.slice(0, 201))];
+  const kept = keepMissingPartnerStones(decisions, catalog, new Set());
+  expect(protectIncompleteDiamondFeeds(decisions, catalog, new Set(), new Set(), kept).get('natural')).toContain('201/1000');
+  expect(decisions.every(d => d.action === 'skip')).toBe(true);
+});
+
+it('follows the feed again once it carries any XX stone', () => {
+  const decisions = removals([{ handle: 'nd-xx1' }]);
+  expect(keepMissingPartnerStones(decisions, [{ handle: 'nd-xx1' }], new Set(['nd-xx2'])).size).toBe(0);
+  expect(decisions[0]!.action).toBe('archive');
+});
+
+it('decides by the stone a listing carries, not its old address', () => {
+  const catalog = [{ handle: 'nd-b1', sourceStockRef: 'XX1' }, { handle: 'nd-xx2', sourceStockRef: 'B2' }];
+  expect([...keepMissingPartnerStones(removals(catalog), catalog, new Set())]).toEqual(['nd-b1']);
 });
