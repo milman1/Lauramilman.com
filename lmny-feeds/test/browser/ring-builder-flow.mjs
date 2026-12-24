@@ -317,6 +317,9 @@ console.log('PASS optional band variants, subtotal, responsive layout, checkout,
  await findDiamonds(p);
  assert.equal(await p.locator('.studio-refine').isVisible(), true);
  assert.equal(await p.locator('.studio-image').isVisible(), true);
+ assert.match(await p.locator('.studio-image').getAttribute('src'), /diamond\.jpg/);
+ assert.equal(await p.locator('.studio-media-bar small').textContent(), 'Diamond only');
+ await click(p,'studio-ring');
  assert.match(await p.locator('.studio-image').getAttribute('src'), /lmny-inspiration-oval\.webp/);
  assert.equal(await p.locator('.studio-media-bar small').textContent(), 'Setting inspiration');
  assert.equal(await p.locator('.studio-media-bar strong').textContent(), 'Oval solitaire');
@@ -610,6 +613,8 @@ for(const [origin,hue,label] of [['colored-lab','Pink','Fancy Pink'],['colored-n
  assert.equal(await p.locator('[data-scale="cut"]').isHidden(),true,'colored diamonds have no cut grade');
  await p.locator('[data-hue]').selectOption(hue);
  await p.locator('[data-results] .product').filter({hasText:label}).first().waitFor();
+ assert.equal(await p.locator('.studio-media-bar small').textContent(),'Diamond only');
+ assert.ok(await p.locator('.studio-visual img, .studio-visual video').count());
  assert.deepEqual(colorPages.slice(before),[[origin==='colored-natural',1],[origin==='colored-natural',2]]);
  assert.equal(await p.locator('[data-results] .product').count(),1,'only the available stone appears');
  assert.match(await p.locator('[data-results] .product').textContent(),new RegExp(label));
@@ -732,6 +737,41 @@ for(const width of [390,1440]){
  assert.equal(posts.at(-1).items[1].id,round.variants[0].id);
  cartItems=[];
  await p.close();
+}
+
+// A shape example is never a purchase selection, even when another cut
+// appears first in a multi-select search.
+for (const width of [390,1440]) {
+ const p=await newPage();
+ await p.setViewportSize({width,height:900});
+ await p.route('https://fixtures.supabase.co/**',r=>{
+  const q=new URL(r.request().url()).searchParams;
+  const shape=q.get('shape').split(',')[0];
+  const images=shape==='Asscher'?['https://images.test/broken.jpg','https://images.test/second.jpg']:[];
+  const stones=[{...baseStones[0],shape,stock_ref:'missing-media',image_urls:images,video_urls:[]}];
+  return r.fulfill({json:{stones,total:1,total_pages:1}});
+ });
+ await p.route('https://cdn.shopify.com/**',r=>r.fulfill({contentType:'image/png',body:Buffer.from(pixel.split(',')[1],'base64')}));
+ await p.route('https://images.test/broken.jpg',r=>r.abort());
+ await p.route('**/products/lg-missing-media*',r=>r.fulfill({status:404,body:''}));
+ const shapes=fs.readFileSync(repo+'/snippets/diamond-shape-order.liquid','utf8').trim().split('\n').pop().split(';').map(x=>x.split('|').pop().split(',')[0]);
+ for(const shape of width===390?shapes.slice(0,10):shapes){
+  await p.goto('https://lmny.test/pages/ring-builder?start=diamond&step=diamond&shape='+encodeURIComponent(shape));
+  await findDiamonds(p);
+  const img=p.locator('.studio-image');
+  if(shape==='Asscher'){
+   await p.locator('.studio-image[src$="second.jpg"]').waitFor();
+   assert.equal(await p.locator('.studio-media-bar small').textContent(),'Diamond only');
+  }else{
+   assert.equal(await p.locator('.studio-media-bar small').textContent(),'Shape example only',shape);
+   assert.equal(await img.count(),1,shape+' '+await p.locator('.studio-preview').innerText());
+   assert.match(await img.getAttribute('src'),/^https:\/\/cdn\.shopify\.com\//);
+  }
+  assert.ok(await img.isVisible(),shape);
+  assert.match(await p.locator('[data-studio-buy] a').getAttribute('href'),/lg-missing-media$/);
+ }
+ await p.close();
+ console.log('PASS diamond preview examples, broken image recovery and purchase identity at '+width);
 }
 await b.close();
 
