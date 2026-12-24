@@ -1,6 +1,6 @@
 {%- comment -%}
   Laura Milman New York — "You May Also Like"
-  4-up related products, same collection first (never a junk fallback across
+  Complementary house jewelry, then same-collection alternatives (never a junk fallback across
   the whole catalog). Renders nothing at all when there's nothing related.
 {%- endcomment -%}
 
@@ -26,8 +26,98 @@
     assign title = 'More Vintage & Pre-Owned Jewelry'
   endif
 
+  # Use the hand-picked gift edit for finished house jewelry only.
+  assign pairing_kinds = ''
+  assign matches = ''
+  assign memberships = product.collections | map: 'handle'
+  if high_jewelry == false and vintage != 'true' and watch != 'true' and product.vendor == 'Laura Milman New York'
+    unless product.tags contains 'ring-setting' or memberships contains 'ring-settings' or product.tags contains 'lmny-feed' or product.tags contains 'estate-feed' or product.tags contains 'antique-estate' or product.tags contains 'Pre-Owned' or product.tags contains 'Vintage'
+      assign kind = product.type | downcase | strip
+      if kind == 'other jewelry' and product.handle contains 'stud'
+        assign kind = 'earrings'
+      endif
+      case kind
+        when 'bracelet', 'bracelets', 'bangles'
+          assign pairing_kinds = 'necklace,earring'
+        when 'necklace', 'necklaces', 'pendant', 'pendants'
+          assign pairing_kinds = 'bracelet,earring'
+        when 'earrings', 'earring'
+          assign pairing_kinds = 'pendant,necklace,bracelet'
+        when 'ring', 'rings', 'engagement ring', 'engagement rings', 'wedding band', 'wedding bands'
+          assign pairing_kinds = 'earring,bracelet'
+      endcase
+      case product.handle
+        when 'lmny-paperclip-2-5-mm-pclip060', 'lmny-herringbone-2-8-mm-sf030'
+          assign matches = product.handle | append: '-bracelet'
+        when 'lmny-paperclip-2-5-mm-pclip060-bracelet', 'lmny-herringbone-2-8-mm-sf030-bracelet'
+          assign matches = product.handle | remove: '-bracelet'
+        when 'lab-grown-emerald-cut-diamond-halo-studs-1-72-ct-7606087'
+          assign matches = 'lab-grown-emerald-cut-diamond-bezel-solitaire-pendant-5312327'
+        when 'lab-grown-emerald-cut-diamond-bezel-solitaire-pendant-5312327'
+          assign matches = 'lab-grown-emerald-cut-diamond-halo-studs-1-72-ct-7606087'
+      endcase
+    endunless
+  endif
+
+  capture pair_grid
+    if pairing_kinds != blank
+      assign gift_edit = collections['gifts-by-occasion']
+      assign shown = 0
+      assign first_pass = 2
+      if matches != blank
+        assign first_pass = 1
+      endif
+      for pass in (first_pass..2)
+        for rec in gift_edit.products limit: 32
+          if rec.id == product.id or rec.available == false or rec.featured_image == blank or rec.vendor != 'Laura Milman New York'
+            continue
+          endif
+          if pass == 1 and rec.handle != matches
+            continue
+          elsif pass == 2 and rec.handle == matches
+            continue
+          endif
+          assign rec_kind = rec.type | downcase | strip | replace: 'bracelets', 'bracelet' | replace: 'earrings', 'earring' | replace: 'necklaces', 'necklace' | replace: 'pendants', 'pendant'
+          if rec.type == 'Other jewelry' and rec.handle contains 'stud'
+            assign rec_kind = 'earring'
+          endif
+          unless rec_kind == 'earring' or rec_kind == 'necklace' or rec_kind == 'bracelet' or rec_kind == 'pendant'
+            continue
+          endunless
+          unless pairing_kinds contains rec_kind
+            continue
+          endunless
+          capture rec_vintage
+            render 'product-is-vintage', product: rec
+          endcapture
+          capture rec_watch
+            render 'product-is-watch', product: rec
+          endcapture
+          if rec_vintage == 'true' or rec_watch == 'true' or rec.tags contains 'ring-setting' or rec.tags contains 'backvault-feed'
+            continue
+          endif
+          render 'product-card', product: rec
+          assign shown = shown | plus: 1
+          if shown >= limit
+            break
+          endif
+        endfor
+        if shown >= limit
+          break
+        endif
+      endfor
+    endif
+  endcapture
+  assign paired = false
+  if pair_grid contains 'product-card'
+    assign paired = true
+    assign title = 'Wear It With'
+  endif
+
   capture rec_grid
-    if rec_collection != blank
+    if paired
+      echo pair_grid
+    elsif rec_collection != blank
       assign shown = 0
       if high_jewelry
         assign current_type = product.type | downcase | strip
@@ -120,6 +210,8 @@
       <h2 class="section-title">{{ title | escape }}</h2>
       {%- if high_jewelry -%}
         <p class="product-recs__subtitle">Choose a piece to see its details or request a private viewing.</p>
+      {%- elsif paired -%}
+        <p class="product-recs__subtitle"><a href="{{ gift_edit.url }}">Shop gifts by occasion</a></p>
       {%- elsif section.settings.subtitle != blank -%}
         <p class="product-recs__subtitle">{{ section.settings.subtitle }}</p>
       {%- endif -%}
