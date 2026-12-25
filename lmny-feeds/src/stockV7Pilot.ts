@@ -5,7 +5,7 @@ import type { Publishable, StoneItem } from './types.js';
 
 export type PilotCandidate = Publishable & { item: StoneItem; collection: 'white' | 'fancy'; memo: boolean };
 export type PilotProduct = {
-  id: string; handle: string; status: string; tags: string[];
+  id: string; handle: string; status: string; tags: string[]; updatedAt?: string;
   supplier: { value: string } | null;
   lab: { value: string } | null;
   report: { value: string } | null;
@@ -96,7 +96,7 @@ export function pilotAction(c: PilotCandidate | undefined, p: PilotProduct | und
   return p.status === 'DRAFT' && valid ? 'activate' : 'hold';
 }
 
-export type StockAction = ReturnType<typeof pilotAction> | 'reprice';
+export type StockAction = ReturnType<typeof pilotAction> | 'reprice' | 'restore';
 /** Cost and retail can change without changing the tracked unit or publication. */
 export function fullStockAction(c: PilotCandidate | undefined,p: PilotProduct | undefined,
   expected:string,supplier:string,blocked:boolean):StockAction {
@@ -110,6 +110,36 @@ export function fullStockAction(c: PilotCandidate | undefined,p: PilotProduct | 
   if((hypothetical==='activate'||hypothetical==='maintain')&&
       (Number(v.price)!==c.priced.retailUsd || !cost || cost.currencyCode!=='USD' || Number(cost.amount)!==Number(c.item.costUsd.toFixed(2)))) return 'reprice';
   return action;
+}
+/** Stones must be on the Online Store. Shopify adds every product to Point of
+ * Sale by itself (2026-12-25), so that channel is allowed beside it; any other is not. */
+export function stockChannelsOk(published: readonly string[], online: string, pointOfSale: string | undefined): boolean {
+  return published.includes(online) && published.every(id => id === online || (!!pointOfSale && id === pointOfSale));
+}
+
+/** A few stones on a wrong channel are stock problems; many at once are a store
+ * setting, and archiving them would take the whole feed down. */
+export const STOCK_V7_MAX_CHANNEL_WITHDRAWALS = 25;
+
+/** Merchant approval 2026-12-25: put back the 3,633 in-stock stones this feed
+ * archived that morning because Shopify had added Point of Sale. The window
+ * names exactly those products. Any later write moves a product out of it, so a
+ * stone archived again, or archived before, is never revived by this. */
+export const STOCK_V7_RESTORE = {
+  from: '2026-12-25T13:36:00Z', to: '2026-12-25T14:44:00Z',
+  until: '2026-12-29T00:00:00Z', maxPerRun: 1200,
+} as const;
+export function restorable(p: PilotProduct | undefined, now: Date): boolean {
+  if (!p || p.status !== 'ARCHIVED' || !p.updatedAt || now >= new Date(STOCK_V7_RESTORE.until)) return false;
+  const at = Date.parse(p.updatedAt);
+  return at >= Date.parse(STOCK_V7_RESTORE.from) && at <= Date.parse(STOCK_V7_RESTORE.to);
+}
+/** A stone comes back only if it would pass every check for a new activation. */
+export function restoreAction(c: PilotCandidate | undefined, p: PilotProduct | undefined,
+  expected: string, supplier: string, blocked: boolean, now: Date): 'activate' | 'reprice' | 'hold' {
+  if (!restorable(p, now)) return 'hold';
+  const action = fullStockAction(c, { ...p!, status: 'DRAFT' }, expected, supplier, blocked);
+  return action === 'activate' || action === 'reprice' ? action : 'hold';
 }
 export function repriceVariant(c:PilotCandidate,p:PilotProduct){
   return {id:p.variants.nodes[0]!.id,price:c.priced.retailUsd.toFixed(2),inventoryItem:{cost:c.item.costUsd.toFixed(2)}};
@@ -128,6 +158,7 @@ export type FullMode = PilotMode | 'cycle';
 export function fullModeAllows(mode:FullMode,action:StockAction):boolean{
   if(action==='reprice')return true;
   if(mode==='cycle')return action!=='hold';
+  if(action==='restore')return false;
   return pilotModeAllows(mode,action);
 }
 export function pilotModeAllows(mode: PilotMode, action: ReturnType<typeof pilotAction>): boolean {
