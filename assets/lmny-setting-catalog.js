@@ -63,6 +63,7 @@ $('catalog').classList.add('waiting');$('catalog').hidden=false;$('source').text
   config=JSON.parse(doc.querySelector('[data-flow-config]').textContent);
   if(config.currency!=='USD')throw Error('USD required');
   const items=config.catalogPages>1?await fullSettings(config.catalogPath):config.settings.filter(x=>x.image&&x.setting&&x.available&&x.variants.some(v=>v.available&&v.price>0));
+  items.forEach(window.lmnySettingSizes);
   sets=items.map(s=>({handle:s.handle,title:s.title,shape:s.shape,images:s.images,image:s.image,video:s.videos?.[0],variants:s.variants.filter(v=>v.available&&v.price>0).map(v=>[v.options.join(' / '),v.price/100])}));
   $('source').textContent='Setting prices exclude the center diamond.';
  }catch{$('catalog').classList.remove('waiting');stage='error';track('error');$('source').textContent='The USD setting collection could not load. Please return to the current builder.';return}

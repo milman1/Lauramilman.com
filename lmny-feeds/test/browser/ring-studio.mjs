@@ -12,6 +12,11 @@ const settings=['oval-hidden-halo-engagement-ring-setting-in-18k-yellow-gold-0-0
   options:['6.25',metal],price:[147600,197600,172600][k],available:true
  }))
 }));
+// Keep the solitaire fallback fixture separate from the full metal selection.
+settings[2].title='Round Halo Engagement Ring Setting in 14K Yellow Gold';
+for(const karat of ['14K','18K']) for(const color of ['White','Rose']) {
+ settings[2].variants.push({options:['Made to order',karat+' '+color+' Gold'],price:karat==='14K'?147600:172600,available:true});
+}
 export async function testStudio(browser,flow){
  await checkStudioEntry(browser);
  for(const [width,height] of [[390,844],[1440,960]]){
@@ -99,6 +104,17 @@ export async function testStudio(browser,flow){
   assert.equal(await page.locator('#cards button').count(),3);
   assert.equal(await page.locator('#cards button').filter({hasText:'360° Preview'}).count(),3);
   await visit('?setting=other-round');await total('$2,076');
+  await press('sizes','6.25');
+  for(const k of ['14K','18K']){
+   if(k==='18K')await press('purity','18K Gold');
+   for(const color of ['White','Rose','Yellow']){
+    await press('swatches',color);
+    await total(k==='14K'?'$2,076':'$2,326');
+    assert.equal(await page.inputValue('#finger'),'6.25 / '+k+' '+color+' Gold');
+   }
+  }
+  await press('purity','Platinum');await total('$2,576');await fit();
+
   assert.match(await page.getAttribute('#product','href'),/other-round$/);
   await visit('?diamond=lg-pinned');await page.locator('#cards button').first().waitFor();
   assert.equal(await page.locator('#cards button').count(),2);

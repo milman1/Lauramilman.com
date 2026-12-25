@@ -629,6 +629,10 @@
             </div>
             <div class="product-option-row" data-option-group data-option-index="{{ forloop.index0 }}">
               {%- for value in option.values -%}
+                {%- if product.tags contains 'ring-setting' and value.name == 'Made to order' -%}
+                  <input type="hidden" name="properties[Ring size]" data-setting-size disabled>
+                  {%- continue -%}
+                {%- endif -%}
                 {%- assign is_active = false -%}
                 {%- if current_variant.options[forloop.parentloop.index0] == value -%}
                   {%- assign is_active = true -%}
