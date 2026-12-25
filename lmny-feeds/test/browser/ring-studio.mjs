@@ -13,6 +13,7 @@ const settings=['oval-hidden-halo-engagement-ring-setting-in-18k-yellow-gold-0-0
  }))
 }));
 export async function testStudio(browser,flow){
+ await checkStudioEntry(browser);
  for(const [width,height] of [[390,844],[1440,960]]){
   const page=await browser.newPage({viewport:{width,height},isMobile:width<600,hasTouch:width<600});
   const errors=[];
@@ -114,4 +115,36 @@ export async function testStudio(browser,flow){
   await page.close();
   console.log('PASS Ring Studio '+width+'x'+height);
  }
+}
+
+async function checkStudioEntry(browser){
+ const page=await browser.newPage();
+ const css=['lmny-home.css','lmn-home.css'].map(name=>read('assets/'+name).toString()).join('\n');
+ const index=read('templates/index.json').toString();
+ const sections=JSON.parse(index.slice(index.indexOf('{'))).sections;
+ const panel=(name)=>read('sections/lmn-'+name+'.liquid').toString()
+  .split('<section ')[1].split('<div class="lmn-head')[0].split('</section>')[0]
+  .replace(/\{%[- ]*render 'lmh-img'.*?%\}/g,()=>'<img alt="" src="data:image/'+(name==='studio'?'webp':'jpeg')+';base64,'+read('assets/'+(name==='studio'?'home-rings-model.webp':'fine-jewelry-model-earrings.jpg')).toString('base64')+'">')
+  .replace(/\{\{ st\.(\w+)[^}]*\}\}/g,(_,key)=>sections[name].settings[key]||'')
+  .replace(/\{%.*?%\}|\{\{.*?\}\}/g,'');
+ await page.setContent('<!doctype html><style>body{margin:0}'+css+'</style><section '+panel('studio')+'</section><section '+panel('edit')+'</div></section>');
+ for(const width of [390,990,1466,1920]){
+  await page.setViewportSize({width,height:900});
+  const [studio,edit]=await page.locator('.lmn-high').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
+  const gap=edit.top-studio.bottom;
+  if(width>=990){
+   assert.equal(studio.width,width);assert.equal(edit.width,width);assert.equal(gap,24);
+   assert.equal((await page.locator('.lmn-studio .lmn-high__photo').boundingBox()).width,width/2);
+  }else{
+   assert.equal(studio.width,width-40);assert.equal(gap,128);
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  if(width===390||width===1466){
+   await page.evaluate(()=>scrollTo(0,document.querySelector('.lmn-high:not(.lmn-studio)').offsetTop-350));
+   const shot=await page.screenshot({type:'jpeg',quality:55});
+   console.log('ENTRY-'+width+' '+shot.toString('base64').match(/.{1,6000}/g).join('\n')+'\nEND-ENTRY');
+  }
+  console.log('PASS homepage Studio',width,studio.width,gap);
+ }
+ await page.close();
 }
