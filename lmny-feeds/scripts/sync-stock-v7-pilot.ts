@@ -7,7 +7,7 @@ import { fetchStockV7Rows, planStockV7, stockV7ImageHostnames } from '../src/fee
 import { contentHashFor, handleForRef } from '../src/product.js';
 import { ShopifyClient, downloadJsonl, exchangeClientCredentials } from '../src/shopify.js';
 import { dualWriteStones, supabaseConfigured } from '../src/supabase-stones.js';
-import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, fullStockAction, fullModeAllows, orderConflictCheck, repriceVariant, pilotDraft, pilotHandle, pilotReport, ownedPilot, pilotModeAllows, type FullMode, type PilotProduct } from '../src/stockV7Pilot.js';
+import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, fullStockAction, fullModeAllows, orderConflictCheck, repriceVariant, restoreAction, stockChannelsOk, STOCK_V7_MAX_CHANNEL_WITHDRAWALS, STOCK_V7_RESTORE, pilotDraft, pilotHandle, pilotReport, ownedPilot, pilotModeAllows, type FullMode, type PilotCandidate, type PilotProduct, type StockAction } from '../src/stockV7Pilot.js';
 import { STOCK_V7_PILOT_TAG } from '../src/stockV7Ownership.js';
 
 const domain = process.env.SHOPIFY_STORE_DOMAIN ?? '';
@@ -19,7 +19,7 @@ const approved = (full ? process.env.STOCK_V7_FULL_LIVE : process.env.STOCK_V7_P
 const scope = process.env.STOCK_V7_PILOT_ALLOWLIST ?? '';
 let mediaHosts = new Set((process.env.STOCK_V7_MEDIA_HOSTS ?? '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
 const mediaHostsConfigured = mediaHosts.size > 0;
-const fields = `id handle status tags
+const fields = `id handle status tags updatedAt
   supplier: metafield(namespace:"$app",key:"supplier"){value}
   lab: metafield(namespace:"lmny_feed",key:"lab"){value}
   report: metafield(namespace:"lmny_feed",key:"cert_number"){value}
@@ -168,6 +168,7 @@ async function main(): Promise<void> {
   const own = new Map(current.map(p=>[p.variants.nodes[0]!.sku,p]));
   if (own.size !== current.length) throw new Error('Duplicate pilot product identity');
 
+  const startedAt = new Date();
   const sold = await allocations(shop, conflict);
   const snapshot = await bulk(shop,`{products(query:"product_type:'Lab-Grown Diamond' OR tag:'colored-stone-feed'"){edges{node{handle ${reports}}}}}`);
   if (snapshot.length < 50_000) throw new Error('Pilot catalog snapshot falls below completeness floor');
@@ -186,19 +187,24 @@ async function main(): Promise<void> {
     const duplicates = [...(catalog.get(expected)??[])].some(handle=>handle!==product?.handle);
     const handleCollision = !product && !!offer && handles.has(pilotHandle(offer));
     const blocked = duplicates || handleCollision || sold.refs.has(ref) || sold.reports.has(expected);
-    return {ref,expected,offer,product,blocked,action:full?fullStockAction(offer,product,expected,supplier,blocked):pilotAction(offer,product,expected,supplier,blocked)};
+    let action:StockAction=full?fullStockAction(offer,product,expected,supplier,blocked):pilotAction(offer,product,expected,supplier,blocked);
+    if(full&&action==='hold'&&restoreAction(offer,product,expected,supplier,blocked,startedAt)!=='hold')action='restore';
+    return {ref,expected,offer,product,blocked,action};
   });
+  // Bounded so the hourly job is not held for hours; the next runs take the rest.
+  let restores=0, restoresLeft=0;
+  for(const p of plan)if(p.action==='restore'&&++restores>STOCK_V7_RESTORE.maxPerRun){p.action='hold';restoresLeft++;}
   // A full dry run validates each new/reviewed image, not just its URL suffix.
   let imageHolds=0;
   if (full) {
-    const mediaPlan=plan.filter(p=>p.action==='draft'||p.action==='activate'||p.action==='reprice');
+    const mediaPlan=plan.filter(p=>p.action==='draft'||p.action==='activate'||p.action==='reprice'||p.action==='restore');
     for(let i=0;i<mediaPlan.length;i+=12){
       await Promise.all(mediaPlan.slice(i,i+12).map(async p=>{
         if (!await imageReadable(p.offer?.item.imageUrls[0])) { p.action=p.product?.status==='ACTIVE'?'archive':'hold'; imageHolds++; }
       }));
     }
   }
-  const counts = Object.fromEntries(['draft','activate','archive','maintain','hold','reprice'].map(a=>[a,plan.filter(p=>p.action===a).length]));
+  const counts = Object.fromEntries(['draft','activate','archive','maintain','hold','reprice','restore'].map(a=>[a,plan.filter(p=>p.action===a).length]));
   const holdReasons: Record<string, number> = {};
   for (const hold of planned.holds) holdReasons[hold.reason] = (holdReasons[hold.reason] ?? 0) + 1;
   const ready = plan.filter(p => p.action === 'draft' || p.action === 'activate');
@@ -207,13 +213,14 @@ async function main(): Promise<void> {
     fancyCandidates:planned.candidates.filter(c=>c.collection==='fancy').length,
     whiteReady:ready.filter(p=>p.offer?.collection==='white').length,
     fancyReady:ready.filter(p=>p.offer?.collection==='fancy').length,
-    sourceHolds:planned.holds.length,sourceHoldReasons:holdReasons,imageHolds,plan:counts}));
+    sourceHolds:planned.holds.length,sourceHoldReasons:holdReasons,imageHolds,restoresLeft,plan:counts}));
   if (!approved || !mode) return;
   if (full && counts.archive > Math.max(25,Math.floor(current.filter(p=>p.status==='ACTIVE').length * 0.20)))
     throw new Error('Full stock withdrawal exceeds safety cap; no writes');
   await writeFile(join(tmpdir(),`stock-v7-${mode}-plan.json`),JSON.stringify(plan.map(p=>({ref:p.ref,expected:p.expected,id:p.product?.id,action:p.action}))),{mode:0o600,flag:'w'});
   const sb = supabaseConfigured();
-  const online = (await shop.publicationIdsByName(['Online Store'])).ids.get('Online Store');
+  const channels = (await shop.publicationIdsByName(['Online Store','Point of Sale'])).ids;
+  const online = channels.get('Online Store'), pointOfSale = channels.get('Point of Sale');
   const location = await shop.primaryLocationId();
   if (!online || !location || !sb) throw new Error('Pilot requires Online Store, inventory location and live search configuration');
   const active = new Map<string, string>();
@@ -238,7 +245,7 @@ async function main(): Promise<void> {
       nodes:{publication:{id:string}}[];pageInfo:{hasNextPage:boolean}}}|null}>(findPublication,{id});
     const p=r.product, published=p?.resourcePublicationsV2;
     return p?.status==='ACTIVE'&&!!p.onlineStoreUrl&&published?.pageInfo.hasNextPage===false&&
-      published.nodes.length===1&&published.nodes[0]?.publication.id===online;
+      stockChannelsOk(published.nodes.map(n=>n.publication.id),online!,pointOfSale);
   }
   async function activePhoto(id:string):Promise<string> {
     const confirmed=await readProduct(shop,id);
@@ -246,8 +253,34 @@ async function main(): Promise<void> {
     if (!url || new URL(url).hostname !== 'cdn.shopify.com') throw new Error('Pilot image did not resolve to the Shopify CDN');
     return url;
   }
+  async function reprice(id:string,offer:PilotCandidate,fresh:PilotProduct):Promise<void>{
+    const result=await shop.gql<{productVariantsBulkUpdate:{userErrors:unknown[]}}>(
+      'mutation($id:ID!,$variants:[ProductVariantsBulkInput!]!){productVariantsBulkUpdate(productId:$id,variants:$variants,allowPartialUpdates:false){userErrors{field message}}}',
+      {id,variants:[repriceVariant(offer,fresh)]});
+    if(result.productVariantsBulkUpdate.userErrors.length)throw new Error('Stock repricing failed');
+    const errors=await shop.setMetafields([{ownerId:id,namespace:'$app',key:'cost_cents',type:'number_integer',value:String(Math.round(offer.item.costUsd*100))}]);
+    if(errors.length)throw new Error('Stock private cost readback update failed');
+  }
+  async function publishAndVerify(id:string):Promise<string>{
+    let published = false;
+    for (let attempt = 0; attempt < 3 && !published; attempt++) {
+      if ((await shop.publishToChannels(id,[online!])).length) throw new Error('Pilot Online Store publication not verified');
+      published = await verifyPublication(id);
+      if (!published) await sleep(2000);
+    }
+    if (!published) throw new Error('Pilot Online Store publication not verified');
+    for (let attempt = 0; ; attempt++) {
+      try { return await activePhoto(id); }
+      catch (error) {
+        if (attempt === 2) throw error;
+        await sleep(2000);
+      }
+    }
+  }
+  const wrongChannel:string[]=[];
+  let restored=0;
   for(const p of plan){
-    if (full ? !fullModeAllows(mode,p.action) : (mode==='cycle'||p.action==='reprice'||!pilotModeAllows(mode,p.action))) continue;
+    if (full ? !fullModeAllows(mode,p.action) : (mode==='cycle'||p.action==='reprice'||p.action==='restore'||!pilotModeAllows(mode,p.action))) continue;
     // Full-catalog dispatches may run for minutes. Refresh inventory and allocation
     // evidence at bounded write intervals; never use yesterday's dry-run results.
     if (full) {
@@ -274,7 +307,7 @@ async function main(): Promise<void> {
       }
       continue;
     }
-    if(full && (p.action==='draft'||p.action==='activate'||p.action==='reprice') && !await imageReadable(postRead?.item.imageUrls[0])){
+    if(full && (p.action==='draft'||p.action==='activate'||p.action==='reprice'||p.action==='restore') && !await imageReadable(postRead?.item.imageUrls[0])){
       if(p.product?.status==='ACTIVE'&&pilotReport(p.product)===p.expected){
         if((await shop.archiveProduct(p.product.id,'temporarily_unavailable')).length||
           (await readProduct(shop,p.product.id)).status!=='ARCHIVED')throw new Error('Stock image withdrawal not verified');
@@ -298,22 +331,7 @@ async function main(): Promise<void> {
         'mutation($input:ProductUpdateInput!){productUpdate(product:$input){userErrors{field message}}}',{input:{id,status:'ACTIVE'}});
       if(activation.productUpdate.userErrors.length) throw new Error('Pilot activation failed');
       try{
-        let published = false;
-        for (let attempt = 0; attempt < 3 && !published; attempt++) {
-          if ((await shop.publishToChannels(id,[online])).length) throw new Error('Pilot Online Store publication not verified');
-          published = await verifyPublication(id);
-          if (!published) await new Promise(resolve => setTimeout(resolve, 2000));
-        }
-        if (!published) throw new Error('Pilot Online Store publication not verified');
-        let photo = '';
-        for (let attempt = 0; attempt < 3 && !photo; attempt++) {
-          try { photo = await activePhoto(id); }
-          catch (error) {
-            if (attempt === 2) throw error;
-            await new Promise(resolve => setTimeout(resolve, 2000));
-          }
-        }
-        active.set(p.ref, photo);
+        active.set(p.ref, await publishAndVerify(id));
       }catch(error){
         const reason = error instanceof Error && /^Pilot |^Stock /.test(error.message)
           ? error.message.replace(/https?:\/\/\S+/g, '[url]')
@@ -321,18 +339,36 @@ async function main(): Promise<void> {
         if((await shop.draftProduct(id)).length) throw new Error('Pilot publication and rollback failed: inspect the product now');
         throw new Error(`${reason}; reverted to draft`);
       }
+    }else if(p.action==='restore'&&p.offer&&p.product){
+      const id=p.product.id;
+      const check=(row:PilotProduct)=>restoreAction(p.offer,row,p.expected,supplier,p.blocked,startedAt);
+      let fresh=await readProduct(shop,id);
+      const first=check(fresh);
+      if(first==='hold')continue;
+      if(first==='reprice'){
+        await reprice(id,p.offer,fresh);
+        // The price write moved it out of the restore window; keep the approved time.
+        fresh={...await readProduct(shop,id),updatedAt:fresh.updatedAt};
+        if(check(fresh)!=='activate')throw new Error('Stock restore reprice readback failed');
+      }
+      const activation=await shop.gql<{productUpdate:{userErrors:unknown[]}}>(
+        'mutation($input:ProductUpdateInput!){productUpdate(product:$input){userErrors{field message}}}',{input:{id,status:'ACTIVE',
+          metafields:[{namespace:'$app',key:'stone_availability',type:'single_line_text_field',value:'confirmed'}]}});
+      if(activation.productUpdate.userErrors.length)throw new Error('Stock restore failed');
+      try{
+        active.set(p.ref,await publishAndVerify(id));
+        restored++;
+      }catch{
+        if((await shop.archiveProduct(id,'temporarily_unavailable')).length)throw new Error('Stock restore and rollback failed: inspect the product now');
+        throw new Error('Stock restore not verified; archived again');
+      }
     }else if(p.action==='reprice'&&p.product&&p.offer){
       const id=p.product.id;
       const fresh=await readProduct(shop,id);
       if(fullStockAction(p.offer,fresh,p.expected,supplier,p.blocked)!=='reprice') continue;
       if(fresh.status==='ACTIVE'&&!await verifyPublication(id))throw new Error('Stock channel mismatch before repricing');
       if(fresh.status==='DRAFT'&&!await verifyUnpublished(id))throw new Error('Published draft before repricing');
-      const result=await shop.gql<{productVariantsBulkUpdate:{userErrors:unknown[]}}>(
-        'mutation($id:ID!,$variants:[ProductVariantsBulkInput!]!){productVariantsBulkUpdate(productId:$id,variants:$variants,allowPartialUpdates:false){userErrors{field message}}}',
-        {id,variants:[repriceVariant(p.offer,fresh)]});
-      if(result.productVariantsBulkUpdate.userErrors.length)throw new Error('Stock repricing failed');
-      const errors=await shop.setMetafields([{ownerId:id,namespace:'$app',key:'cost_cents',type:'number_integer',value:String(Math.round(p.offer.item.costUsd*100))}]);
-      if(errors.length)throw new Error('Stock private cost readback update failed');
+      await reprice(id,p.offer,fresh);
       const verified=await readProduct(shop,id);
       const expectedAction=fresh.status==='ACTIVE'?'maintain':'activate';
       if(fullStockAction(p.offer,verified,p.expected,supplier,false)!==expectedAction)throw new Error('Reprice readback failed');
@@ -343,11 +379,16 @@ async function main(): Promise<void> {
     }else if(p.action==='maintain'&&p.product){
       if(await verifyPublication(p.product.id))active.set(p.ref,await activePhoto(p.product.id));
       else if(full){
-        // Channel mismatch cannot remain available in this source.
-        if((await shop.archiveProduct(p.product.id,'temporarily_unavailable')).length||
-          (await readProduct(shop,p.product.id)).status!=='ARCHIVED')throw new Error('Stock channel withdrawal not verified');
+        wrongChannel.push(p.product.id);
+        if(wrongChannel.length>STOCK_V7_MAX_CHANNEL_WITHDRAWALS)
+          throw new Error('Stock channel mismatch on many stones: a store channel setting changed; none archived for it');
       }
     }
+  }
+  // Channel mismatch cannot remain available in this source.
+  for(const id of wrongChannel){
+    if((await shop.archiveProduct(id,'temporarily_unavailable')).length||
+      (await readProduct(shop,id)).status!=='ARCHIVED')throw new Error('Stock channel withdrawal not verified');
   }
   // White catalog search uses existing Supabase stones; fancy uses its Shopify collection.
   // Restrict all Supabase writes to exact pilot refs. No writes for other sources.
@@ -362,7 +403,7 @@ async function main(): Promise<void> {
     });
     if(!body.ok)throw new Error('Pilot search availability withdrawal failed');
   }
-  console.log(JSON.stringify({verifiedOnlineStore:active.size,whiteSearchRows:publishable.length}));
+  console.log(JSON.stringify({verifiedOnlineStore:active.size,whiteSearchRows:publishable.length,restored,restoresLeft,channelWithdrawals:wrongChannel.length}));
 }
 
 main().catch((error: unknown)=>{

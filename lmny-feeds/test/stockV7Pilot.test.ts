@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, fullStockAction, fullModeAllows, orderConflictCheck, repriceVariant, pilotDraft, pilotHandle, pilotModeAllows, type PilotCandidate, type PilotProduct } from '../src/stockV7Pilot.js';
+import { pilotAction, pilotAllowlist, fullStockScope, protectedReportKeys, fullStockAction, fullModeAllows, orderConflictCheck, repriceVariant, restorable, restoreAction, stockChannelsOk, pilotDraft, pilotHandle, pilotModeAllows, type PilotCandidate, type PilotProduct } from '../src/stockV7Pilot.js';
 import { sourceHealthy } from '../src/labListingContinuity.js';
 import { missingChannelQuery } from '../src/channelCatchUp.js';
 import { ownsLgd } from '../src/lgd-color/catalog.mjs';
@@ -80,6 +80,47 @@ describe('full stock v7 intake',()=>{
     expect(protectedReportKeys('NONE',true)).toEqual([]);
     expect(protectedReportKeys(expected,true)).toEqual([expected]);
     expect(()=>protectedReportKeys('NONE,'+expected,true)).toThrow();
+  });
+});
+
+describe('store channels',()=>{
+  it('accepts Point of Sale beside the Online Store and nothing else',()=>{
+    expect(stockChannelsOk(['web'],'web','pos')).toBe(true);
+    expect(stockChannelsOk(['web','pos'],'web','pos')).toBe(true);
+    expect(stockChannelsOk(['pos'],'web','pos')).toBe(false);
+    expect(stockChannelsOk([],'web','pos')).toBe(false);
+    expect(stockChannelsOk(['web','google'],'web','pos')).toBe(false);
+    expect(stockChannelsOk(['web','pos'],'web',undefined)).toBe(false);
+  });
+});
+
+describe('restore of the stones archived on 2026-12-25',()=>{
+  const now=new Date('2026-12-25T20:00:00Z');
+  const archived=(updatedAt='2026-12-25T14:39:27Z',quantity=1)=>{
+    const p={...product('ARCHIVED',quantity),updatedAt};
+    p.variants.nodes[0]!.inventoryItem.unitCost={amount:'250.00',currencyCode:'USD'};
+    return p;
+  };
+  it('restores only products archived in the approved window, until it expires',()=>{
+    expect(restorable(archived(),now)).toBe(true);
+    expect(restorable(archived('2026-12-25T10:27:02Z'),now)).toBe(false);
+    expect(restorable(archived('2026-12-25T19:30:00Z'),now)).toBe(false);
+    expect(restorable({...archived(),status:'ACTIVE'},now)).toBe(false);
+    expect(restorable(archived(),new Date('2026-12-29T00:00:00Z'))).toBe(false);
+  });
+  it('needs current stock, report, price and no sale or duplicate',()=>{
+    expect(restoreAction(candidate,archived(),expected,supplier,false,now)).toBe('activate');
+    expect(restoreAction(candidate,archived(),expected,supplier,true,now)).toBe('hold');
+    expect(restoreAction(undefined,archived(),expected,supplier,false,now)).toBe('hold');
+    expect(restoreAction(candidate,archived(undefined,0),expected,supplier,false,now)).toBe('hold');
+    expect(restoreAction(candidate,archived(),expected,'Other supplier',false,now)).toBe('hold');
+    const stale=archived();stale.variants.nodes[0]!.price='500.00';
+    expect(restoreAction(candidate,stale,expected,supplier,false,now)).toBe('reprice');
+  });
+  it('runs only in the recurring full mode',()=>{
+    expect(fullModeAllows('cycle','restore')).toBe(true);
+    expect(fullModeAllows('maintain','restore')).toBe(false);
+    expect(fullModeAllows('activate','restore')).toBe(false);
   });
 });
 

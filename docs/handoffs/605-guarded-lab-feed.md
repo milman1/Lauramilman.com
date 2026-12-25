@@ -48,3 +48,17 @@ or channel catch-up. Full mode and all live writes are off by default.
   remains maintain/withdraw only.
 - Deployment status: code review/CI pending; no new Shopify write, no new
   publication, no main or production flag changes in this branch.
+
+## 2026-12-25: Point of Sale and the one-time restore
+
+- Shopify added its Point of Sale channel to every product around 07:10 UTC.
+  The sync required the Online Store and no other channel, so its 13:17 UTC run
+  archived all 3,633 active stones. They were in stock and correctly priced.
+- Point of Sale is now allowed beside the Online Store. Any other channel is
+  still a mismatch, archived at the end of the run, and only when at most 25
+  stones have it. More than that stops the run with an error and archives none.
+- Merchant approval 2026-12-25: restore those stones. `STOCK_V7_RESTORE` names
+  them by their last-changed time, expires 2026-12-29, and handles up to 1,200
+  per run. Each must pass the checks for a new activation: current supplier
+  stock, same report, quantity 1, no order or duplicate, a readable photo, and
+  the current price. Stones archived at any other time stay archived.
