@@ -1,5 +1,15 @@
 /* Interactive design study. Stone optics use a normalized, faceted brilliant
    with a shape-specific outline. Dimensions are illustrative. */
+// New alloys have one purchasable variant each. Keep its actual ID and
+// price for every supported numerical size. Checkout records Ring size.
+window.lmnySettingSizes = p => {
+ if (!p.setting || !p.variants?.some(v => v.options[0] === 'Made to order')) return;
+ const sizes = [...new Set(p.variants.map(v => v.options[0]).filter(x => Number(x)>0))];
+ if (p.options?.[0]) p.options[0].values = sizes;
+ p.variants = p.variants.flatMap(v => v.options[0] === 'Made to order'
+   ? sizes.map(size => ({...v, options:[size,v.options[1]], madeToSize:true}))
+   : [v]);
+};
 window.ringModel=canvas=>{
  const ctx=canvas.getContext('2d'),{PI:pi,sin,cos,sqrt,hypot,max,min,abs}=Math,turn=2*pi;
  if(!ctx)return null;

@@ -170,6 +170,18 @@ function formLineProperties(form) {
 
   var optionGroups = form.querySelectorAll('[data-option-group]');
 
+  var settingSize = form.querySelector('[data-setting-size]');
+  if (settingSize && !settingSize.parentElement.querySelector('.active')) {
+    // A deep link to a made-to-order metal still needs a numeric size.
+    settingSize.parentElement.previousElementSibling.querySelector('span').textContent = 'Choose size';
+    form.addEventListener('submit', function (event) {
+      if (!settingSize.parentElement.querySelector('.active')) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        settingSize.parentElement.querySelector('button').focus();
+      }
+    }, true);
+  }
   optionGroups.forEach(function (group) {
     var buttons = group.querySelectorAll('.product-option-btn');
     var hiddenInput = group.querySelector('input[type="hidden"]');
@@ -246,6 +258,17 @@ function formLineProperties(form) {
       if (matches) matchedVariant = option;
     });
 
+    if (settingSize) {
+      if (selectedOptions.length !== optionGroups.length) return;
+      if (!matchedVariant) {
+        matchedVariant = Array.from(variantOptions).find(function (option) {
+          var opts = JSON.parse(option.dataset.options || '[]');
+          return opts[0] === 'Made to order' && opts[1] === selectedOptions[1];
+        });
+      }
+      settingSize.disabled = !matchedVariant || JSON.parse(matchedVariant.dataset.options)[0] !== 'Made to order';
+      settingSize.value = selectedOptions[0];
+    }
     if (matchedVariant) {
       variantSelect.value = matchedVariant.value;
       var available = matchedVariant.dataset.available === 'true';

@@ -12,6 +12,9 @@ const settings=['oval-hidden-halo-engagement-ring-setting-in-18k-yellow-gold-0-0
   options:['6.25',metal],price:[147600,197600,172600][k],available:true
  }))
 }));
+for(const karat of ['14K','18K']) for(const color of ['White','Rose']) {
+ settings[2].variants.push({options:['Made to order',karat+' '+color+' Gold'],price:karat==='14K'?147600:172600,available:true});
+}
 export async function testStudio(browser,flow){
  await checkStudioEntry(browser);
  for(const [width,height] of [[390,844],[1440,960]]){
@@ -94,6 +97,16 @@ export async function testStudio(browser,flow){
   assert.equal(await page.getAttribute('#turn','aria-pressed'),'false');
   await page.click('#spin');await page.locator('#model').waitFor();
   await page.click('#photo');await page.locator('#visual img').waitFor();
+  await press('sizes','6.25');
+  for(const k of ['14K','18K']){
+   if(k==='18K')await press('purity','18K Gold');
+   for(const color of ['White','Rose','Yellow']){
+    await press('swatches',color);
+    await total(k==='14K'?'$2,076':'$2,326');
+    assert.equal(await page.inputValue('#finger'),'6.25 / '+k+' '+color+' Gold');
+   }
+  }
+  await press('purity','Platinum');await total('$2,576');await fit();
   assert.match(await page.getAttribute('#product','href'),/other-round$/);
   await visit('?start=setting');await page.locator('#cards button').first().waitFor();
   assert.equal(await page.locator('#cards button').count(),3);

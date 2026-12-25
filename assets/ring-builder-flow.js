@@ -58,6 +58,7 @@
     const sentBox = root.querySelector('[data-ring-sent]');
     const shapeSource = root.querySelector('[data-diamond-filter-template]');
     const shapeDoc = new DOMParser().parseFromString(shapeSource ? shapeSource.innerHTML : '', 'text/html');
+    if (window.lmnySettingSizes) cfg.settings.forEach(window.lmnySettingSizes);
     const listedShapes = [...shapeDoc.querySelectorAll('.lm-shape__name')].map(el => el.textContent.trim()).filter(Boolean);
     const shapeTokens = [...shapeDoc.querySelectorAll('.lm-shape input')].flatMap(input => String(input.value).toLowerCase().split(',')).map(value => value.trim()).filter(Boolean);
     const shapes = [...new Set(listedShapes.concat((cfg.settings || []).map(product => String(product.shape || '')).filter(Boolean)))];
@@ -345,6 +346,7 @@
       if (!handlePattern.test(handle || '')) throw new Error(t('unavailable'));
       const p = await request(route('products/' + handle + '?view=ring-flow-data'), { cache: 'no-store', headers: { Accept: 'text/html' } });
       if (p.handle !== handle || !p.available || !Array.isArray(p.variants) || !p.variants.some(v => v.available && Number.isFinite(v.price) && v.price > 0)) throw new Error(t('unavailable'));
+      window.lmnySettingSizes?.(p);
       if (p.band && !p.options.some(isBandSize)) {
         p.options.push({ name: 'Requested US ring size', property: 'Ring size', values: Array.from({length:21}, (_, i) => String(3 + i / 2)) });
       }
@@ -3259,7 +3261,7 @@
     async function cart() { return request(route('cart.js')); }
     function groupLines(c, group = state.group) { return (c.items || []).filter(item => item.properties?._lm_ring_id === group); }
     function completeGroup(lines, variant, stone) {
-      return lines.length === 2 + chosenBands().length && chosenBands().every(b => b.variant && lines.some(i => Number(i.variant_id || i.id) === Number(b.variant.id) && i.quantity === 1 && Number(i.properties?._lm_band_slot || 0) === b.slot && bandPropertiesMatch(b, i))) && lines.some(i => Number(i.variant_id || i.id) === Number(variant.id) && i.quantity === 1) && lines.some(i => Number(i.variant_id || i.id) === Number(stone.variant) && i.quantity === 1);
+      return lines.length === 2 + chosenBands().length && chosenBands().every(b => b.variant && lines.some(i => Number(i.variant_id || i.id) === Number(b.variant.id) && i.quantity === 1 && Number(i.properties?._lm_band_slot || 0) === b.slot && bandPropertiesMatch(b, i))) && lines.some(i => Number(i.variant_id || i.id) === Number(variant.id) && i.quantity === 1 && (!variant.madeToSize || (i.properties?.Metal === variant.options[1] && i.properties?.['Ring size'] === (state.size === 'unsure' ? t('not_sure') : state.size)))) && lines.some(i => Number(i.variant_id || i.id) === Number(stone.variant) && i.quantity === 1);
     }
     async function removeGroup(lines) {
       if (!lines.length) return;

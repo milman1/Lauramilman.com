@@ -3,7 +3,7 @@ import fs from 'node:fs';import assert from 'node:assert/strict';
 const repo = new URL('../../../', import.meta.url).pathname.replace(/\/$/, '');
 const fixtures=JSON.parse(fs.readFileSync(new URL('./ring-flow-fixtures.json',import.meta.url),'utf8'));
 const settings=fixtures.settings,baseStones=fixtures.stones,raw=fixtures.diamonds;
-{const round=fixtures.settings.find(p=>p.shape==='Round');const white=structuredClone(round);white.handle='round-white-setting';white.title='Round setting in White Gold';white.options[1].values=['14K White Gold'];white.variants=white.variants.filter(v=>v.options[1]==='14K Yellow Gold').map(v=>({...v,id:v.id+500000,price:v.price+5000,options:[v.options[0],'14K White Gold']}));white.videos=['https://media.example/setting.mp4'];settings.push(white);}
+{const round=fixtures.settings.find(p=>p.shape==='Round');const white=structuredClone(round);white.handle='round-white-setting';white.title='Round setting in White Gold';white.options[1].values=['14K White Gold'];white.variants=white.variants.filter(v=>v.options[1]==='14K Yellow Gold').map(v=>({...v,id:v.id+500000,price:v.price+5000,options:[v.options[0],'14K White Gold']}));white.options[1].values.push('18K Rose Gold');white.options[0].values.push('Made to order');white.variants.push({id:88774455,available:true,price:172600,options:['Made to order','18K Rose Gold']});white.videos=['https://media.example/setting.mp4'];settings.push(white);}
 baseStones.forEach(s=>{s.measurements='8.25 X 5.60 X 3.54';});
 const cfg={settings,copy:JSON.parse(fs.readFileSync(repo+'/locales/en.default.json','utf8').replace(/^\s*\/\*[\s\S]*?\*\//, '')).ring_flow,apiBase:'https://fixtures.supabase.co/functions/v1/diamonds',apiKey:'',root:'/',cartUrl:'/cart',contact:'/pages/contact',appointment:'/pages/private-clients',virtualMeeting:'https://calendly.com/hello-lauramilman/virtual-meeting',sizeGuide:'/pages/ring-size-guide',currency:'USD'};
 cfg.inspiration=Object.fromEntries(['oval','round','emerald','pear'].map(name=>[name,'/assets/lmny-inspiration-'+name+'.webp']));
@@ -725,7 +725,7 @@ for(const width of [390,1440]){
  await findDiamonds(p);await click(p,'quick-0');
  await p.waitForURL(u=>u.searchParams.get('view')==='ring-studio'&&!!u.searchParams.get('diamond'));
  await p.addInitScript({path:repo+'/assets/lmny-ring-model.js'});
- const shared={v:1,setting:'round-white-setting',diamond:'lg-round-test',size:'6.5',options:['','14K White Gold'],engraving:'',font:'block',date:'',bands:[]};
+ const shared={v:1,setting:'round-white-setting',diamond:'lg-round-test',size:'6.5',options:['','18K Rose Gold'],engraving:'',font:'block',date:'',bands:[]};
  await p.goto('https://lmny.test/pages/ring-builder?setting=round-white-setting&diamond=lg-round-test&step=review#build='+encodeURIComponent(JSON.stringify(shared)));
  await p.locator('[data-field="size"]').waitFor();
  assert.equal(await p.inputValue('[data-field="size"]'),'6.5');
@@ -734,6 +734,8 @@ for(const width of [390,1440]){
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await click(p,'review-add');await p.waitForURL('**/cart');
  assert.equal(posts.at(-1).items[0].properties['Ring size'],'6.5');
+ assert.equal(posts.at(-1).items[0].id,88774455);
+ assert.equal(posts.at(-1).items[0].properties.Metal,'18K Rose Gold');
  assert.equal(posts.at(-1).items[1].id,round.variants[0].id);
  cartItems=[];
  await p.close();
