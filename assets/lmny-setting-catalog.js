@@ -202,7 +202,7 @@ function setAlloy(s,target,prev){
  $('purity').replaceChildren();$('swatches').replaceChildren();
  const gold=goldParts(m);
  if(gold)preferredGold=tone(m);
- const colors=unique([...native.filter(goldParts).map(tone),'Yellow','White']);
+ const colors=unique([...native.filter(goldParts).map(tone),'Yellow','White',...(gold?[tone(m)]:[])]);
  const preferred=preferredGold||native.filter(goldParts).map(tone)[0]||'White';
  function add(id,label,to,active,swatch){
   const b=button(id,label,active,()=>{
@@ -284,12 +284,12 @@ function setControls(s,target,prev){
  }
  media('spin');quote()
 }
-function pick(s){
+function pick(s,initialMetal){
  preferredGold='';selected=s;previousPosition=scrollY;$('list').hidden=true;$('item').hidden=false;scrollTo(0,0);
  $('switch').textContent='';$('grade').value='curated';$('compare').open=false;
  diamonds=[];$('stone').replaceChildren();$('upgrade').hidden=true;
  if(pinned){diamonds=[pinned];options('stone',[['0',pinned.title]])}
- setControls(s);if(!pinned)load(1)
+ setControls(s,initialMetal);if(!pinned)load(1)
 }
 function refresh(s,a,v,price,manual){
  const m=$('metal').selectedOptions[0].text;
@@ -546,6 +546,18 @@ async function start(){
  }
  draw();
  const wanted=params.get('setting')||params.get('design');
+ if(!wanted&&!pinned&&params.get('preview')==='solitaire'){
+  const alloy=params.get('alloy'),weight=params.get('weight');
+  const choices=sets.filter(s=>s.shape===params.get('shape')&&/solitaire/i.test(s.title)&&s.variants.some(([v])=>v.split(' / ')[1]));
+  if(!choices.length||!['14K Yellow Gold','14K White Gold','14K Rose Gold','Platinum'].includes(alloy)||!['1','2','3','4'].includes(weight)){
+   $('source').textContent='This preview is unavailable. Choose another setting to continue.';
+   return;
+  }
+  const match=choices.find(s=>variants(s).includes(alloy))||choices[0];
+  $('weight').value=weight;
+  stage='setting';pick(match,alloy);
+  return;
+ }
  if(!wanted&&(pinned||params.get('start')==='setting'||params.has('shape')))return;
  const initial=sets.find(s=>s.handle===(wanted||'setting-for-9209736626247-rg7551'))||(!wanted&&sets[0]);
  if(initial){stage='setting';pick(initial)}

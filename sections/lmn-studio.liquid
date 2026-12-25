@@ -8,15 +8,41 @@
         <p class="lmh-eyebrow">{{ st.eyebrow | escape }}</p>
         <h2 class="lmh-h2" id="Studio-{{ section.id }}">{{ st.title | escape }}</h2>
         <p>{{ st.text | escape }}</p>
+        <div class="lmn-try" hidden>
+          <div class="lmn-try__fields">
+            <label>Shape<select data-shape><option>Oval</option><option>Round</option><option>Emerald</option><option>Pear</option><option>Radiant</option><option>Marquise</option></select></label>
+            <label>Carat<select data-weight><option value="1">1 ct</option><option value="2" selected>2 ct</option><option value="3">3 ct</option><option value="4">4 ct</option></select></label>
+          </div>
+          <div class="lmn-try__metals" role="group" aria-label="Metal">
+            <button type="button" value="14K Yellow Gold" aria-pressed="true" style="--metal:#d6a44e">Yellow</button>
+            <button type="button" value="14K White Gold" aria-pressed="false" style="--metal:#c1c4c7">White</button>
+            <button type="button" value="14K Rose Gold" aria-pressed="false" style="--metal:#d99b81">Rose</button>
+            <button type="button" value="Platinum" aria-pressed="false" style="--metal:#929da8">Platinum</button>
+          </div>
+          <p class="lmn-try__note" role="status"></p>
+          <a class="lmh-btn lmh-btn--dark" data-continue href="{{ st.link }}">Continue designing</a>
+        </div>
         <div class="lmn-studio__paths">
           <a class="lmh-btn lmh-btn--dark" href="/pages/ring-builder?start=diamond&amp;from=home">Start with a diamond</a>
           <a class="lmn-link" href="/pages/ring-builder?start=setting&amp;from=home">Start with a setting</a>
         </div>
       </div>
-      <a class="lmn-high__photo" href="{{ st.link }}" aria-label="{{ st.link_text | escape }}">{% render 'lmh-img', img: st.image, asset: st.image_asset, alt: st.image_alt, sizes: '(max-width: 900px) 100vw, 640px' %}</a>
+      <div class="lmn-try__stage" data-renderer="{{ 'lmny-ring-model.js' | asset_url }}">
+        <a class="lmn-high__photo" href="{{ st.link }}" aria-label="{{ st.link_text | escape }}">{% render 'lmh-img', img: st.image, asset: st.image_asset, alt: st.image_alt, sizes: '(max-width: 900px) 100vw, 640px' %}</a>
+        {% if cart.currency.iso_code == 'USD' %}
+          <button class="lmn-try__start" type="button" hidden>Try the 360° preview</button>
+          <canvas hidden tabindex="0" aria-label="Illustrative solitaire. Drag or use the arrow keys to rotate."></canvas>
+          <div class="lmn-try__views" hidden>
+            <button type="button" data-turn aria-pressed="false">Turn 360°</button>
+            <button type="button" data-reset>Reset view</button>
+            <button type="button" data-close>Close</button>
+          </div>
+        {% endif %}
+      </div>
     </div>
   </div>
 </section>
+<script defer src="{{ 'lmn-studio-preview.js' | asset_url }}"></script>
 {% schema %}
 { "name": "Home: Ring Studio", "tag": "div", "settings": [
   { "type": "image_picker", "id": "image", "label": "Photo" },
