@@ -118,7 +118,10 @@ white and fancy color. The rules are in `src/diamondAtelierStock.ts`.
 - Listed: in stock, priced, IGI, one of the ten main shapes, and either no
   similar live stone of ours or a price at most 10% above their median.
   Similar means the same shape, color, clarity and lab, the same half-carat
-  band, and carat within 5% (white) or 10% (color).
+  band, and carat within 5% (white) or 10% (color). With no similar stone, one
+  priced per carat above 1.5 times our near matches is held: same shape and
+  lab, carat within 10%, clarity within one grade, and color within one grade
+  (white) or the same hue (color).
 - Held: memo, hold and transfer stones, GIA, color phrases with a modifier,
   reports another supplier already has live, and stones whose viewer has no
   photo and MP4.
