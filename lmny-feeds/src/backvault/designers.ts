@@ -8,6 +8,7 @@
  * one of these (case/punctuation-insensitive) are pulled from The Back
  * Vault's new-arrivals feed; everything else is left out of the sync
  * entirely, never fetched into a draft, never touched.
+ * Left out by merchant decision (2026-12-25): Aletto Brothers.
  *
  * Keep this list and SHOPIFY_SETUP.md §2c in sync by hand — adding a brand
  * here without also creating its automated collection (§2b) means the new
@@ -24,7 +25,6 @@ export interface Designer {
 export const TOP_DESIGNERS: Designer[] = [
   { name: 'Adler', handle: 'adler' },
   { name: 'Aldo Cipullo', handle: 'aldo-cipullo' },
-  { name: 'Aletto Brothers', handle: 'aletto-brothers' },
   { name: 'Angela Cummings', handle: 'angela-cummings' },
   { name: 'Asch Grossbardt', handle: 'asch-grossbardt' },
   { name: 'Asprey', handle: 'asprey' },
