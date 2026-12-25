@@ -163,6 +163,18 @@
         "link_url": "/pages/private-clients?interest=diamond#LmConsultContact"
       }
     },
+    "studio": {
+      "type": "lmn-studio",
+      "settings": {
+        "image_asset": "lm-ring-oval.jpg",
+        "image_alt": "Oval diamond solitaire in yellow gold",
+        "eyebrow": "Ring Studio",
+        "title": "Design your ring.",
+        "text": "Choose your diamond, setting and metal. See your ring in 360°.",
+        "link_text": "Open Ring Studio",
+        "link": "/pages/ring-builder?view=ring-studio&from=home"
+      }
+    },
     "house": {
       "type": "lmn-tiles",
       "blocks": {
@@ -819,18 +831,6 @@
       ],
       "settings": {
         "title": "Shop lab-grown diamonds by price"
-      }
-    },
-    "studio": {
-      "type": "lmn-studio",
-      "settings": {
-        "image_asset": "lm-ring-oval.jpg",
-        "image_alt": "Oval diamond solitaire in yellow gold",
-        "eyebrow": "Ring Studio",
-        "title": "Design your ring.",
-        "text": "Choose your diamond, setting and metal. See your ring in 360°.",
-        "link_text": "Open Ring Studio",
-        "link": "/pages/ring-builder?view=ring-studio&from=home"
       }
     }
   },
