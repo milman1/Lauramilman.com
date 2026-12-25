@@ -130,7 +130,10 @@ async function checkStudioEntry(browser){
  const page=await browser.newPage();
  const css=['lmny-home.css','lmn-home.css'].map(name=>read('assets/'+name).toString()).join('\n');
  const index=read('templates/index.json').toString();
- const sections=JSON.parse(index.slice(index.indexOf('{'))).sections;
+ const {sections,order}=JSON.parse(index.slice(index.indexOf('{')));
+ const at=order.indexOf('cuts');
+ assert.deepEqual(order.slice(at,at+3),['cuts','studio','house']);
+ assert.equal(order.filter(id=>id==='studio').length,1);
  const picks=sections.edit.block_order.map(key=>sections.edit.blocks[key].settings).filter(s=>s.group==='high');
  assert.ok(!picks.some(p=>p.product.includes('bc14ybgmq400bew')));
  assert.equal(picks[3].product,'marquise-and-pear-shape-lab-grown-diamond-drop-earrings');
@@ -190,6 +193,26 @@ async function checkStudioEntry(browser){
   await page.click('[data-close]');
   assert.equal(loads,1);
   console.log('PASS homepage Studio',width,studio.width,gap);
+ }
+ // Check the transition from the six Uncommon Cuts tiles to the Studio.
+ const {Liquid}=await import(process.env.LMNY_TEST_LIQUIDJS||'liquidjs');
+ const liquid=new Liquid();
+ const cuts=sections.cuts;
+ const tiles=read('sections/lmn-tiles.liquid').toString().split('{% schema %}')[0].replace(/^.*stylesheet_tag.*$/gm,'')
+   .replace(/{% render 'lmh-img'.*?%}/g,'<img alt="" src="{{ b.image_asset | tileImage }}">');
+ liquid.registerFilter('tileImage',name=>'data:image/svg+xml;base64,'+read('assets/'+name).toString('base64'));
+ const markup=await liquid.parseAndRender(tiles,{section:{id:'cuts',settings:cuts.settings,blocks:cuts.block_order.map(key=>cuts.blocks[key])}});
+ await page.locator('.shopify-section').first().evaluate((el,html)=>el.insertAdjacentHTML('beforebegin',html),'<div class="shopify-section">'+markup+'</div>');
+ assert.equal(await page.locator('#uncommon-diamonds .lmn-cut').count(),6);
+ for(const width of [390,1466]){
+  await page.setViewportSize({width,height:900});
+  const cutsBox=await page.locator('#uncommon-diamonds').boundingBox();
+  const studioBox=await page.locator('#ring-studio').boundingBox();
+  assert.ok(Math.abs(cutsBox.y+cutsBox.height-studioBox.y)<1);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.evaluate(()=>scrollTo(0,document.querySelector('#ring-studio').getBoundingClientRect().top+scrollY-320));
+  const preview=await page.screenshot({type:'jpeg',quality:50});
+  console.log('CUTS-'+width+' '+preview.toString('base64').match(/.{1,6000}/g).join('\n')+'\nEND-CUTS');
  }
  await page.close();
 }
