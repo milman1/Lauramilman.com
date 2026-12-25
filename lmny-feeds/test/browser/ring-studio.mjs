@@ -97,6 +97,11 @@ export async function testStudio(browser,flow){
   assert.equal(await page.getAttribute('#turn','aria-pressed'),'false');
   await page.click('#spin');await page.locator('#model').waitFor();
   await page.click('#photo');await page.locator('#visual img').waitFor();
+  assert.match(await page.getAttribute('#product','href'),/other-round$/);
+  await visit('?start=setting');await page.locator('#cards button').first().waitFor();
+  assert.equal(await page.locator('#cards button').count(),3);
+  assert.equal(await page.locator('#cards button').filter({hasText:'360° Preview'}).count(),3);
+  await visit('?setting=other-round');await total('$2,076');
   await press('sizes','6.25');
   for(const k of ['14K','18K']){
    if(k==='18K')await press('purity','18K Gold');
@@ -107,11 +112,7 @@ export async function testStudio(browser,flow){
    }
   }
   await press('purity','Platinum');await total('$2,576');await fit();
-  assert.match(await page.getAttribute('#product','href'),/other-round$/);
-  await visit('?start=setting');await page.locator('#cards button').first().waitFor();
-  assert.equal(await page.locator('#cards button').count(),3);
-  assert.equal(await page.locator('#cards button').filter({hasText:'360° Preview'}).count(),3);
-  await visit('?setting=other-round');await total('$2,076');
+
   assert.match(await page.getAttribute('#product','href'),/other-round$/);
   await visit('?diamond=lg-pinned');await page.locator('#cards button').first().waitFor();
   assert.equal(await page.locator('#cards button').count(),2);
