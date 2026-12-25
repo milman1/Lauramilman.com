@@ -12,6 +12,8 @@ const settings=['oval-hidden-halo-engagement-ring-setting-in-18k-yellow-gold-0-0
   options:['6.25',metal],price:[147600,197600,172600][k],available:true
  }))
 }));
+// Keep the solitaire fallback fixture separate from the full metal selection.
+settings[2].title='Round Halo Engagement Ring Setting in 14K Yellow Gold';
 for(const karat of ['14K','18K']) for(const color of ['White','Rose']) {
  settings[2].variants.push({options:['Made to order',karat+' '+color+' Gold'],price:karat==='14K'?147600:172600,available:true});
 }
