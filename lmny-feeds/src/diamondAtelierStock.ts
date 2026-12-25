@@ -7,7 +7,9 @@
  * - certified IGI stones only (GIA is left out for now), white and color;
  * - priced on the existing loose lab-grown tiers;
  * - a stone is listed when the store has no similar stone, or when its price
- *   is at most 10% above the median of our similar stones.
+ *   is at most 10% above the median of our similar stones;
+ * - with no similar stone, it is held when its price per carat is above 1.5
+ *   times that of our near matches (2026-12-25).
  *
  * Only stones in stock with a price are listed: memo, hold and transfer rows
  * are held. Shapes are the ten main ones. The feed has no photo field; stones
@@ -174,6 +176,13 @@ export interface StoreStone {
 const specKey = (shape: string, color: string, clarity: string, lab: string) =>
   [shape === 'Cushion Modified' ? 'Cushion' : shape, color, clarity, lab].map((v) => v.trim().toUpperCase()).join('|');
 
+function median(values: number[]): number | null {
+  if (!values.length) return null;
+  const sorted = values.sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  return sorted.length % 2 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
+}
+
 /**
  * Finds our own similar live stones: same shape, color, clarity and lab, in
  * the same half-carat band, with carat within 5% (white) or 10% (color).
@@ -189,12 +198,43 @@ export function similarPriceIndex(catalog: readonly StoreStone[]): (stone: Ateli
   }
   return ({ item, collection }) => {
     const tolerance = item.carat * (collection === 'white' ? 0.05 : 0.1);
-    const prices = (index.get(specKey(item.shape, item.color, item.clarity, item.lab)) ?? [])
+    return median((index.get(specKey(item.shape, item.color, item.clarity, item.lab)) ?? [])
       .filter(([carat]) => Math.abs(carat - item.carat) <= tolerance && Math.floor(carat * 2) === Math.floor(item.carat * 2))
-      .map(([, price]) => price).sort((a, b) => a - b);
-    if (!prices.length) return null;
-    const mid = prices.length >> 1;
-    return prices.length % 2 ? prices[mid]! : (prices[mid - 1]! + prices[mid]!) / 2;
+      .map(([, price]) => price));
+  };
+}
+
+const WHITE_GRADES = 'DEFGHIJKL';
+const CLARITY_GRADES = ['FL', 'IF', 'VVS1', 'VVS2', 'VS1', 'VS2', 'SI1', 'SI2'];
+const withinOneGrade = (a: number, b: number) => a >= 0 && b >= 0 && Math.abs(a - b) <= 1;
+const hue = (color: string) => color.trim().toUpperCase().split(' ').at(-1) ?? '';
+
+/**
+ * Looser than similarPriceIndex: same shape and lab, carat within 10%, clarity
+ * within one grade, and color within one grade (white) or the same hue
+ * (color). Returns the median price per carat, or null when there is none.
+ */
+export function nearPricePerCaratIndex(catalog: readonly StoreStone[]): (stone: AtelierStone) => number | null {
+  const index = new Map<string, Array<{ carat: number; color: string; clarity: number; perCarat: number }>>();
+  for (const p of catalog) {
+    const carat = Number(p.carat);
+    if (p.status !== 'ACTIVE' || isDiamondAtelierHandle(p.handle) || !(carat > 0) || !(p.price > 0)) continue;
+    const key = specKey(p.shape ?? '', '', '', p.lab ?? '');
+    const entry = {
+      carat, color: (p.color ?? '').trim().toUpperCase(),
+      clarity: CLARITY_GRADES.indexOf((p.clarity ?? '').trim().toUpperCase()), perCarat: p.price / carat,
+    };
+    const list = index.get(key);
+    if (list) list.push(entry); else index.set(key, [entry]);
+  }
+  return ({ item, collection }) => {
+    const clarity = CLARITY_GRADES.indexOf(item.clarity);
+    const nearColor = (color: string) => (collection === 'white'
+      ? color.length === 1 && withinOneGrade(WHITE_GRADES.indexOf(color), WHITE_GRADES.indexOf(item.color))
+      : color.length > 1 && hue(color) === hue(item.color));
+    return median((index.get(specKey(item.shape, '', '', item.lab)) ?? [])
+      .filter((p) => Math.abs(p.carat - item.carat) <= item.carat * 0.1 && withinOneGrade(p.clarity, clarity) && nearColor(p.color))
+      .map((p) => p.perCarat));
   };
 }
 
@@ -223,6 +263,7 @@ export function planAtelier(stones: readonly AtelierStone[], catalog: readonly S
     if (key) elsewhere.add(key);
   }
   const similarPrice = similarPriceIndex(catalog);
+  const nearPerCarat = nearPricePerCaratIndex(catalog);
   const wanted = new Set<string>();
   for (const stone of stones) {
     const existing = own.get(stone.handle);
@@ -235,6 +276,11 @@ export function planAtelier(stones: readonly AtelierStone[], catalog: readonly S
     const similar = similarPrice(stone);
     if (similar !== null && stone.priced.retailUsd > similar * DIAMOND_ATELIER_LAB.maxOverSimilar) {
       bump(plan.holds, 'over_similar_price');
+      continue;
+    }
+    const near = similar === null ? nearPerCarat(stone) : null;
+    if (near !== null && stone.priced.retailUsd / stone.item.carat > near * DIAMOND_ATELIER_LAB.maxOverNear) {
+      bump(plan.holds, 'over_near_price');
       continue;
     }
     if (similar === null) plan.noMatch++; else plan.withinLimit++;

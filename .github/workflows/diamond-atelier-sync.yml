@@ -1,7 +1,8 @@
 # Diamond Atelier loose lab-grown diamonds, white and fancy color.
 # Rules: lmny-feeds/src/diamondAtelierStock.ts. Merchant decisions 2026-12-18
 # and 2026-12-23: IGI only, the loose lab-grown price tiers, and no stone
-# priced more than 10% above our similar stones.
+# priced more than 10% above our similar stones, or above 1.5 times our near
+# matches when there is no similar one (2026-12-25).
 #
 # Runs by hand first: dry-run, then sample (five drafts to review), then live.
 # The timer does nothing until stones are live, then keeps them current.

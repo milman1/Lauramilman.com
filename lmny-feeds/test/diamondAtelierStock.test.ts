@@ -77,7 +77,26 @@ describe('Diamond Atelier plan', () => {
     expect(planAtelier([s], [])).toMatchObject({ create: [s], noMatch: 1 });
     expect(planAtelier([s], [similar(455)])).toMatchObject({ create: [s], withinLimit: 1 });
     expect(planAtelier([s], [similar(454)])).toMatchObject({ create: [], holds: { over_similar_price: 1 } });
-    expect(planAtelier([s], [similar(100, { color: 'F' }), similar(100, { carat: '2.5' }), similar(100, { status: 'ARCHIVED' })]).noMatch).toBe(1);
+    expect(planAtelier([s], [similar(500, { color: 'F' }), similar(100, { carat: '2.5' }), similar(100, { status: 'ARCHIVED' })]).noMatch).toBe(1);
+  });
+
+  it('holds a stone with only near matches above 1.5 times their price per carat', () => {
+    // 2ct at $500, so a near match of the same size may cost no less than $333.33.
+    const near = (price: number, over: Partial<StoreStone> = {}) => similar(price, { carat: '2', color: 'F', clarity: 'VS2', ...over });
+    expect(planAtelier([s], [near(334)])).toMatchObject({ create: [s], noMatch: 1 });
+    expect(planAtelier([s], [near(332)])).toMatchObject({ create: [], holds: { over_near_price: 1 } });
+    for (const far of [{ color: 'G' }, { clarity: 'SI1' }, { carat: '2.3' }, { shape: 'Pear' }, { color: 'Fancy Pink' }, { handle: 'lg-qx-z' }]) {
+      expect(planAtelier([s], [near(100, far)]).create).toEqual([s]);
+    }
+    // An exact match decides on its own.
+    expect(planAtelier([s], [similar(500), near(100)]).withinLimit).toBe(1);
+  });
+
+  it('compares a color stone with near matches of the same hue', () => {
+    const c = ok(pink(), 'color');
+    const near = (color: string) => similar(100, { carat: '2', color });
+    expect(planAtelier([c], [near('Fancy Vivid Pink')]).holds).toEqual({ over_near_price: 1 });
+    expect(planAtelier([c], [near('Fancy Vivid Blue')]).create).toEqual([c]);
   });
 
   it('never compares our own Diamond Atelier stones with each other', () => {
