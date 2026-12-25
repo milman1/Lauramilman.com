@@ -30,14 +30,16 @@ describe('matchDesigner', () => {
 
   it('returns null for brands outside the curated list', () => {
     expect(matchDesigner('Rolex')).toBeNull();
+    // Merchant decision 2026-12-25: not sold, so the feed must not bring it back.
+    expect(matchDesigner('Aletto Brothers')).toBeNull();
     expect(matchDesigner('Some Random Estate Brand')).toBeNull();
     expect(matchDesigner(undefined)).toBeNull();
     expect(matchDesigner(null)).toBeNull();
   });
 
-  it('has 40 curated designers with unique handles', () => {
-    // SHOPIFY_SETUP.md §2c says "38 brands" but the actual table has 40 rows.
-    expect(TOP_DESIGNERS).toHaveLength(40);
-    expect(new Set(TOP_DESIGNERS.map((d) => d.handle)).size).toBe(40);
+  it('has 39 curated designers with unique handles', () => {
+    // SHOPIFY_SETUP.md §2c says "38 brands" but the actual table has 39 rows.
+    expect(TOP_DESIGNERS).toHaveLength(39);
+    expect(new Set(TOP_DESIGNERS.map((d) => d.handle)).size).toBe(39);
   });
 });

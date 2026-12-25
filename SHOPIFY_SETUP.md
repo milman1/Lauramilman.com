@@ -76,7 +76,6 @@ These 38 brands already have dropdown entries wired up in
 |-----------------------|--------------------------|
 | Adler                 | adler                    |
 | Aldo Cipullo          | aldo-cipullo             |
-| Aletto Brothers       | aletto-brothers          |
 | Angela Cummings       | angela-cummings          |
 | Asch Grossbardt       | asch-grossbardt          |
 | Asprey                | asprey                   |
