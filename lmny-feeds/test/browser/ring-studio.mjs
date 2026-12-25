@@ -108,6 +108,15 @@ export async function testStudio(browser,flow){
   await page.click('#cart');await page.waitForURL(/step=review/);
   const review=JSON.parse(decodeURIComponent(new URL(page.url()).hash.slice(7)));
   assert.deepEqual([review.diamond,review.size,review.options[1]],['lg-pinned','6.25','Platinum']);
+  await visit('?view=ring-studio&preview=solitaire&shape=Round&weight=3&alloy=Platinum');
+  await total('$2,876');
+  assert.equal(await page.inputValue('#weight'),'3');
+  assert.equal(await page.inputValue('#metal'),'Platinum');
+  await visit('?view=ring-studio&preview=solitaire&shape=Round&weight=4&alloy=14K+Rose+Gold');
+  await page.locator('#metalNote').filter({hasText:'14K Rose Gold'}).waitFor();
+  assert.equal(await page.inputValue('#metal'),'@request');
+  assert.equal(await page.textContent('#cart'),'Request a quote');
+  assert.equal(await page.getAttribute('#check','href'),null);
   await visit('?diamond=lg-missing');
   await page.locator('#source').filter({hasText:'could not confirm'}).waitFor();
   assert.equal(await page.locator('#cards button').count(),0);
@@ -122,12 +131,22 @@ async function checkStudioEntry(browser){
  const css=['lmny-home.css','lmn-home.css'].map(name=>read('assets/'+name).toString()).join('\n');
  const index=read('templates/index.json').toString();
  const sections=JSON.parse(index.slice(index.indexOf('{'))).sections;
+ const picks=sections.edit.block_order.map(key=>sections.edit.blocks[key].settings).filter(s=>s.group==='high');
+ assert.ok(!picks.some(p=>p.product.includes('bc14ybgmq400bew')));
+ assert.equal(picks[3].product,'marquise-and-pear-shape-lab-grown-diamond-drop-earrings');
  const panel=(name)=>read('sections/lmn-'+name+'.liquid').toString()
   .split('<section ')[1].split('<div class="lmn-head')[0].split('</section>')[0]
   .replace(/\{%[- ]*render 'lmh-img'.*?%\}/g,()=>'<img alt="" src="data:image/'+('jpeg')+';base64,'+read('assets/'+(name==='studio'?sections.studio.settings.image_asset:'fine-jewelry-model-earrings.jpg')).toString('base64')+'">')
   .replace(/\{\{ st\.(\w+)[^}]*\}\}/g,(_,key)=>sections[name].settings[key]||'')
   .replace(/\{%.*?%\}|\{\{.*?\}\}/g,'');
+ await page.route('https://studio.test/',route=>route.fulfill({contentType:'text/html',body:'<p>home</p>'}));
+ await page.goto('https://studio.test/');
  await page.setContent('<!doctype html><style>body{margin:0}'+css+'</style><div class="shopify-section"><section '+panel('studio')+'</section></div><div class="shopify-section"><section '+panel('edit')+'</div></section></div>');
+ let loads=0;
+ await page.route('**/model.js',r=>{loads++;return r.fulfill({contentType:'text/javascript',body:read('assets/lmny-ring-model.js')})});
+ await page.locator('.lmn-try__stage').evaluate(el=>el.dataset.renderer='/model.js');
+ await page.addScriptTag({content:read('assets/lmn-studio-preview.js').toString()});
+ assert.equal(loads,0);
  for(const width of [320,390,768,900,990,1466,1920]){
   await page.setViewportSize({width,height:900});
   const [studio,edit]=await page.locator('.lmn-high').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
@@ -150,6 +169,26 @@ async function checkStudioEntry(browser){
    const shot=await page.screenshot({type:'jpeg',quality:55});
    console.log('ENTRY-'+width+' '+shot.toString('base64').match(/.{1,6000}/g).join('\n')+'\nEND-ENTRY');
   }
+  await page.click('.lmn-try__start');
+  await page.locator('.lmn-try__stage canvas').waitFor({timeout:5000});
+  await page.selectOption('[data-shape]','Round');
+  await page.selectOption('[data-weight]','3');
+  await page.click('.lmn-try__metals button[value="Platinum"]');
+  const target=new URL(await page.getAttribute('[data-continue]','href'));
+  assert.equal(target.pathname,'/pages/ring-builder');
+  assert.deepEqual(['view','preview','shape','weight','alloy'].map(k=>target.searchParams.get(k)),['ring-studio','solitaire','Round','3','Platinum']);
+  await page.click('[data-turn]');
+  assert.equal(await page.getAttribute('[data-turn]','aria-pressed'),'true');
+  await page.click('[data-reset]');
+  assert.equal(await page.getAttribute('[data-turn]','aria-pressed'),'false');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  if(width===390||width===1466){
+   await page.evaluate(()=>scrollTo(0,0));
+   const image=await page.screenshot({type:'jpeg',quality:60});
+   console.log('TRY-'+width+' '+image.toString('base64').match(/.{1,6000}/g).join('\n')+'\nEND-TRY');
+  }
+  await page.click('[data-close]');
+  assert.equal(loads,1);
   console.log('PASS homepage Studio',width,studio.width,gap);
  }
  await page.close();

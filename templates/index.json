@@ -426,15 +426,6 @@
             "text": "17.12 ct · 14K white gold"
           }
         },
-        "piece_4": {
-          "type": "piece",
-          "settings": {
-            "group": "high",
-            "product": "lab-diamond-marquise-bangles-bracelet-4-29ct-bc14ybgmq400bew",
-            "title": "Marquise Bangle",
-            "text": "4.29 ct · 14K yellow gold"
-          }
-        },
         "piece_5": {
           "type": "piece",
           "settings": {
@@ -557,9 +548,8 @@
         "piece_1",
         "piece_2",
         "piece_3",
-        "piece_4",
-        "piece_5",
         "piece_6",
+        "piece_5",
         "piece_7",
         "piece_8",
         "piece_9",
@@ -577,9 +567,9 @@
         "high_alt": "Model in black wearing long diamond drop earrings",
         "high_eyebrow": "High jewelry, lab-grown",
         "high_title": "Made to be noticed.",
-        "high_text": "One-of-a-kind lab-grown diamond pieces, in stock now.",
-        "high_link_text": "Shop high jewelry",
-        "high_link": "/collections/lab-grown-diamond-jewelry?sort_by=price-descending",
+        "high_text": "A selection of statement pieces in lab-grown diamonds.",
+        "high_link_text": "Explore lab-grown diamond jewelry",
+        "high_link": "/collections/lab-grown-diamond-jewelry",
         "eyebrow": "Everyday jewelry",
         "title": "From your desk,",
         "title_emphasis": "to your dinner plans.",
