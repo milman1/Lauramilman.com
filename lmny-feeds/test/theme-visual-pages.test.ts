@@ -57,7 +57,7 @@ describe('homepage: where to begin is picture-led', () => {
 
   it('leads with diamond search and keeps the redesigned shopping journeys accessible', () => {
     const home = JSON.parse(themeFile('templates/index.json').replace(/\/\*[\s\S]*?\*\//g, ''));
-    const sequence = ['hero', 'trust-strip', 'ring-builder', 'prices', 'cuts', 'house', 'laura', 'signed', 'begin', 'studio', 'edit', 'selects', 'reviews'];
+    const sequence = ['hero', 'trust-strip', 'ring-builder', 'prices', 'cuts', 'studio', 'house', 'laura', 'signed', 'begin', 'edit', 'selects', 'reviews'];
     expect(home.order.filter((id: string) => sequence.includes(id))).toEqual(sequence);
     expect(new Set(home.order).size).toBe(home.order.length);
     for (const id of home.order) expect(home.sections[id]?.type).toBeTruthy();
