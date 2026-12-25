@@ -506,6 +506,9 @@ export function resolveStoneCost(
   return listed;
 }
 
+/** The supplier lists the stone twice with different details: leave its listing alone. */
+export const DUPLICATE_CONFLICT_HOLD = 'supplier_duplicate_conflict';
+
 export function normalizeStones(rows: Raw[], kind: 'natural' | 'lab'): NormalizeResult {
   const items: FeedItem[] = [];
   const holds: Hold[] = [];
@@ -513,6 +516,11 @@ export function normalizeStones(rows: Raw[], kind: 'natural' | 'lab'): Normalize
     const stockRef = str(raw, ['stock_ref', 'stockref', 'stock_no', 'stock_number', 'stock', 'stone_id', 'sku', 'ref', 'id']);
     if (!stockRef) {
       holds.push({ kind, stockRef: '(unknown)', reason: 'missing_stock_ref' });
+      continue;
+    }
+    // Set by completeNaturalRows when the supplier's copies of a stone disagree.
+    if (raw.LMNY_Duplicate_Conflict === true) {
+      holds.push({ kind, stockRef, reason: DUPLICATE_CONFLICT_HOLD });
       continue;
     }
     // Field names follow the Belgium Dia developer API (PascalCase_underscore);

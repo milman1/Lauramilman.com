@@ -78,7 +78,7 @@ describe('belgiumdia cache fallback', () => {
     }
   });
 
-  it('accepts only identical overlaps that reconcile to the declared distinct count', async () => {
+  it('collapses identical overlaps, sets a conflicting stone aside, and needs the declared distinct count', async () => {
     process.env.BELGIUMDIA_API_KEY = 'test-key';
     const one = { Stock_No: 'A', Amount: 500 };
     const two = { Stock_No: 'B', Amount: 600 };
@@ -90,8 +90,10 @@ describe('belgiumdia cache fallback', () => {
         .mockResolvedValueOnce(page(2, overlap ? [overlap, three] : [two])));
       if (overlap === two) {
         await expect(fetchBelgiumDiaFeed('natural')).resolves.toEqual([one, two, three]);
+      } else if (overlap?.Stock_No === 'B') {
+        await expect(fetchBelgiumDiaFeed('natural')).resolves.toEqual([one, { Stock_No: 'B', LMNY_Duplicate_Conflict: true }, three]);
       } else {
-        await expect(fetchBelgiumDiaFeed('natural')).rejects.toThrow(/conflicting duplicate stock|distinct/);
+        await expect(fetchBelgiumDiaFeed('natural')).rejects.toThrow(/distinct/);
       }
     }
   });

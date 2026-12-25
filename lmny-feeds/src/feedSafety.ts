@@ -1,7 +1,8 @@
 import { kindForHandle } from './diff.js';
 import { certKey } from './certDedup.js';
-import { handleFor } from './product.js';
-import type { CatalogEntry, Decision, Publishable } from './types.js';
+import { DUPLICATE_CONFLICT_HOLD } from './normalize.js';
+import { handleFor, handleForRef } from './product.js';
+import type { CatalogEntry, Decision, Hold, Publishable } from './types.js';
 import { ACCEPTED_DIAMOND_FEED_DROPS } from '../config/pricing.js';
 import { isSrdHandle } from './feeds/srd.js';
 import { sourceHandle } from './labListingContinuity.js';
@@ -33,6 +34,23 @@ export function guardGroupFor(listing: GuardedListing): GuardGroup | null {
 const PARTNER_HANDLE = 'nd-xx';
 const isPartnerStone = (listing: GuardedListing) =>
   sourceHandle({ handle: listing.handle, sourceStockRef: listing.sourceStockRef ?? null }).startsWith(PARTNER_HANDLE);
+
+/** Leaves listings alone when the supplier's own copies of the stone disagree.
+ * Returns the source handles, which also key the search rows. */
+export function keepConflictingStones(
+  decisions: Decision[], catalog: GuardedListing[], holds: Hold[],
+): Set<string> {
+  const conflicts = new Set(holds.filter(h => h.reason === DUPLICATE_CONFLICT_HOLD).map(h => handleForRef(h.kind, h.stockRef)));
+  const listings = new Map(catalog.map(p => [p.handle, p]));
+  for (const decision of decisions) {
+    const listing = listings.get(decision.handle);
+    if (decision.action !== 'archive' || !listing) continue;
+    if (!conflicts.has(sourceHandle({ handle: listing.handle, sourceStockRef: listing.sourceStockRef ?? null }))) continue;
+    decision.action = 'skip';
+    decision.reason = DUPLICATE_CONFLICT_HOLD;
+  }
+  return conflicts;
+}
 
 /** Turns the removal of missing XX listings into a skip. Returns the kept handles. */
 export function keepMissingPartnerStones(
