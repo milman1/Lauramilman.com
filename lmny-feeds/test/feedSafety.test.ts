@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, guardGroupFor, keepMissingPartnerStones, protectIncompleteDiamondFeeds } from '../src/feedSafety.js';
+import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, guardGroupFor, keepConflictingStones, keepMissingPartnerStones, protectIncompleteDiamondFeeds } from '../src/feedSafety.js';
 import { diffCatalog } from '../src/diff.js';
+import { normalizeStones } from '../src/normalize.js';
 import type { CatalogEntry, Decision, Publishable, StoneItem } from '../src/types.js';
 
 function removals(catalog: { handle: string }[], action: 'archive' | 'delete' = 'archive'): Decision[] {
@@ -210,4 +211,13 @@ it('follows the feed again once it carries any XX stone', () => {
 it('decides by the stone a listing carries, not its old address', () => {
   const catalog = [{ handle: 'nd-b1', sourceStockRef: 'XX1' }, { handle: 'nd-xx2', sourceStockRef: 'B2' }];
   expect([...keepMissingPartnerStones(removals(catalog), catalog, new Set())]).toEqual(['nd-b1']);
+});
+
+it('leaves a listing unchanged when the supplier copies of its stone conflict', () => {
+  const { items, holds } = normalizeStones([{ Stock_No: 'AB1', LMNY_Duplicate_Conflict: true }], 'natural');
+  expect(items).toEqual([]);
+  const catalog = [{ handle: 'nd-ab1' }, { handle: 'nd-other', sourceStockRef: 'AB1' }, { handle: 'nd-sold' }];
+  const decisions = removals(catalog);
+  expect([...keepConflictingStones(decisions, catalog, holds)]).toEqual(['nd-ab1']);
+  expect(decisions.map(d => d.action)).toEqual(['skip', 'skip', 'archive']);
 });

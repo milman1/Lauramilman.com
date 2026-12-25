@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // @ts-expect-error Cloudflare Worker runs native JavaScript.
 import worker from '../cloudflare-worker/feed-cache.js';
 // @ts-expect-error Cloudflare Worker runs native JavaScript.
-import { collectFeed, rowsFrom } from '../cloudflare-worker/complete-feed.js';
+import { collectFeed, completeNaturalRows, rowsFrom } from '../cloudflare-worker/complete-feed.js';
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 afterEach(() => vi.unstubAllGlobals());
@@ -25,15 +25,18 @@ describe('complete feed snapshots', () => {
       expect.objectContaining({ metadata: expect.objectContaining({ complete: true, rows: 2 }) }));
   });
 
-  it('keeps one exact repeat in a complete natural snapshot and rejects conflicting copies', async () => {
+  it('keeps one exact repeat in a complete natural snapshot and sets a conflicting stone aside', async () => {
     const a = { Stock_No: 'A', Amount: 100 };
     const b = { Stock_No: 'B', Amount: 200 };
     const c = { Stock_No: 'C', Amount: 300 };
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const snapshot = (copy: typeof b) => collectFeed('natural', async (page: number) => json({
       page_no: page, total_page: 2, total_results: 3, data: page === 1 ? [a, b] : [copy, c],
     }));
     await expect(snapshot({ ...b })).resolves.toEqual([a, b, c]);
-    await expect(snapshot({ ...b, Amount: 201 })).rejects.toThrow(/conflicting duplicate/);
+    await expect(snapshot({ ...b, Amount: 201 })).resolves.toEqual([a, { Stock_No: 'B', LMNY_Duplicate_Conflict: true }, c]);
+    expect(warn).toHaveBeenCalledWith(expect.stringMatching(/set aside 1 stone.*pricing/));
+    warn.mockRestore();
     await expect(snapshot({ ...b, Stock_No: 'D' })).rejects.toThrow(/distinct/);
   });
 
@@ -52,8 +55,18 @@ describe('complete feed snapshots', () => {
     expect(await snapshot(other, full)).toEqual(await snapshot(full, other));
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('1 duplicate(s) differed only in media'));
     for (const change of [{ Amount: 201 }, { Availability: 'Memo' }, { CertificateLink: 'https://x.test/9.pdf' }, { Comment: 'x' }]) {
-      await expect(snapshot(full, { ...sparse, ...change })).rejects.toThrow(/conflicting duplicate/);
+      await expect(snapshot(full, { ...sparse, ...change })).resolves.toEqual([a, { Stock_No: 'B', LMNY_Duplicate_Conflict: true }, c]);
     }
+    warn.mockRestore();
+  });
+
+  it('rejects the natural feed when many stones conflict, and never revives one from a third copy', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const stones = (n: number) => Array.from({ length: n }, (_, i) => ({ Stock_No: `S${i}`, Amount: 100 }));
+    const copies = (n: number) => stones(n).map(row => ({ ...row, Amount: 101 }));
+    expect(completeNaturalRows([...stones(10), ...copies(10), ...stones(10)], 10)
+      .every((row: Record<string, unknown>) => row.LMNY_Duplicate_Conflict)).toBe(true);
+    expect(() => completeNaturalRows([...stones(11), ...copies(11)], 11)).toThrow(/conflicting duplicate stock on 11/);
     warn.mockRestore();
   });
 

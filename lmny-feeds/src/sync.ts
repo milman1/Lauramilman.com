@@ -11,7 +11,7 @@
  */
 
 import { supplierBackfillWrites } from './supplierBackfill.js';
-import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, guardGroupFor, keepMissingPartnerStones, protectIncompleteDiamondFeeds } from './feedSafety.js';
+import { acceptedDiamondDrops, confirmedNaturalListings, deferArchivesOverCap, guardGroupFor, keepConflictingStones, keepMissingPartnerStones, protectIncompleteDiamondFeeds } from './feedSafety.js';
 import { ACCEPTED_DIAMOND_FEED_DROPS } from '../config/pricing.js';
 import { reconcileArchiveRedirects, reconcileStoneRedirects } from './archiveRedirects.js';
 import { reconcileGoogleLoose } from './googleLoose.js';
@@ -544,6 +544,12 @@ async function main() {
       presentHandles.add(d.handle);
       d.reason = 'held_in_feed';
     }
+  }
+  const conflictSources = keepConflictingStones(decisions, catalog, holds);
+  if (conflictSources.size > 0) {
+    const message = `Set aside ${conflictSources.size} stone(s) the supplier lists twice with conflicting details; existing listings left unchanged.`;
+    notes.push(message);
+    console.log(message);
   }
   // Only a healthy natural feed can say the XX stones are missing.
   const keptPartner = health.natural ? keepMissingPartnerStones(decisions, catalog, presentHandles) : new Set<string>();
@@ -1227,6 +1233,7 @@ async function main() {
           // Keep search availability aligned with Shopify's feed protection.
           keepStockRef: (ref, kind) =>
             keptPartnerSources.has(handleForRef(kind, ref)) ||
+            conflictSources.has(handleForRef(kind, ref)) ||
             (!fetchedKinds.has(kind) && !srdFetched(handleForRef(kind, ref))) ||
             !sourceHealthy(catalogByHandle.get(handleForRef(kind, ref)) ?? { handle: handleForRef(kind, ref) }, health),
         });

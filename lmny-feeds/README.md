@@ -560,7 +560,9 @@ direct fallback both fetch natural diamonds from
 `https://api.belgiumdia.com/api/v1/inventory/diamond` with `type=natural` and
 numbered pages. For declared natural totals, both paths verify the distinct
 stock count, accept identical repeats once, keep the fuller copy when two differ only in
-media, and reject copies that conflict in any other field.
+media, and set a stone aside when its copies conflict in any other field: its
+listing stays as it is and the rest of the feed syncs. More than 10 such stones
+reject the whole feed.
 Lab and watch feeds retain their developer-api endpoints on
 `https://belgiumdia.com`. The Worker mirrors the v1 natural route with
 a separate snapshot key and still accepts the old client path during rollout.

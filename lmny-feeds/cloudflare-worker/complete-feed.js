@@ -39,13 +39,19 @@ function preferredMediaCopy(a, b) {
   return JSON.stringify(mediaA) <= JSON.stringify(mediaB) ? a : b;
 }
 
+// More conflicting stones than this looks like a broken feed, not a bad row.
+const MAX_CONFLICTING_STONES = 10;
+
 // Belgium Dia v1 can overlap natural pages by one or more stock numbers.
 // Collapse records that are identical or differ only in media, and only if the
 // distinct count exactly matches the supplier total. Never pick a winner when
-// price, availability, grading, or any other field conflicts.
+// price, availability, grading, or any other field conflicts: replace that
+// stone with a marker row, so the sync leaves its listing as it is (see
+// normalizeStones) and the rest of the feed still counts.
 export function completeNaturalRows(rows, total) {
   const unique = new Map();
   let mediaConflicts = 0;
+  const conflicts = new Map();
   for (const row of rows) {
     const ref = String(row.Stock_No ?? row.stock_no ?? row.stock_ref ?? row.id ?? '').trim().toLowerCase();
     if (!ref) throw new Error('Belgium Dia natural feed: missing stock reference');
@@ -54,13 +60,16 @@ export function completeNaturalRows(rows, total) {
       unique.set(ref, row);
       continue;
     }
+    if (conflicts.has(ref)) continue;
     const fields = new Set([...Object.keys(previous), ...Object.keys(row)]);
     const changes = [...fields].filter(k => JSON.stringify(previous[k]) !== JSON.stringify(row[k]));
     if (changes.length) {
       // Log only categories, never stock numbers, prices, or raw responses.
       const categories = new Set(changes.map(fieldCategory));
       if (categories.size > 1 || !categories.has('media')) {
-        throw new Error(`Belgium Dia natural feed: conflicting duplicate stock (${changes.length} different fields: ${[...categories].join(', ')})`);
+        conflicts.set(ref, `${changes.length} different fields: ${[...categories].join(', ')}`);
+        unique.set(ref, { Stock_No: String(row.Stock_No ?? row.stock_no ?? row.stock_ref ?? row.id).trim(), LMNY_Duplicate_Conflict: true });
+        continue;
       }
       mediaConflicts += 1;
       unique.set(ref, preferredMediaCopy(previous, row));
@@ -69,6 +78,10 @@ export function completeNaturalRows(rows, total) {
   if (unique.size !== total) {
     throw new Error(`Belgium Dia natural feed: ${rows.length} rows, ${unique.size} distinct, expected ${total}`);
   }
+  if (conflicts.size > MAX_CONFLICTING_STONES) {
+    throw new Error(`Belgium Dia natural feed: conflicting duplicate stock on ${conflicts.size} stones (limit ${MAX_CONFLICTING_STONES})`);
+  }
+  if (conflicts.size) console.warn(`Belgium Dia natural: set aside ${conflicts.size} stone(s) listed twice with conflicting details (${[...conflicts.values()].join('; ')})`);
   if (mediaConflicts) console.warn(`Belgium Dia natural: ${mediaConflicts} duplicate(s) differed only in media; kept one copy of each`);
   return [...unique.values()];
 }
