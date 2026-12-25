@@ -834,11 +834,11 @@
     "studio": {
       "type": "lmn-studio",
       "settings": {
-        "image_asset": "home-rings-model.webp",
-        "image_alt": "Model wearing diamond rings",
+        "image_asset": "lm-ring-oval.jpg",
+        "image_alt": "Oval diamond solitaire in yellow gold",
         "eyebrow": "Ring Studio",
         "title": "Design your ring.",
-        "text": "Browse settings by shape and price, then pair one with your diamond.",
+        "text": "Choose your diamond, setting and metal. See your ring in 360°.",
         "link_text": "Open Ring Studio",
         "link": "/pages/ring-builder?view=ring-studio&from=home"
       }
