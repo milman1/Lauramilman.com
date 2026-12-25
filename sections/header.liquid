@@ -1,7 +1,7 @@
 {%- comment -%}
   Laura Milman New York - Header
   Built from the approved preview: an espresso announcement line, then a
-  cream bar with appointment links at left, the centered wordmark and the
+  logo bar with appointment links at left, the centered artwork and the
   icons at right, and the six pillars on a second row. Each pillar opens a
   full-width panel. Below 1200px the bar is burger / wordmark / icons and
   the pillars live in a full-screen cream drawer.
@@ -32,7 +32,7 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
   --lmhh-cream: #FAF6F0;
   --lmhh-ivory: #FDFAF6;
   --lmhh-line: #DDD5C5;
-  --lmhh-espresso: #1E1109;
+  --lmhh-espresso: var(--espresso, #1E1109);
   --lmhh-ink: #2C1810;
   --lmhh-body: #4A3D30;
   --lmhh-muted: #6B6152;
@@ -120,6 +120,40 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
   gap: 3px;
   text-decoration: none;
   white-space: nowrap;
+}
+.header--branded .lmhh__bar,
+.header--branded .nav__mobile-header {
+  background: var(--lmhh-espresso);
+  color: var(--lmhh-cream);
+}
+.header--branded .lmhh__announce { box-shadow: inset 0 -1px rgb(201 160 80 / 28%); }
+.header--branded .lmhh__bar .nav__icon,
+.header--branded .lmhh__bar .mobile-toggle,
+.header--branded .nav__mobile-header > :is(.nav__mobile-close, .nav__icon) { color: inherit; }
+.header--branded .lmhh__util a:hover,
+.header--branded .lmhh__bar .nav__icon:hover { color: var(--lmhh-gold-light); }
+.header--branded :is(.lmhh__bar, .nav__mobile-header) :focus-visible {
+  outline: 2px solid var(--lmhh-gold-light);
+  outline-offset: 1px;
+}
+.header--branded .lmhh__logo {
+  width: min(100%, 214px);
+  height: 56px;
+  overflow: hidden;
+  justify-content: center;
+}
+.lmhh__logo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.lmhh__logo .lmhh__lockup {
+  flex: none;
+  width: 145%;
+  max-width: none;
+  height: auto;
+  mix-blend-mode: lighten;
 }
 .lmhh__word {
   font-family: 'Cormorant Garamond', Garamond, 'Times New Roman', serif;
@@ -342,6 +376,7 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
   .lmhh__util { display: none; }
   .header .mobile-toggle { display: flex; grid-column: 1; grid-row: 1; }
   .lmhh__logo { grid-column: 2; grid-row: 1; gap: 2px; }
+  .header--branded .lmhh__logo { width: min(100%, 178px); height: 50px; }
   .lmhh__word { font-size: 24px; }
   .lmhh__city { font-size: 7px; }
   .header .nav__icons { grid-column: 3; grid-row: 1; gap: 0; }
@@ -546,7 +581,28 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
 }
 </style>
 
-<header class="header" id="header">
+{%- capture header_logo -%}
+  <a href="{{ routes.root_url }}" class="lmhh__logo" aria-label="{{ shop.name | escape }}, home">
+    {%- if section.settings.logo != blank -%}
+      {%- assign logo_class = 'lmhh__image' -%}
+      {%- if section.settings.logo.src contains 'LMNY-header-lockup' -%}
+        {%- assign logo_class = 'lmhh__lockup' -%}
+      {%- endif -%}
+      {{ section.settings.logo | image_url: width: 960 | image_tag:
+        widths: '260, 320, 520, 640, 780, 960',
+        sizes: '(max-width: 1199px) 260px, 312px',
+        loading: 'eager',
+        alt: shop.name,
+        class: logo_class
+      }}
+    {%- else -%}
+      <span class="lmhh__word">Laura <em>Milman</em></span>
+      <span class="lmhh__city">New York</span>
+    {%- endif -%}
+  </a>
+{%- endcapture -%}
+
+<header class="header{% if section.settings.logo != blank %} header--branded{% endif %}" id="header">
   {%- if section.settings.announce_text != blank -%}
     <div class="lmhh__announce" role="region" aria-label="Announcement">
       <span class="lmhh__announce-set" data-holiday-diamonds hidden>
@@ -578,10 +634,7 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
       <a href="/pages/about">Our Story</a>
     </div>
 
-    <a href="{{ routes.root_url }}" class="lmhh__logo" aria-label="{{ shop.name | escape }}, home">
-      <span class="lmhh__word">Laura <em>Milman</em></span>
-      <span class="lmhh__city">New York</span>
-    </a>
+    {{ header_logo }}
 
     <div class="nav__icons">
       <button type="button" class="nav__icon" id="searchToggle" aria-label="Search">
@@ -602,10 +655,7 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
       <button class="nav__mobile-close" id="navClose" type="button" aria-label="Close menu">
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 2l14 14M16 2L2 16"/></svg>
       </button>
-      <a href="{{ routes.root_url }}" class="lmhh__logo" aria-label="{{ shop.name | escape }}, home">
-        <span class="lmhh__word">Laura <em>Milman</em></span>
-        <span class="lmhh__city">New York</span>
-      </a>
+      {{ header_logo }}
       <a href="{{ routes.cart_url }}" class="nav__icon" aria-label="Bag">
         <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 6h12l-1 11H4L3 6z"/><path d="M6 6V4.5a3 3 0 016 0V6"/></svg>
       </a>
@@ -1452,7 +1502,7 @@ body { padding-top: calc(var(--lmhh-bar) + var(--lmhh-announce)) !important; }
     {
       "type": "image_picker",
       "id": "logo",
-      "label": "Logo image (not shown; the header sets the wordmark in type)"
+      "label": "Logo image for the header and mobile menu"
     },
     {
       "type": "text",
