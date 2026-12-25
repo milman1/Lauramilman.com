@@ -103,8 +103,47 @@
 .lmn-prices a { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border: 1px solid #C9A050; font-size: 14px; text-decoration: none; }
 .lmn-prices a:hover { background: #F1EADF; }
 .lmn-prices a:focus-visible { outline: 2px solid #7A5C22; outline-offset: 3px; }
-.lmn-studio .lmn-high__photo { min-height: clamp(320px, 38vw, 520px); }
-.lmn-studio .lmn-high__photo img { object-position: 50% 50%; }
+/* Homepage Ring Studio */
+.lmn-studio {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: #f2f1ed;
+  color: var(--lmh-espresso);
+}
+.lmn-studio .lmh-eyebrow { color: var(--lmh-bronze); }
+.lmn-studio h2 { color: inherit; font-size: clamp(48px, 5.7vw, 90px); letter-spacing: -.015em; }
+.lmn-studio .lmn-high__copy > p:not(.lmh-eyebrow) {
+  margin: 20px 0 36px;
+  color: inherit;
+  font-size: clamp(14px, 1.12vw, 17px);
+  text-wrap: pretty;
+}
+#ring-studio .lmn-high__copy { padding: 40px 0 40px clamp(44px, 9vw, 180px); }
+.lmn-studio .lmn-high__photo { min-height: clamp(360px, 30.3vw, 560px); }
+.lmn-studio .lmn-high__photo img { object-fit: contain; object-position: center; }
+.lmn-studio__paths { display: flex; align-items: center; flex-wrap: wrap; gap: 10px clamp(18px, 2.8vw, 44px); }
+.lmn-studio__paths .lmn-link { display: inline-flex; align-items: center; min-height: 46px; padding: 0; border: 0; text-decoration: underline; text-underline-offset: 8px; text-decoration-color: var(--lmh-bronze); }
+.lmn-studio a:focus-visible { outline-color: var(--lmh-bronze); }
+@media (max-width: 1199px) {
+  #ring-studio .lmn-high__copy { padding-left: 4vw; }
+  .lmn-studio__paths .lmh-btn { padding-inline: 16px; }
+  .lmn-studio__paths a { font-size: 10px; letter-spacing: .12em; }
+}
+@media (max-width: 989px) {
+  #ring-studio { padding-block: 0; }
+  #ring-studio .lmn__in { padding: 0; }
+  .shopify-section:has(> #ring-studio) + .shopify-section > .lmn:has(.lmn-high) { padding-top: 20px; }
+}
+@media (max-width: 899px) {
+  .lmn-studio { grid-template-columns: 1fr; text-align: center; }
+  .lmn-studio .lmn-high__photo { grid-row: 1; min-height: clamp(208px, 60vw, 325px); }
+  #ring-studio .lmn-high__copy { padding: 8px 20px 26px; align-items: center; }
+  .lmn-studio h2 { font-size: clamp(35px, 11.5vw, 56px); }
+  .lmn-studio .lmn-high__copy > p:not(.lmh-eyebrow) { max-width: 340px; margin: 12px auto 22px; text-wrap: balance; }
+  .lmn-studio__paths { flex-direction: column; gap: 4px; width: min(100%, 300px); }
+  .lmn-studio__paths .lmh-btn { width: 100%; }
+  .lmn-studio__paths a { font-size: 11px; }
+}
 @media (max-width: 749px) { .lmn-prices ul { display: grid; grid-template-columns: 1fr 1fr; } .lmn-prices a { padding: 0 8px; } }
 
 /* Keep editorial pairs edge to edge, with gutters only for the shopping rows. */

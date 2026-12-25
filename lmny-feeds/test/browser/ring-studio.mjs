@@ -124,11 +124,11 @@ async function checkStudioEntry(browser){
  const sections=JSON.parse(index.slice(index.indexOf('{'))).sections;
  const panel=(name)=>read('sections/lmn-'+name+'.liquid').toString()
   .split('<section ')[1].split('<div class="lmn-head')[0].split('</section>')[0]
-  .replace(/\{%[- ]*render 'lmh-img'.*?%\}/g,()=>'<img alt="" src="data:image/'+(name==='studio'?'webp':'jpeg')+';base64,'+read('assets/'+(name==='studio'?'home-rings-model.webp':'fine-jewelry-model-earrings.jpg')).toString('base64')+'">')
+  .replace(/\{%[- ]*render 'lmh-img'.*?%\}/g,()=>'<img alt="" src="data:image/'+('jpeg')+';base64,'+read('assets/'+(name==='studio'?sections.studio.settings.image_asset:'fine-jewelry-model-earrings.jpg')).toString('base64')+'">')
   .replace(/\{\{ st\.(\w+)[^}]*\}\}/g,(_,key)=>sections[name].settings[key]||'')
   .replace(/\{%.*?%\}|\{\{.*?\}\}/g,'');
- await page.setContent('<!doctype html><style>body{margin:0}'+css+'</style><section '+panel('studio')+'</section><section '+panel('edit')+'</div></section>');
- for(const width of [390,990,1466,1920]){
+ await page.setContent('<!doctype html><style>body{margin:0}'+css+'</style><div class="shopify-section"><section '+panel('studio')+'</section></div><div class="shopify-section"><section '+panel('edit')+'</div></section></div>');
+ for(const width of [320,390,768,900,990,1466,1920]){
   await page.setViewportSize({width,height:900});
   const [studio,edit]=await page.locator('.lmn-high').evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
   const gap=edit.top-studio.bottom;
@@ -136,11 +136,17 @@ async function checkStudioEntry(browser){
    assert.equal(studio.width,width);assert.equal(edit.width,width);assert.equal(gap,24);
    assert.equal((await page.locator('.lmn-studio .lmn-high__photo').boundingBox()).width,width/2);
   }else{
-   assert.equal(studio.width,width-40);assert.equal(gap,128);
+   assert.equal(studio.width,width);assert.equal(gap,20);
   }
+  const links=page.locator('.lmn-studio__paths a');
+  assert.deepEqual(await links.evaluateAll(as=>as.map(a=>a.getAttribute('href'))),['/pages/ring-builder?start=diamond&from=home','/pages/ring-builder?start=setting&from=home']);
+  for(const link of await links.all())assert.ok((await link.boundingBox()).height>=44);
+  await page.locator('.lmn-studio img').evaluate(img=>img.decode());
+  assert.equal(await page.locator('.lmn-studio img').evaluate(img=>img.naturalWidth),632);
+  assert.equal(await page.locator('.lmn-studio').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(242, 241, 237)');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   if(width===390||width===1466){
-   await page.evaluate(()=>scrollTo(0,document.querySelector('.lmn-high:not(.lmn-studio)').offsetTop-350));
+   await page.evaluate(()=>scrollTo(0,0));
    const shot=await page.screenshot({type:'jpeg',quality:55});
    console.log('ENTRY-'+width+' '+shot.toString('base64').match(/.{1,6000}/g).join('\n')+'\nEND-ENTRY');
   }
