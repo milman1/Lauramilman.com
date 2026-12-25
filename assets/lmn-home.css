@@ -106,3 +106,21 @@
 .lmn-studio .lmn-high__photo { min-height: clamp(320px, 38vw, 520px); }
 .lmn-studio .lmn-high__photo img { object-position: 50% 50%; }
 @media (max-width: 749px) { .lmn-prices ul { display: grid; grid-template-columns: 1fr 1fr; } .lmn-prices a { padding: 0 8px; } }
+
+/* Keep editorial pairs edge to edge, with gutters only for the shopping rows. */
+@media (min-width: 990px) {
+  .lmn { padding-block: clamp(32px, 3vw, 56px); }
+  .lmn__in { max-width: 1720px; padding-inline: clamp(32px, 4vw, 76px); }
+  .lmn-prices { padding-bottom: 24px; }
+  .lmn:has(> .lmn__in > .lmn-high) { padding-top: 12px; }
+  .lmn#ring-studio { padding-bottom: 12px; }
+  .lmn__in:has(> .lmn-high) { max-width: none; padding-inline: 0; }
+  .lmn-high ~ .lmn-head, .lmn-high ~ .lmn-duo {
+    max-width: 1720px;
+    margin-inline: auto;
+    padding-inline: clamp(32px, 4vw, 76px);
+  }
+  .lmn-high ~ .lmn-head { margin-top: clamp(40px, 4vw, 72px) !important; }
+  .lmn-high__copy { padding-inline: clamp(40px, 5vw, 104px); }
+  .lmn-high__grid { width: 100%; max-width: 660px; }
+}
