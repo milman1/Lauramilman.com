@@ -69,7 +69,7 @@
           var price = money.format((total - savings) / 100);
           var mode = this.getAttribute('mode');
           if (mode === 'pdp') this.textContent = price + ' · Save ' + money.format(savings / 100);
-          else if (mode === 'summary') this.textContent = price + ' with HOLIDAY10 · 10% off the diamond only. Cannot be combined.';
+          else if (mode === 'summary') this.textContent = price + ' with HOLIDAY10 · 10 percent off the diamond only. Cannot be combined.';
           else this.textContent = price + ' with HOLIDAY10';
         }
       });

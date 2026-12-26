@@ -128,7 +128,7 @@
       assign booking_url = 'https://calendly.com/hello-lauramilman/virtual-meeting'
     endif
     assign booking_label = section.settings.booking_label | default: 'Book a Private Viewing'
-    assign booking_note = section.settings.booking_note | default: 'In person in New York City or by FaceTime.'
+    assign booking_note = section.settings.booking_note | default: 'In person in New York City or by video call.'
   -%}
   {%- if booking_label != blank and booking_url != blank -%}
     <div class="hrg__booking">
@@ -316,7 +316,7 @@
       "type": "text",
       "id": "booking_note",
       "label": "Booking note",
-      "default": "In person in New York City or by FaceTime."
+      "default": "In person in New York City or by video call."
     },
     {
       "type": "text",
@@ -328,7 +328,7 @@
       "type": "url",
       "id": "booking_url",
       "label": "Private viewing link",
-      "info": "Opens in a new tab. The client chooses in person in New York City or FaceTime. https://calendly.com/hello-lauramilman/virtual-meeting"
+      "info": "Opens in a new tab. The client chooses in person in New York City or video call. https://calendly.com/hello-lauramilman/virtual-meeting"
     },
     {
       "type": "product_list",

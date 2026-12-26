@@ -248,9 +248,13 @@
             </div>
 
             {%- if cart_kind == 'loose_diamond' or cart_kind == 'ring_build' -%}
-              <p class="cart-summary__tax-note" data-holiday-diamonds hidden>HOLIDAY10 takes 10% off eligible loose diamonds through Dec 31 ET. It cannot be combined with the automatic setting discount or other offers.</p>
+              <p class="cart-summary__tax-note" data-holiday-diamonds hidden>HOLIDAY10 takes 10 percent off eligible loose diamonds through Dec 31 ET. It cannot be combined with the automatic setting discount or other offers.</p>
             {%- endif -%}
-            <p class="cart-summary__tax-note" style="font-size:14px;line-height:1.5;color:#3e2b20">Complimentary insured U.S. shipping</p>
+            <div class="cart-summary__reassure">
+              <p>Free insured shipping within the U.S., with a signature required on delivery.</p>
+              <p>Eligible jewelry and loose diamonds may be returned or exchanged within 30 days of delivery if unworn and in their original condition and packaging. Eligible vintage and pre-owned jewelry may be returned within 7 days of delivery if unworn and in its original condition and packaging; a 5 percent restocking fee applies. Watches, high jewelry, bespoke and engraved pieces, and specially sourced stones are final sale.</p>
+              <p>Laura Milman New York brings more than 30 years of experience. <a href="/pages/shipping-returns">Shipping and returns</a></p>
+            </div>
             <p class="cart-summary__tax-note">
               {%- if shop.taxes_included -%}
                 Tax included.
@@ -258,7 +262,6 @@
                 Taxes calculated at checkout.
               {%- endif -%}
             </p>
-            <p class="cart-summary__tax-note">Return and exchange terms vary by item. <a href="/pages/shipping-returns">Shipping and returns</a></p>
 
             {% render 'cart-order-source' %}
 
