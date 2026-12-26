@@ -721,7 +721,7 @@
         {%- endunless -%}
         <section class="pdp-client-help" aria-labelledby="PdpClientHelp-{{ section.id }}">
           <h2 id="PdpClientHelp-{{ section.id }}">Meet Laura</h2>
-          <p>{% if finished_ring_layout %}See the ring up close in New York City or by FaceTime.{% else %}See this piece up close in New York City or by FaceTime.{% endif %}</p>
+          <p>{% if finished_ring_layout %}See the ring up close in New York City or by video call.{% else %}See this piece up close in New York City or by video call.{% endif %}</p>
           <div class="pdp-client-actions" id="PdpInquire">
             {%- render 'product-appointment-links', section_id: section.id, product: product, product_title: display_title, hide_note: true -%}
             {% render 'product-inquiry', product: product, compact: true %}
@@ -760,9 +760,7 @@
       {%- if spec_rows != blank -%}
         <div class="pdp-specs">
           <h2 class="pdp-specs__title">Specifications</h2>
-          <div class="product-specs">
-            {{ spec_rows }}
-          </div>
+          {% render 'product-specs-panel', spec_rows: spec_rows %}
         </div>
       {%- endif -%}
 
@@ -1302,18 +1300,6 @@
   @media (max-width: 749px) {
     .pdp-client-actions { grid-template-columns: 1fr; }
   }
-  .product-info--compact-purchase .product-specs { display: block; border: 0; }
-  .product-info--compact-purchase .product-spec {
-    display: grid;
-    grid-template-columns: minmax(6rem, 2fr) minmax(0, 3fr);
-    align-items: baseline;
-    gap: 1rem;
-    padding: 0.45rem 0;
-    border: 0;
-    background: transparent;
-  }
-  .product-info--compact-purchase .product-spec__label { font-size: 0.85rem; letter-spacing: normal; text-transform: none; }
-  .product-info--compact-purchase .product-spec__value { overflow-wrap: anywhere; }
   .product-info--compact-purchase .pdp-specs { border-top: 1px solid var(--rule-light, #DDD5C5); padding-top: 1.4rem; }
 </style>
 

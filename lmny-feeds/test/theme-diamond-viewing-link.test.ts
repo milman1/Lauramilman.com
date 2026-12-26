@@ -32,7 +32,7 @@ describe('delivery tiles and private viewing on loose diamond pages', () => {
   it('groups one private-viewing link and one product inquiry in the available stone card', () => {
     expect(service).toContain('href="#MeetLaura-{{ section.id }}"');
     expect(service).toContain('id="MeetLaura-{{ section.id }}"');
-    expect(service).toContain('in New York City or by FaceTime');
+    expect(service).toContain('in New York City or by video call');
     expect(service).toContain("render 'product-appointment-links', section_id: section.id, product: product, hide_note: true");
     expect(service).toContain("render 'product-inquiry', product: product, compact: true, question_label: question_label");
     expect(service).toContain('id="PdpInquire"');

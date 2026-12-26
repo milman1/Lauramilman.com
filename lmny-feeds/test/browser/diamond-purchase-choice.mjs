@@ -81,7 +81,7 @@ for(const width of [1440,390,320]) {
  assert.equal(await bookingLinks.count(), 1);
  assert.equal((await bookingLinks.innerText()).trim(), 'Book a Private Viewing');
  assert.equal(await bookingLinks.evaluate(link => link.origin + link.pathname), 'https://calendly.com/hello-lauramilman/virtual-meeting');
- assert.match(await p.locator('.dpdp-service__meet > p').innerText(), /in New York City or by FaceTime/);
+ assert.match(await p.locator('.dpdp-service__meet > p').innerText(), /in New York City or by video call/);
  const askBox = await p.locator('.dpdp-service__meet').getByRole('link', { name: 'Ask about this diamond' }).boundingBox();
  const bookingBox = await bookingLinks.boundingBox();
  if (width >= 600) assert.ok(Math.abs(bookingBox.y - askBox.y) < 2, 'booking and question sit on one row');
