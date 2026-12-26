@@ -836,6 +836,20 @@
   </div><!-- /product-layout -->
 </div><!-- /product-page -->
 
+{%- if template.suffix == blank and template.name == 'product' -%}
+  {%- capture pair_cards -%}{% render 'jewelry-pairings', product: product %}{%- endcapture -%}
+  {%- if pair_cards contains 'product-card' -%}
+    <section class="product-recs" aria-label="Wear It With">
+      <div class="product-recs__inner">
+        <div class="product-recs__header">
+          <h2 class="section-title">Wear It With</h2>
+        </div>
+        <div class="product-recs__grid">{{ pair_cards }}</div>
+      </div>
+    </section>
+  {%- endif -%}
+{%- endif -%}
+
 {%- if section.settings.show_store_reviews -%}{% render 'store-reviews', mode: 'section' %}{%- endif -%}
 
 <!-- Sticky mobile add-to-cart -->
