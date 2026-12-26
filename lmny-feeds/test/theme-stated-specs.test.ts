@@ -40,4 +40,29 @@ describe('product specification layout', () => {
     expect(stated).toContain("' round diamond '");
     expect(stated).not.toContain("shape_source contains ' round '");
   });
+
+  it('groups per-stone specification rows into cards and keeps headline facts', () => {
+    const product = themeFile('sections/main-product.liquid');
+    const panel = themeFile('snippets/product-specs-panel.liquid');
+
+    expect(product).toContain("render 'product-specs-panel', spec_rows: spec_rows");
+    expect(product).not.toContain('<div class="product-specs">');
+    expect(panel).toContain('pdp-spec-stone');
+    expect(panel).toContain('Stone {{ stone_id }}');
+    expect(panel).toContain('|stone type|metal colors|gold purities|');
+    expect(panel).toContain("preferred_attrs = 'shape|carat weight|color|clarity'");
+    expect(panel).toContain('@media (max-width: 749px)');
+  });
+
+  it('says video call on jewelry and diamond product pages', () => {
+    const product = themeFile('sections/main-product.liquid');
+    const diamond = themeFile('snippets/diamond-service-details.liquid');
+    const locale = themeFile('locales/en.default.json');
+
+    expect(product).toContain('by video call');
+    expect(product).not.toContain('FaceTime');
+    expect(diamond).toContain('by video call');
+    expect(diamond).not.toContain('FaceTime');
+    expect(locale).toContain('In person in New York City or by video call');
+  });
 });

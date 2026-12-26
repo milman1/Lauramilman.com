@@ -1,0 +1,284 @@
+{% doc %}
+  Jewelry Specifications panel. Groups "Stone N …" rows into one card per
+  stone, and lifts headline facts (stone type, metal, purity, and similar)
+  above the remaining details. Values come only from the rows already
+  collected for the product.
+  @param {string} spec_rows - Rendered product-spec rows for this product.
+{% enddoc %}
+{%- liquid
+  assign chunks = spec_rows | split: '<div class="product-spec">'
+  assign stone_ids = '|'
+  assign headline_html = ''
+  assign detail_html = ''
+  assign headline_count = 0
+  assign detail_count = 0
+  assign stone_row_count = 0
+
+  for chunk in chunks
+    unless chunk contains 'product-spec__label'
+      continue
+    endunless
+    assign label = chunk | split: 'product-spec__label">' | last | split: '</span>' | first | strip | replace: '&amp;', '&' | replace: '&quot;', '"' | replace: '&#39;', "'" | replace: '&lt;', '<' | replace: '&gt;', '>'
+    assign value = chunk | split: 'product-spec__value">' | last | split: '</span>' | first | strip | replace: '&amp;', '&' | replace: '&quot;', '"' | replace: '&#39;', "'" | replace: '&lt;', '<' | replace: '&gt;', '>'
+    if label == blank or value == blank
+      continue
+    endif
+
+    assign label_down = label | downcase
+    assign stone_id = ''
+    if label_down contains 'stone '
+      assign after_stone = label_down | split: 'stone ' | last | strip
+      assign maybe_num = after_stone | split: ' ' | first
+      assign num_rest = maybe_num | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9'
+      if maybe_num != blank and num_rest == blank
+        assign stone_id = maybe_num
+      endif
+    endif
+
+    if stone_id != blank
+      assign stone_row_count = stone_row_count | plus: 1
+      assign stone_token = '|' | append: stone_id | append: '|'
+      unless stone_ids contains stone_token
+        assign stone_ids = stone_ids | append: stone_id | append: '|'
+      endunless
+    endif
+  endfor
+
+  assign has_stone_cards = false
+  if stone_row_count > 0
+    assign has_stone_cards = true
+  endif
+
+  assign headline_keys = '|stone type|metal colors|gold purities|metal|metal type|shape|diamond shape|carat weight|total carat weight|diamond weight|color|clarity|'
+  if has_stone_cards
+    assign headline_keys = '|stone type|metal colors|gold purities|metal|metal type|total carat weight|carat weight|diamond weight|'
+  endif
+
+  for chunk in chunks
+    unless chunk contains 'product-spec__label'
+      continue
+    endunless
+    assign label = chunk | split: 'product-spec__label">' | last | split: '</span>' | first | strip | replace: '&amp;', '&' | replace: '&quot;', '"' | replace: '&#39;', "'" | replace: '&lt;', '<' | replace: '&gt;', '>'
+    assign value = chunk | split: 'product-spec__value">' | last | split: '</span>' | first | strip | replace: '&amp;', '&' | replace: '&quot;', '"' | replace: '&#39;', "'" | replace: '&lt;', '<' | replace: '&gt;', '>'
+    if label == blank or value == blank
+      continue
+    endif
+
+    assign label_down = label | downcase
+    assign stone_id = ''
+    if label_down contains 'stone '
+      assign after_stone = label_down | split: 'stone ' | last | strip
+      assign maybe_num = after_stone | split: ' ' | first
+      assign num_rest = maybe_num | remove: '0' | remove: '1' | remove: '2' | remove: '3' | remove: '4' | remove: '5' | remove: '6' | remove: '7' | remove: '8' | remove: '9'
+      if maybe_num != blank and num_rest == blank
+        assign stone_id = maybe_num
+      endif
+    endif
+    if stone_id != blank
+      continue
+    endif
+
+    assign key_token = '|' | append: label_down | append: '|'
+    if headline_keys contains key_token
+      assign headline_count = headline_count | plus: 1
+      capture headline_html
+        echo headline_html
+        echo '<div class="pdp-spec-fact"><span class="pdp-spec-fact__label">'
+        echo label | escape
+        echo '</span><span class="pdp-spec-fact__value">'
+        echo value | escape
+        echo '</span></div>'
+      endcapture
+    else
+      assign detail_count = detail_count | plus: 1
+      capture detail_html
+        echo detail_html
+        echo '<div class="pdp-spec-detail"><span class="pdp-spec-detail__label">'
+        echo label | escape
+        echo '</span><span class="pdp-spec-detail__value">'
+        echo value | escape
+        echo '</span></div>'
+      endcapture
+    endif
+  endfor
+-%}
+
+<div class="pdp-spec-panel">
+  {%- if headline_count > 0 -%}
+    <div class="pdp-spec-facts">
+      {{ headline_html }}
+    </div>
+  {%- endif -%}
+
+  {%- if has_stone_cards -%}
+    <div class="pdp-spec-stones">
+      {%- assign stone_id_list = stone_ids | split: '|' -%}
+      {%- for stone_id in stone_id_list -%}
+        {%- if stone_id == blank -%}
+          {%- continue -%}
+        {%- endif -%}
+        <article class="pdp-spec-stone">
+          <h3 class="pdp-spec-stone__title">Stone {{ stone_id }}</h3>
+          <dl class="pdp-spec-stone__facts">
+            {%- assign preferred_attrs = 'shape|carat weight|color|clarity' | split: '|' -%}
+            {%- for preferred in preferred_attrs -%}
+              {%- for chunk in chunks -%}
+                {%- unless chunk contains 'product-spec__label' -%}
+                  {%- continue -%}
+                {%- endunless -%}
+                {%- assign label = chunk | split: 'product-spec__label">' | last | split: '</span>' | first | strip | replace: '&amp;', '&' | replace: '&quot;', '"' | replace: '&#39;', "'" | replace: '&lt;', '<' | replace: '&gt;', '>' -%}
+                {%- assign value = chunk | split: 'product-spec__value">' | last | split: '</span>' | first | strip | replace: '&amp;', '&' | replace: '&quot;', '"' | replace: '&#39;', "'" | replace: '&lt;', '<' | replace: '&gt;', '>' -%}
+                {%- assign label_down = label | downcase -%}
+                {%- assign after_stone = label_down | split: 'stone ' | last | strip -%}
+                {%- assign maybe_num = after_stone | split: ' ' | first -%}
+                {%- if maybe_num == stone_id -%}
+                  {%- assign stone_attr = after_stone | remove_first: maybe_num | strip -%}
+                  {%- if stone_attr == preferred -%}
+                    <div class="pdp-spec-stone__row">
+                      <dt>{{ stone_attr | capitalize }}</dt>
+                      <dd>{{ value }}</dd>
+                    </div>
+                  {%- endif -%}
+                {%- endif -%}
+              {%- endfor -%}
+            {%- endfor -%}
+            {%- for chunk in chunks -%}
+              {%- unless chunk contains 'product-spec__label' -%}
+                {%- continue -%}
+              {%- endunless -%}
+              {%- assign label = chunk | split: 'product-spec__label">' | last | split: '</span>' | first | strip | replace: '&amp;', '&' | replace: '&quot;', '"' | replace: '&#39;', "'" | replace: '&lt;', '<' | replace: '&gt;', '>' -%}
+              {%- assign value = chunk | split: 'product-spec__value">' | last | split: '</span>' | first | strip | replace: '&amp;', '&' | replace: '&quot;', '"' | replace: '&#39;', "'" | replace: '&lt;', '<' | replace: '&gt;', '>' -%}
+              {%- assign label_down = label | downcase -%}
+              {%- assign after_stone = label_down | split: 'stone ' | last | strip -%}
+              {%- assign maybe_num = after_stone | split: ' ' | first -%}
+              {%- if maybe_num == stone_id -%}
+                {%- assign stone_attr = after_stone | remove_first: maybe_num | strip -%}
+                {%- unless stone_attr == 'shape' or stone_attr == 'carat weight' or stone_attr == 'color' or stone_attr == 'clarity' -%}
+                  <div class="pdp-spec-stone__row">
+                    <dt>{{ stone_attr | capitalize }}</dt>
+                    <dd>{{ value }}</dd>
+                  </div>
+                {%- endunless -%}
+              {%- endif -%}
+            {%- endfor -%}
+          </dl>
+        </article>
+      {%- endfor -%}
+    </div>
+  {%- endif -%}
+
+  {%- if detail_count > 0 -%}
+    <div class="pdp-spec-details">
+      {{ detail_html }}
+    </div>
+  {%- endif -%}
+</div>
+
+{% stylesheet %}
+  .pdp-spec-panel {
+    display: grid;
+    gap: 1rem;
+  }
+
+  .pdp-spec-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+    gap: 0.65rem;
+  }
+
+  .pdp-spec-fact {
+    padding: 0.85rem 0.95rem;
+    background: var(--cream, #faf6f0);
+    border: 1px solid var(--rule-light, #ddd5c5);
+  }
+
+  .pdp-spec-fact__label,
+  .pdp-spec-stone__row dt,
+  .pdp-spec-detail__label {
+    display: block;
+    font-family: var(--font-body, 'Montserrat', sans-serif);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted, #8a8070);
+  }
+
+  .pdp-spec-fact__value {
+    display: block;
+    margin-top: 0.28rem;
+    font-family: var(--font-heading, 'Cormorant Garamond', serif);
+    font-size: 1.2rem;
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--text-dark, #2c1810);
+  }
+
+  .pdp-spec-stones {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+    gap: 0.75rem;
+  }
+
+  .pdp-spec-stone {
+    padding: 0.95rem 1rem 0.85rem;
+    background: #fffdf9;
+    border: 1px solid var(--rule-light, #ddd5c5);
+    border-top: 2px solid var(--gold, #c9a050);
+  }
+
+  .pdp-spec-stone__title {
+    margin: 0 0 0.7rem;
+    font-family: var(--font-heading, 'Cormorant Garamond', serif);
+    font-size: 1.2rem;
+    font-weight: 500;
+    color: var(--wine, #4a1428);
+  }
+
+  .pdp-spec-stone__facts {
+    margin: 0;
+    display: grid;
+    gap: 0.55rem;
+  }
+
+  .pdp-spec-stone__row {
+    display: grid;
+    gap: 0.12rem;
+  }
+
+  .pdp-spec-stone__row dd,
+  .pdp-spec-detail__value {
+    margin: 0;
+    font-family: var(--font-body, 'Montserrat', sans-serif);
+    font-size: 0.92rem;
+    font-weight: 500;
+    color: var(--text-dark, #2c1810);
+    overflow-wrap: anywhere;
+  }
+
+  .pdp-spec-details {
+    display: grid;
+    gap: 0;
+    border-top: 1px solid var(--rule-light, #ddd5c5);
+  }
+
+  .pdp-spec-detail {
+    display: grid;
+    grid-template-columns: minmax(7rem, 2fr) minmax(0, 3fr);
+    gap: 0.75rem;
+    padding: 0.7rem 0;
+    border-bottom: 1px solid var(--rule-light, #ddd5c5);
+  }
+
+  @media (max-width: 749px) {
+    .pdp-spec-facts,
+    .pdp-spec-stones {
+      grid-template-columns: 1fr;
+    }
+
+    .pdp-spec-detail {
+      grid-template-columns: 1fr;
+      gap: 0.2rem;
+    }
+  }
+{% endstylesheet %}
