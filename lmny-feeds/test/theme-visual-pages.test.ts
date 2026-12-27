@@ -43,7 +43,7 @@ describe('homepage: where to begin is picture-led', () => {
     expect(home).toContain('"type": "home-ring-gallery"');
     expect(home).toContain('"title": "Make it yours."');
     expect(home).toContain('"subtitle": "Start with the stone or the ring."');
-    expect(home).toMatch(/"booking_note": "(?:In person in New York City or by FaceTime|Private viewings in New York City or by video call)\."/);
+    expect(home).toContain('"booking_note": "Private viewings in New York City or by video call."');
     expect(home).toContain('"booking_label": "Book a Private Viewing"');
     expect(home).toContain('"booking_url": "https://calendly.com/hello-lauramilman/virtual-meeting"');
     expect(home).not.toContain('30min');
