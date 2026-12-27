@@ -26,8 +26,15 @@
     assign title = 'More Vintage & Pre-Owned Jewelry'
   endif
 
+  # The default product page already shows complementary pieces before reviews.
+  capture has_pairings
+    if template.suffix == blank and template.name == 'product'
+      render 'jewelry-pairings', product: product, check_only: true
+    endif
+  endcapture
+
   capture rec_grid
-    if rec_collection != blank
+    if rec_collection != blank and has_pairings == blank
       assign shown = 0
       if high_jewelry
         assign current_type = product.type | downcase | strip

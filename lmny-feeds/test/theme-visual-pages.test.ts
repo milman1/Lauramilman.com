@@ -65,7 +65,7 @@ describe('homepage: where to begin is picture-led', () => {
     const tiles = house.block_order.map((id: string) => house.blocks[id].settings);
     expect(tiles.map((t: {link: string}) => t.link)).toEqual([
       '/#find-a-diamond', '/collections/finished-engagement-rings', '/collections/ring-settings',
-      '/collections/wedding-bands', '/collections/lab-grown-diamond-jewelry', '/collections/all',
+      '/collections/wedding-bands', '/collections/lab-grown-diamond-jewelry', '/collections/everyday-jewelry',
       '/collections/estate-jewelry', '/collections/time-pieces',
     ]);
     for (const tile of tiles) expect(tile.image_asset || tile.image || tile.product).toBeTruthy();
@@ -178,5 +178,18 @@ describe('homepage bridal and gift thumbnails', () => {
   it('shows the full Push Gifts image on mobile without changing other gift tiles', () => {
     expect(themeFile('sections/lmh-split-tiles.liquid')).toContain("section.id contains '__gifts-by-occasion' and tile_collection.handle == 'lab-grown-pendants'");
     expect(themeFile('assets/lmny-home.css')).toMatch(/\.lmh-split__media--show-whole-mobile img\s*\{\s*object-fit:\s*contain;/);
+  });
+});
+
+describe('finished jewelry discovery', () => {
+  it('surfaces the occasion edit and places complementary pieces before reviews', () => {
+    const header = themeFile('sections/header.liquid');
+    expect(header).toContain("collections['gifts-by-occasion'].url");
+    const main = themeFile('sections/main-product.liquid');
+    const cards = main.indexOf("render 'jewelry-pairings'");
+    expect(cards).toBeGreaterThan(main.indexOf('<!-- /product-page -->'));
+    expect(cards).toBeLessThan(main.indexOf("render 'store-reviews', mode: 'section'"));
+    const fallback = themeFile('sections/product-recommendations.liquid');
+    expect(fallback).toContain('has_pairings == blank');
   });
 });

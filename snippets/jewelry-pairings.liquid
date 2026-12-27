@@ -1,0 +1,98 @@
+{%- comment -%}
+  Finished house pieces only. Use the occasion edit as a short, merchant-managed
+  list. In check_only mode return a marker on the first match, without cards.
+{%- endcomment -%}
+{%- liquid
+  assign memberships = product.collections | map: 'handle'
+  assign kind = product.type | downcase | strip
+  if kind == 'other jewelry' and product.handle contains 'stud'
+    assign kind = 'earrings'
+  endif
+  assign targets = ''
+  case kind
+    when 'bracelet', 'bracelets', 'bangles'
+      assign targets = 'necklace,necklaces,earring,earrings,pendant,pendants'
+    when 'necklace', 'necklaces', 'pendant', 'pendants'
+      assign targets = 'bracelet,bracelets,earring,earrings'
+    when 'earring', 'earrings'
+      assign targets = 'necklace,necklaces,pendant,pendants,bracelet,bracelets'
+    when 'ring', 'rings'
+      if memberships contains 'everyday-jewelry' or memberships contains 'gifts-by-occasion'
+        assign targets = 'earring,earrings,bracelet,bracelets'
+      endif
+  endcase
+  if product.tags contains 'ring-setting' or memberships contains 'ring-settings' or product.tags contains 'lmny-feed'
+    assign targets = ''
+  endif
+  if product.vendor == 'Laura Milman New York' and targets != blank
+    assign targets = targets | split: ','
+    capture excluded
+      render 'product-is-vintage', product: product
+      render 'product-is-watch', product: product
+      render 'product-is-high-jewelry', product: product
+    endcapture
+    unless excluded contains 'true'
+
+      assign match = ''
+      case product.handle
+        when 'lmny-paperclip-2-5-mm-pclip060', 'lmny-herringbone-2-8-mm-sf030'
+          assign match = product.handle | append: '-bracelet'
+        when 'lmny-paperclip-2-5-mm-pclip060-bracelet', 'lmny-herringbone-2-8-mm-sf030-bracelet'
+          assign match = product.handle | remove: '-bracelet'
+        when 'lab-grown-emerald-cut-diamond-halo-studs-1-72-ct-7606087'
+          assign match = 'lab-grown-emerald-cut-diamond-bezel-solitaire-pendant-5312327'
+        when 'lab-grown-emerald-cut-diamond-bezel-solitaire-pendant-5312327', 'lab-grown-round-diamond-tennis-bracelet-054-ct-14k-white-gold-bc4494a'
+          assign match = 'lab-grown-emerald-cut-diamond-halo-studs-1-72-ct-7606087'
+        when 'lab-grown-marquise-diamond-flower-studs-0-88-ct-7802695'
+          assign match = 'lmny-paperclip-2-5-mm-pclip060-bracelet'
+        when '14k-yellow-gold-double-rolo-heart-womens-bracelet'
+          assign match = 'mini-initial-necklace-in-14k-yellow-gold'
+      endcase
+      assign shown = 0
+      assign pool = collections['gifts-by-occasion'].products
+      for pass in (1..2)
+        if pass == 1 and match == blank
+          continue
+        endif
+        for item in pool limit: 32
+          if pass == 1 and item.handle != match
+            continue
+          elsif pass == 2 and item.handle == match
+            continue
+          endif
+          if item.id == product.id or item.available == false or item.featured_image == blank or item.vendor != product.vendor
+            continue
+          endif
+          assign item_kind = item.type | downcase | strip
+          if item_kind == 'other jewelry' and item.handle contains 'stud'
+            assign item_kind = 'earrings'
+          endif
+          unless targets contains item_kind
+            continue
+          endunless
+          capture skip
+            render 'product-is-vintage', product: item
+            render 'product-is-watch', product: item
+            render 'product-is-high-jewelry', product: item
+          endcapture
+          if skip contains 'true' or item.tags contains 'ring-setting' or item.tags contains 'lmny-feed'
+            continue
+          endif
+          if check_only
+            assign found = true
+            echo 'yes'
+            break
+          endif
+          render 'product-card', product: item
+          assign shown = shown | plus: 1
+          if shown >= 4
+            break
+          endif
+        endfor
+        if shown >= 4 or found
+          break
+        endif
+      endfor
+    endunless
+  endif
+-%}
